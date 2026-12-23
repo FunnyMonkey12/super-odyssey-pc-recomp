@@ -43,8 +43,8 @@ A SMOO-Plus release in `mods/` still works, for a build this port doesn't downlo
 copy: while it is switched on in **Mods**, the app's own copy isn't used. Put the release's folder in `mods/`
 (Mods > Open mods folder), so its code is `mods/<folder>/exefs/subsdk4`, switch it on in **Mods**, and turn **Online
 multiplayer (SMOO-Plus)** on. A known build that can't run here - another game version, this system, Online off, a second one
-switched on - is left out whole: neither its code nor its files are used, so keep other mods in folders of their own. A build
-this version doesn't know has its code refused, but its files still apply: switch it off to play with the downloaded copy.
+switched on - is left out whole: neither its code nor its files are used, so keep other mods in folders of their own. The same goes
+for a build this version doesn't know, and for any other mod with a program of its own (`exefs/subsdk2`, `subsdk3`, ...).
 The known builds:
 
 | Build | Windows | Linux | macOS |

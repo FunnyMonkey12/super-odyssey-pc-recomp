@@ -487,6 +487,23 @@ static int scan_old_beside(void) {
     mods_files_free(v, n);
     return g_fail ? 1 : 0;
 }
+// Mods with a program of their own that can't run here are left out whole (#306); all others apply as before
+static int scan_programs(void) {
+    CodeModState st;
+    ModFile *v = NULL;
+    int n = mods_files(&v), seen = 0;
+    for (int i = 0; i < mods_count(); i++) {
+        const ModInfo *m = mods_get(i);
+        bool program = !strncmp(m->name, "Prog", 4);
+        check(m->on && m->romfs && mods_refused(m) == program && m->applied == !program, "%s: its files are %s", m->name,
+              m->applied ? "used" : "left out");
+        seen++;
+    }
+    check(seen == 4 && n == 2, "four mods, the files of two (%d, %d)", seen, n);
+    check(!mods_codemod_scan(&st), "no code mod runs");
+    mods_files_free(v, n);
+    return g_fail ? 1 : 0;
+}
 static int scan_own_refused(void) {
     CodeModState st;
     ModFile *v = NULL;
@@ -506,7 +523,7 @@ static int run_scan_case(const char *name) {
     static const struct { const char *name; int (*fn)(void); } cases[] = {
         {"download_only", scan_download_only}, {"switch_off", scan_switch_off},
         {"own_wins", scan_own_wins},           {"own_off", scan_own_off},
-        {"own_refused", scan_own_refused}, {"old_beside", scan_old_beside},
+        {"own_refused", scan_own_refused}, {"old_beside", scan_old_beside}, {"programs", scan_programs},
     };
     const char *root = getenv("SMOO_TEST_ROOT"), *online = getenv("SMOO_TEST_ONLINE"), *off = getenv("SMOO_TEST_MOD_OFF");
     int (*fn)(void) = NULL;
@@ -758,6 +775,33 @@ int main(void) {
         snprintf(g_root, sizeof g_root, "%s", root);
         check(chdir(root) == 0, "chdir %s (mods/ is looked for there)", root);
         check(child_scan(scan_old_beside, "old_beside") == 0, "an old copy beside 1.4.1's download (in a child)");
+        snprintf(g_root, sizeof g_root, "%s", keep);
+        check(chdir(g_root) == 0, "and back");
+    }
+
+    // ---- 7c. mods with a program of their own: a subsdk3, a subsdk4 nobody knows; without one: files only, a main beside
+    {
+        static const char *const m[4][2] = {{"ProgOther", "subsdk3"}, {"ProgUnknown", "subsdk4"}, {"Plain", NULL}, {"WithMain", "main"}};
+        char root[700], keep[400], p[900];
+        snprintf(root, sizeof root, "%s/programs", g_out);
+        for (int i = 0; i < 4; i++) {
+            snprintf(p, sizeof p, "%s/mods/%s/romfs/ObjectData", root, m[i][0]);
+            mkdir_p(p);
+            snprintf(p, sizeof p, "%s/mods/%s/romfs/ObjectData/%s.szs", root, m[i][0], m[i][0]);
+            FILE *f = fopen(p, "wb");
+            if (f) fputs("any bytes", f), fclose(f);
+            if (!m[i][1]) continue;
+            snprintf(p, sizeof p, "%s/mods/%s/exefs", root, m[i][0]);
+            mkdir_p(p);
+            snprintf(p, sizeof p, "%s/mods/%s/exefs/%s", root, m[i][0], m[i][1]);
+            f = fopen(p, "wb");
+            if (f) fputs("NSO0 of nobody's", f), fclose(f);
+        }
+        g_online = true;
+        snprintf(keep, sizeof keep, "%s", g_root);
+        snprintf(g_root, sizeof g_root, "%s", root);
+        check(chdir(root) == 0, "chdir %s", root);
+        check(child_scan(scan_programs, "programs") == 0, "mods with and without a program (in a child)");
         snprintf(g_root, sizeof g_root, "%s", keep);
         check(chdir(g_root) == 0, "and back");
     }

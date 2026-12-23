@@ -610,8 +610,7 @@ static int file_cmp(const void *a, const void *b) {
 }
 
 bool mods_refused(const ModInfo *m) {
-    return m->code_blocked || m->code_state == MOD_CODE_NEEDS_GAME || m->code_state == MOD_CODE_NEEDS_OS ||
-           m->code_state == MOD_CODE_NEEDS_ONLINE;
+    return m->code_blocked || (m->code_state != MOD_CODE_NONE && m->code_state != MOD_CODE_ACTIVE);
 }
 
 int mods_files(ModFile **out) {

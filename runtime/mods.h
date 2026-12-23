@@ -88,8 +88,9 @@ int mods_applied(void);            // mods in use at this start (the crash notic
 bool mods_dir_url(char *out, size_t cap);  // file:// URL of mods/ (made if missing): the menu's "Open mods folder"
 // fs.c: the switched-on mods' files, sorted by path (case-insensitive), one per path - from the first mod in the list
 // that has it. mods_find looks one up; mods_tally counts what became of it (MOD_*) for the menu.
-// A known code mod that can't run here (another code mod on, another game version, this OS, Online off): neither its code
-// nor its files are used
+// A mod with a program of its own that can't run here (another code mod on, another game version, this OS, Online off, a
+// build this version doesn't know, a subsdk2 or 3): neither its code nor its files are used - they are made for each other
+// (Kingdoms Expansion's files without its code crashed the game, #306). Patches (IPS, pchtxt) and a main are no program here.
 bool mods_refused(const ModInfo *m);
 int mods_files(ModFile **out);
 ModFile *mods_find(ModFile *v, int n, const char *rel);

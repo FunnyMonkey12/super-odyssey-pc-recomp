@@ -83,6 +83,8 @@ typedef struct {
     uint64_t skeleton, cur_tick, prev_tick;
     unsigned bones;
     float *cur, *prev;
+    float step[3];  // the root's move in the tick before the last (step_tick: the tick it led to)
+    uint64_t step_tick;
 } Blend;
 static __thread Blend blends[BLEND_SLOTS];
 static bool blend_enabled(void) {
@@ -234,11 +236,31 @@ static void pose_record(uint64_t tick) {  // (the end of a tick) each captured s
             b->cur_tick = b->prev_tick = 0;
             if (!b->bones) { free(b->cur), free(b->prev); b->cur = b->prev = NULL; b->skeleton = 0; continue; }
         }
+        b->step_tick = b->prev_tick + 1 == b->cur_tick ? b->cur_tick : 0;
+        for (unsigned j = 0; b->step_tick && j < 3; j++) b->step[j] = b->cur[12 + j] - b->prev[12 + j];
         float *t = b->prev;
         b->prev = b->cur, b->prev_tick = b->cur_tick;
         b->cur = t, b->cur_tick = tick;
         memcpy(b->cur, pose.world, size);
     }
+}
+
+// Whether the root moved between the last two ticks, or was put somewhere else (a teleport: shown at once). Up to 60
+// units a tick it moved; further, it did when it went about as far, the same way, the tick before (as camera_sweep in
+// odyssey_120.c). New Donk City's power lines carry Mario at up to 70 (ElectricWire's RailMoveSpeed: 40 .. 70): taken
+// for teleports, he was drawn at the tick while the camera moved in between - several sparks side by side.
+// The binoculars' (Fukankun) neck speeds up by 2 a tick to 120: the cap on top, a model of its own, flickered the same way.
+// ODYSSEY_POSE_FAST=0: 60 is the limit, as before.
+static bool blend_moved(const Blend *b) {
+    static int fast = -1;
+    if (fast < 0) { const char *e = getenv("ODYSSEY_POSE_FAST"); fast = !e || atoi(e) != 0; }
+    float jump = 0.0f, change = 0.0f;
+    for (unsigned j = 0; j < 3; j++) {
+        float step = b->cur[12 + j] - b->prev[12 + j];
+        jump += step * step;
+        change += (step - b->step[j]) * (step - b->step[j]);
+    }
+    return jump <= 60.0f * 60.0f || (fast && b->step_tick && b->step_tick == b->prev_tick && change <= 0.25f * jump);
 }
 
 // The skeleton's pose `back` ticks before the last tick (0 < back <= 1), in its world matrices; false: not known for
@@ -248,9 +270,7 @@ static bool blend_world(const Pose *pose, float back) {
     if (!b || b->bones != pose->bones || b->cur_tick != previous_tick || b->prev_tick + 1 != b->cur_tick) return false;
     size_t n = (size_t)pose->bones * (WORLD_STRIDE / 4);
     const float *cur = b->cur, *prev = b->prev;
-    float jump = 0.0f;
-    for (unsigned j = 12; j < 15; j++) jump += (cur[j] - prev[j]) * (cur[j] - prev[j]);  // (the root's translation)
-    if (!(jump <= 60.0f * 60.0f)) return false;
+    if (!blend_moved(b)) return false;
     if (!memcmp(cur, prev, n * 4)) return false;  // (didn't move: the tick's own palette)
     float *world = (float *)(void *)pose->world;
     for (size_t j = 0; j < n; j++) world[j] = cur[j] + back * (prev[j] - cur[j]);
@@ -266,9 +286,7 @@ static void rigid_add(OdysseyPoseFrame *frame, const Pose *pose, float back) {
     Blend *b = blend_slot(pose->skeleton, previous_tick, false);
     if (!b || b->bones != pose->bones || b->cur_tick != previous_tick || b->prev_tick + 1 != b->cur_tick) return;
     const float *cur = b->cur, *prev = b->prev;
-    float jump = 0.0f;
-    for (unsigned j = 12; j < 15; j++) jump += (cur[j] - prev[j]) * (cur[j] - prev[j]);
-    if (!(jump <= 60.0f * 60.0f)) return;
+    if (!blend_moved(b)) return;
     for (unsigned i = 0; i < pose->bones; i++, cur += 16, prev += 16) {
         if (!memcmp(cur, prev, 64)) continue;
         if ((frame->rigid_count + 1) * 2 > frame->rigid_cap) {  // (grown: rehashed)

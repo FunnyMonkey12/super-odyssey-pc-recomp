@@ -83,7 +83,10 @@ static uint64_t animation_calc, skeleton_world, skeleton_calc, palette_map;
 // the clips - at 120 FPS Mario's head went 3 px up, 7 px down, 3 up .. from one frame to the next in 16 captured
 // frames of a run, on every other frame the pose without his lean: "doubling", "shaking a lot".)
 // ODYSSEY_POSE_BLEND=0: the clips evaluated again, as before.
-enum { BLEND_SLOTS = 512 };
+// (Four times the models of a tick, and a slot is free once its model misses a tick. Until 2026-12-24 there were 512,
+// each held for 10 s: in New Donk City they ran out, and Mario's cap and eyes, drawn at the tick, flickered on his
+// first rides along a power line until some fell free.)
+enum { BLEND_SLOTS = 4 * MAX_MODELS };
 typedef struct {
     uint64_t skeleton, cur_tick, prev_tick;
     unsigned bones;
@@ -91,19 +94,20 @@ typedef struct {
     float step[3];  // the root's move in the tick before the last (step_tick: the tick it led to)
     uint64_t step_tick;
 } Blend;
-static __thread Blend blends[BLEND_SLOTS];
+static __thread Blend *blends;  // (BLEND_SLOTS, made by the one thread that keeps poses)
 static bool blend_enabled(void) {
     static int on = -1;
     if (on < 0) { const char *e = getenv("ODYSSEY_POSE_BLEND"); on = !e || atoi(e) != 0; }
     return on;
 }
 static Blend *blend_slot(uint64_t skeleton, uint64_t tick, bool add) {
+    if (!blends && !(blends = calloc(BLEND_SLOTS, sizeof *blends))) return NULL;
     unsigned h = (unsigned)((skeleton >> 4) * 2654435761u) & (BLEND_SLOTS - 1);
     Blend *old = NULL;
     for (unsigned i = 0; i < 16; i++) {
         Blend *b = &blends[(h + i) & (BLEND_SLOTS - 1)];
         if (b->skeleton == skeleton) return b;
-        if (add && !old && (!b->skeleton || b->cur_tick + 600 < tick)) old = b;  // (free, or not seen for 10 s)
+        if (add && !old && (!b->skeleton || b->cur_tick + 1 < tick)) old = b;  // (free, or its model is gone)
     }
     if (old) old->skeleton = skeleton, old->cur_tick = old->prev_tick = 0, old->bones = 0;
     return old;
@@ -153,7 +157,7 @@ void odyssey_pose_begin(void) {
 void odyssey_pose_forget(void) { model_count = previous_count = 0; }
 
 static void pose_record(uint64_t tick);
-static _Atomic uint64_t time_record_ns, time_draw_ns, time_rigid_ns, time_draws;
+static _Atomic uint64_t time_record_ns, time_draw_ns, time_rigid_ns, time_draws, blends_missed;
 void odyssey_pose_end(uint64_t tick) {
     capturing = false;
     if (!odyssey_motion_enabled()) return;
@@ -232,7 +236,7 @@ static void pose_record(uint64_t tick) {  // (the end of a tick) each captured s
         Pose pose;
         if (!find_pose(&pose, models[i])) continue;
         Blend *b = blend_slot(pose.skeleton, tick, true);
-        if (!b) continue;
+        if (!b) { blends_missed++; continue; }
         size_t size = pose.bones * WORLD_STRIDE;
         if (b->bones != pose.bones) {
             free(b->cur), free(b->prev);
@@ -638,9 +642,12 @@ void odyssey_pose_draw(Cpu *c, float lead) {
         static int lg = -1;
         if (lg < 0) lg = getenv("ODYSSEY_LOG_POSE") != NULL;
         if (++time_draws % 120 == 0) {
-            if (lg) LOG("[pose] time per in-between draw: palettes %.2f ms, rigid table %.2f ms; per tick: keeping the poses %.2f ms (%u models)\n",
-                        time_draw_ns / 120e6, time_rigid_ns / 120e6, time_record_ns / 120e6, model_count);
-            time_draw_ns = time_rigid_ns = time_record_ns = 0;
+            size_t held = 0;
+            for (unsigned i = 0; lg && blends && i < BLEND_SLOTS; i++) held += 2 * WORLD_STRIDE * blends[i].bones;
+            if (lg) LOG("[pose] time per in-between draw: palettes %.2f ms, rigid table %.2f ms; per tick: keeping the poses %.2f ms (%u models, %llu times no room for one; %.1f MB held)\n",
+                        time_draw_ns / 120e6, time_rigid_ns / 120e6, time_record_ns / 120e6, model_count,
+                        (unsigned long long)blends_missed, held / 1048576.0);
+            time_draw_ns = time_rigid_ns = time_record_ns = blends_missed = 0;
         }
     }
     if (!frame) return;

@@ -15,6 +15,7 @@ enum {
     MAX_MODELS = 512, MAX_TRACKS = 8, MAX_SAMPLES = 256, MAX_BONES = 512, MAX_SLOTS = 4,
     LOCAL_STRIDE = 0x60, WORLD_STRIDE = 0x40, PALETTE_STRIDE = 48,
     MAX_PALETTE_BYTES = MAX_BONES * PALETTE_STRIDE + 256,
+    MAX_EMITTERS = 1024, EFFECT_BLOCK = 0xc0, EFFECT_MATRICES = 0x40, EFFECT_FLOATS = (EFFECT_BLOCK - EFFECT_MATRICES) / 4,
 };
 
 typedef struct {
@@ -39,6 +40,8 @@ typedef struct {
 // A bone's matrix at the last tick as a shape block holds it (three rows of four: the 4x4's first three columns and
 // the translation), and what this draw shows in its place
 typedef struct { uint64_t hash; float key[12], val[12]; } Rigid;
+// An effect emitter's uniform block by its address, and the matrices this draw shows in it (see effects_add)
+typedef struct { uint64_t address; float val[EFFECT_FLOATS]; } Effect;
 enum { PAL_HASH_SIZE = 2048 };  // power of 2: open-addressing map (start_addr -> palette index)
 typedef struct { uint64_t start; uint16_t pi; } PalHashEnt;
 struct OdysseyPoseFrame {
@@ -54,6 +57,8 @@ struct OdysseyPoseFrame {
     uint64_t span_lo[(MAX_SAMPLES + 1) * MAX_SLOTS], span_hi[(MAX_SAMPLES + 1) * MAX_SLOTS];
     unsigned rigid_cap, rigid_count;  // (cap: a power of two, open addressing by hash)
     Rigid *rigid;
+    unsigned effect_cap, effect_count;  // (the same, by address)
+    Effect *effects;
 };
 static uint64_t rigid_hash(const void *m) {
     const uint64_t *w = m;
@@ -317,6 +322,113 @@ static void rigid_add(OdysseyPoseFrame *frame, const Pose *pose, float back) {
     }
 }
 
+// Effects that hang on what they belong to (the sparks around Mario on a power line): their particles are placed in the
+// vertex shader by the emitter's two matrices, in its uniform block (nn::vfx::detail::EmitterCalculator::
+// MakeDynamicConstantBuffer: 0xc0 bytes, the matrices as three rows of four at +0x40 and +0x80). Left at the tick they
+// jumped ahead of the model they surround on every other frame - several sparks side by side. After each tick every live
+// emitter's matrices are kept, and a draw between two ticks shows their blend, as for the models. Particles that stay
+// where they were emitted (trails, smoke) don't read these matrices and are drawn as they were.
+// ODYSSEY_POSE_EFFECTS=0: at the tick, as before.
+typedef struct {
+    uint64_t emitter, resource, block;
+    float age, now[EFFECT_FLOATS], was[EFFECT_FLOATS], step[3];
+    bool known, stepped;  // (was: the tick before's; step: the move in that tick)
+} Emitter;
+static Emitter emitter_lists[2][MAX_EMITTERS];
+static Emitter *emitters = emitter_lists[0];
+static unsigned emitter_count;
+static uint64_t emitter_tick;
+static bool effects_enabled(void) {
+    static int on = -1;
+    if (on < 0) { const char *e = getenv("ODYSSEY_POSE_EFFECTS"); on = !e || atoi(e) != 0; }
+    return on && blend_enabled();
+}
+static bool guest_range(uint64_t p, uint64_t n) { return p >= GUEST_LO && p < GUEST_HI - n && !(p & 7); }
+
+static void emitter_record(Emitter *list, unsigned *count, const uint16_t *last, uint64_t e) {
+    if (*count == MAX_EMITTERS) return;
+    uint32_t slot = *(const uint32_t *)(uintptr_t)(e + 0x30);  // (the block written last, of two or three in turn)
+    uint64_t block = slot < 3 ? pointer_at(e + 0x6c0 + 8 * slot) : 0;
+    if (!guest_range(block, EFFECT_BLOCK)) return;
+    Emitter *n = &list[*count];
+    *n = (Emitter){.emitter = e, .resource = pointer_at(e + 0x98), .block = block, .age = *(const float *)(uintptr_t)(e + 0x44)};
+    memcpy(n->now, (const void *)(uintptr_t)(block + EFFECT_MATRICES), sizeof n->now);
+    (*count)++;
+    for (unsigned h = (unsigned)((e >> 4) * 2654435761u) & (2 * MAX_EMITTERS - 1); last[h]; h = (h + 1) & (2 * MAX_EMITTERS - 1)) {
+        const Emitter *o = &emitters[last[h] - 1];
+        if (o->emitter != e) continue;
+        if (o->resource != n->resource || n->age < o->age) break;  // (the memory of one that ended, used again)
+        memcpy(n->was, o->now, sizeof n->was);
+        n->known = true, n->stepped = o->known;
+        for (unsigned j = 0; o->known && j < 3; j++) n->step[j] = o->now[4 * j + 3] - o->was[4 * j + 3];
+        break;
+    }
+}
+
+// (the tick's own draw, once a tick) scene: al::Scene. Its LiveActorKit's EffectSystem holds the nn::vfx::System, that a
+// list of emitter sets per group, a set its emitters and these their children - the same places in 1.0.0 and 1.4.1.
+void odyssey_pose_effects(uint64_t scene) {
+    if (!effects_enabled() || !odyssey_motion_enabled() || !model_count) { emitter_count = 0; return; }
+    if (emitter_tick == previous_tick) return;
+    static uint16_t last[2 * MAX_EMITTERS];  // (the last tick's list by emitter: index + 1)
+    memset(last, 0, sizeof last);
+    for (unsigned i = 0; emitter_tick + 1 == previous_tick && i < emitter_count; i++) {
+        unsigned h = (unsigned)((emitters[i].emitter >> 4) * 2654435761u) & (2 * MAX_EMITTERS - 1);
+        while (last[h]) h = (h + 1) & (2 * MAX_EMITTERS - 1);
+        last[h] = (uint16_t)(i + 1);
+    }
+    Emitter *list = emitters == emitter_lists[0] ? emitter_lists[1] : emitter_lists[0];
+    unsigned count = 0;
+    uint64_t kit = pointer_at(scene + 0x90), effects = guest_range(kit, 0x40) ? pointer_at(kit + 0x30) : 0;
+    uint64_t system = guest_range(effects, 0x40) ? pointer_at(effects + 0x10) : 0;
+    unsigned groups = guest_range(system, 0x2b0) ? *(const uint32_t *)(uintptr_t)(effects + 0x30) : 0;
+    for (unsigned g = 0; g < groups && g < 64; g++) {
+        uint64_t set = pointer_at(system + 0xb0 + 8 * g);
+        for (unsigned i = 0; i < MAX_EMITTERS && guest_range(set, 0x1d8); i++, set = pointer_at(set + 0x1d0)) {
+            uint64_t e = pointer_at(set + 0x150);
+            for (unsigned j = 0; j < MAX_EMITTERS && guest_range(e, 0x6e0); j++, e = pointer_at(e + 0x78)) {
+                emitter_record(list, &count, last, e);
+                uint64_t resource = pointer_at(e + 0x230);
+                unsigned kinds = guest_range(resource, 0x90) ? *(const uint32_t *)(uintptr_t)(resource + 0x88) : 0;
+                for (unsigned k = 0; k < kinds && k < 16; k++) {
+                    uint64_t child = pointer_at(e + 0x440 + 8 * k);
+                    for (unsigned l = 0; l < MAX_EMITTERS && guest_range(child, 0x6e0); l++, child = pointer_at(child + 0x78))
+                        emitter_record(list, &count, last, child);
+                }
+            }
+        }
+    }
+    emitters = list, emitter_count = count, emitter_tick = previous_tick;
+}
+
+static bool effect_moved(const Emitter *e) {  // (as blend_moved, by the translation of the first matrix)
+    float jump = 0.0f, change = 0.0f;
+    for (unsigned j = 0; j < 3; j++) {
+        float step = e->now[4 * j + 3] - e->was[4 * j + 3];
+        jump += step * step;
+        change += (step - e->step[j]) * (step - e->step[j]);
+    }
+    return jump <= 60.0f * 60.0f || (e->stepped && change <= 0.25f * jump);
+}
+
+static unsigned effect_slot(uint64_t address, unsigned cap) { return (unsigned)(((address >> 4) * 0x9E3779B97F4A7C15ull) >> 40) & (cap - 1); }
+static void effects_add(OdysseyPoseFrame *frame, float back) {
+    if (emitter_tick != previous_tick || !emitter_count) return;
+    unsigned cap = 64;
+    while (cap < 2 * emitter_count) cap *= 2;
+    if (!(frame->effects = calloc(cap, sizeof *frame->effects))) return;
+    frame->effect_cap = cap;
+    for (unsigned i = 0; i < emitter_count; i++) {
+        const Emitter *e = &emitters[i];
+        if (!e->known || !memcmp(e->now, e->was, sizeof e->now) || !effect_moved(e)) continue;
+        unsigned at = effect_slot(e->block, cap);
+        while (frame->effects[at].address && frame->effects[at].address != e->block) at = (at + 1) & (cap - 1);
+        if (!frame->effects[at].address) frame->effect_count++;
+        frame->effects[at].address = e->block;
+        for (unsigned j = 0; j < EFFECT_FLOATS; j++) frame->effects[at].val[j] = e->now[j] + back * (e->was[j] - e->now[j]);
+    }
+}
+
 static bool advance_tracks(Pose *pose, float lead) {
     unsigned tracks = *(const uint32_t *)(uintptr_t)(pose->player + 0x20);
     uint64_t clips = pointer_at(pose->player + 0x28);
@@ -511,7 +623,14 @@ void odyssey_pose_draw(Cpu *c, float lead) {
             Pose pose;
             if (find_pose(&pose, models[i])) rigid_add(frame, &pose, lead < -1.0f ? 1.0f : -lead);
         }
-        if (frame && !frame->count && !frame->rigid_count) { free(frame->rigid); free(frame); frame = NULL; }
+    }
+    if (lead < 0.0f && effects_enabled()) {
+        if (!frame) frame = calloc(1, sizeof *frame);
+        if (frame) effects_add(frame, lead < -1.0f ? 1.0f : -lead);
+    }
+    if (frame && !frame->count && !frame->rigid_count && !frame->effect_count) {
+        free(frame->effects), free(frame->rigid), free(frame);
+        frame = NULL;
     }
     {
         uint64_t t2 = plat_now_ns();
@@ -533,17 +652,19 @@ void odyssey_pose_draw(Cpu *c, float lead) {
 
 // ODYSSEY_LOG_POSE=1: every 120 pose frames - how many came with palettes, how many palettes, and how many buffer
 // binds the renderer answered from them (0: the in-between poses never reach a draw)
-static unsigned log_frames, log_palettes, log_hits, log_asks, log_rigid, log_rigid_asks, log_rigid_hits;
+static unsigned log_frames, log_palettes, log_hits, log_asks, log_rigid, log_rigid_asks, log_rigid_hits, log_effects, log_effect_hits;
 void odyssey_pose_render_frame(OdysseyPoseFrame *frame) {
     static int lg = -1;
     if (lg < 0) lg = getenv("ODYSSEY_LOG_POSE") != NULL;
     if (lg && frame) {
         log_palettes += frame->count;
         log_rigid += frame->rigid_count;
+        log_effects += frame->effect_count;
         if (log_frames % 120 == 119) {
             LOG("[pose] rigid: %u moved bones offered, %u of %u vertex blocks started with one\n", log_rigid, log_rigid_hits,
                 log_rigid_asks);
-            log_rigid = log_rigid_asks = log_rigid_hits = 0;
+            LOG("[pose] effects: %u moved emitters offered, %u vertex blocks answered from them\n", log_effects, log_effect_hits);
+            log_rigid = log_rigid_asks = log_rigid_hits = log_effects = log_effect_hits = 0;
         }
         if (++log_frames % 120 == 0 && frame->count) {
             LOG("[pose] %u frames with poses: %u palettes, %u of %u vertex buffer binds answered from them; first palette %#llx + %u bytes\n",
@@ -554,6 +675,7 @@ void odyssey_pose_render_frame(OdysseyPoseFrame *frame) {
     if (render_frame) {
         for (unsigned i = 0; i < render_frame->count; i++) free(render_frame->palettes[i]);
         free(render_frame->rigid);
+        free(render_frame->effects);
         free(render_frame);
     }
     render_frame = frame;
@@ -567,6 +689,21 @@ const float *odyssey_pose_render_rigid(const void *block, uint64_t size) {
     unsigned mask = render_frame->rigid_cap - 1;
     for (unsigned at = (unsigned)h & mask; t[at].hash; at = (at + 1) & mask)
         if (t[at].hash == h && !memcmp(t[at].key, block, 48)) { log_rigid_hits++; return t[at].val; }
+    return NULL;
+}
+
+const void *odyssey_pose_render_effect(uint64_t address, uint64_t size) {
+    if (!render_frame || !render_frame->effect_count || size <= EFFECT_MATRICES || size > EFFECT_BLOCK) return NULL;
+    const Effect *t = render_frame->effects;
+    unsigned mask = render_frame->effect_cap - 1;
+    for (unsigned at = effect_slot(address, mask + 1); t[at].address; at = (at + 1) & mask) {
+        if (t[at].address != address) continue;
+        static _Alignas(16) uint8_t block[EFFECT_BLOCK];
+        memcpy(block, (const void *)(uintptr_t)address, EFFECT_MATRICES);
+        memcpy(block + EFFECT_MATRICES, t[at].val, sizeof t[at].val);
+        log_effect_hits++;
+        return block;
+    }
     return NULL;
 }
 

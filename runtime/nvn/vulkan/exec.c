@@ -9659,6 +9659,7 @@ static VkDescriptorBufferInfo cbuf_info(int stage, ShaderInfo *si, int k, uint32
     // compared over the bytes the shader reads)
     uint64_t src = r.addr;
     const void *pose = stage == 0 ? odyssey_pose_render_palette(src, size) : NULL;
+    if (!pose && stage == 0) pose = odyssey_pose_render_effect(src, size);
     if (pose) { cbuf_cpu = pose; return ubo_span(vk_transient_copy(pose, size, 256), size); }
     {   // (a draw between two ticks, runtime/hle/odyssey_pose.c: a rigidly drawn model's block starts with its bone's
         // matrix at the tick - bound with the matrix of the draw's own time in its place)

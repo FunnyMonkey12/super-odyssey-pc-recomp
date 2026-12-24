@@ -385,13 +385,17 @@ void odyssey_pause_menu_forget(void) { atomic_store(&pause_menu_state, 0); }  //
 static GuestFn original_follow_update;
 static uint32_t follow_speed_off, follow_angle_off, follow_vholder_off;  // (1.0.0: 0x1e4 / 0x1b8 / 0x150; 1.4.1: +8)
 extern bool input_mouse_direct(float *dh, float *dv);
+extern float input_stick_boost(void);  // (input.c: Stick speed above 100%, past the stick's full tilt)
+static float follow_boost = 1;         // eased, as the game eases the stick's own speed
 static float follow_mouse_dh, follow_mouse_dv;  // what the mouse turned since follow_movement last looked
 static void follow_update(Cpu *c) {
     uint64_t self = c->x[0];
     float dh = 0, dv = 0;
     float *speed = (float *)(uintptr_t)(self + follow_speed_off), speed_own = *speed, speed_given = speed_own;
+    follow_boost += (input_stick_boost() - follow_boost) * 0.5f;
+    if (follow_boost > 1.01f) *speed = speed_given = speed_own * follow_boost;
     if (input_mouse_direct(&dh, &dv)) {
-        *speed = speed_given = speed_own + dh;
+        *speed = speed_given = speed_given + dh;
         uint64_t holder = *(uint64_t *)(uintptr_t)(self + follow_vholder_off);
         if (dv != 0 && holder > 0x7000000000ull) {
             float *angle = (float *)(uintptr_t)(holder + 0xc0), *target = (float *)(uintptr_t)(holder + 0xc4);
@@ -431,7 +435,7 @@ static void follow_update(Cpu *c) {
     // it out anew each time, but the one that follows a track (exeFollowRail: the Bound Bowl race) eases it from the
     // last one, so the mouse's movements added up there - a second of normal movement spun the camera at 80 degrees a
     // frame for 6 s (#283).
-    if (dh != 0 && *speed == speed_given) *speed = speed_own;
+    if (speed_given != speed_own && *speed == speed_given) *speed = speed_own;  // (the stick's boost likewise)
     if (hold) {
         *(float *)(uintptr_t)(self + follow_angle_off) = h0 + dh;
         *(float *)(uintptr_t)(self + follow_speed_off) = 0;
@@ -445,7 +449,12 @@ static void follow_movement(Cpu *c) {
     extern bool input_mouse_has_camera(void);
     uint64_t self = c->x[0];
     bool hold = g_settings.mouse_no_recenter && input_mouse_has_camera();
-    uint64_t holder = hold ? *(uint64_t *)(uintptr_t)(self + follow_vholder_off) : 0;
+    // (the stick's boost up and down: the game moved the target, here it goes the rest of the way. Only while the target
+    // keeps moving the same way: at the game's own limit it is put back, and that isn't the stick)
+    bool fast = !hold && follow_boost > 1.01f;
+    static float last_dv;
+    uint64_t holder = hold || fast ? *(uint64_t *)(uintptr_t)(self + follow_vholder_off) : 0;
+    float *target = fast && holder > 0x7000000000ull ? (float *)(uintptr_t)(holder + 0xc4) : NULL, target_was = target ? *target : 0;
     float h0 = 0, v0 = 0, vt0 = 0;
     if (hold) {
         h0 = *(float *)(uintptr_t)(self + follow_angle_off);
@@ -453,6 +462,13 @@ static void follow_movement(Cpu *c) {
     }
     follow_mouse_dh = follow_mouse_dv = 0;
     original_follow_movement(c);
+    float dv = target ? *target - target_was : 0;
+    if (dv * last_dv > 0 && fabsf(dv) < 6) {  // (degrees a tick: more is a snap to another view)
+        const float lo = -35, hi = 85;  // (the stick's own limits: follow_update)
+        float t = *target + dv * (follow_boost - 1);
+        *target = dv < 0 ? (t < lo ? fminf(*target, lo) : t) : (t > hi ? fmaxf(*target, hi) : t);
+    }
+    last_dv = dv;
     if (hold) {
         *(float *)(uintptr_t)(self + follow_angle_off) = h0 + follow_mouse_dh;
         if (holder > 0x7000000000ull)

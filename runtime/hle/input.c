@@ -770,6 +770,16 @@ float odyssey_sherm_aim(int axis) {
     return (p < 25 ? 25 : p > 400 ? 400 : p) / 100.0f;
 }
 
+// What the stick asks for past its full tilt (Stick speed above 100%), as a factor of the follow camera's own top speed:
+// hle/odyssey_120.c turns the camera that much further. 1: nothing, or no camera has read the stick lately.
+// ODYSSEY_STICK_BOOST=0: the game's top speed stays the limit, as before.
+static _Atomic float stick_boost = 1;
+float input_stick_boost(void) {
+    static int on = -1;
+    if (on < 0) { const char *e = getenv("ODYSSEY_STICK_BOOST"); on = !e || atoi(e) != 0; }
+    return on && plat_now_ns() - atomic_load(&g_camera_asked_ns) < 100000000ull ? atomic_load(&stick_boost) : 1;
+}
+
 // ProjectCameraInput::calcInputStick(this, sead::Vector2f *out) (Odyssey; runtime/hle/hle_symbols.txt): the game's
 // camera reads its stick here - the right stick as the player's camera functions make it
 // (PlayerCameraFunction::calcCameraMoveInput(out, this->actor), what the game's own body does), and the mouse on top,
@@ -782,6 +792,7 @@ void hle__ZNK18ProjectCameraInput14calcInputStickEPN4sead7Vector2IfEE(Cpu *c) {
     guest_call(c, guest_sym("_ZN20PlayerCameraFunction19calcCameraMoveInputEPN4sead7Vector2IfEEPKN2al9LiveActorE"));
     atomic_store(&g_camera_asked_ns, plat_now_ns());
     extern bool menu_input_captured(void);  // (runtime/ui/menu.mm: a menu has the controls)
+    atomic_store(&stick_boost, 1);
     if (!out || menu_input_captured()) return;
     float x, y;
     mouse_camera_frame(&x, &y);
@@ -793,7 +804,7 @@ void hle__ZNK18ProjectCameraInput14calcInputStickEPN4sead7Vector2IfEE(Cpu *c) {
     // part above it, up to its top speed at full tilt (measured: 0.35 -> 11 deg in 2 s, 0.5 -> 43, 0.7 -> 86, 1.0 -> 151;
     // ODYSSEY_LOG_CAMERA_YAW). Scaling the whole value put 25% under that line (no turning at all) and 150% past full
     // tilt (no faster). The speed scales the part above 0.30 instead: below 100% the camera turns that much slower at
-    // any tilt; above it, part tilts turn faster (full tilt stays the game's top speed).
+    // any tilt; above it, part tilts turn faster, and what goes past full tilt is left to input_stick_boost.
     {
         const float dz = 0.30f;
         float m = sqrtf(v[0] * v[0] + v[1] * v[1]);
@@ -801,7 +812,10 @@ void hle__ZNK18ProjectCameraInput14calcInputStickEPN4sead7Vector2IfEE(Cpu *c) {
             float sx = snap * g_settings.stick_camera_x / 100.0f, sy = snap * g_settings.stick_camera_y / 100.0f;
             float ax = v[0] / m * (dz + sx * (m - dz)), ay = v[1] / m * (dz + sy * (m - dz));
             float n = sqrtf(ax * ax + ay * ay);
-            if (n > 1.0f) ax /= n, ay /= n;  // (the game's own top speed)
+            if (n > 1.0f) {  // (the game's own top speed)
+                ax /= n, ay /= n;
+                if (sx > 1 || sy > 1) atomic_store(&stick_boost, (n - dz) / (1 - dz));
+            }
             v[0] = ax, v[1] = ay;
         }
         if (g_settings.stick_camera_invert_x) v[0] = -v[0];

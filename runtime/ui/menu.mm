@@ -2696,6 +2696,59 @@ static void tab_mods(float scale) {
     opt_end();
 }
 
+// The recordings made with Controls > Record (hle/odyssey_ride.c): one opens to be played or renamed
+static void tab_recordings(float scale) {
+    static std::vector<RideInfo> list;
+    static int serial = -1, frame = -10;
+    static char open[RIDE_NAME_BYTES], edit[RIDE_NAME_BYTES];
+    int now = ImGui::GetFrameCount();
+    if (serial != odyssey_ride_serial() || now - frame > 1) {
+        serial = odyssey_ride_serial();
+        list.resize(RIDE_LIST_MAX);
+        list.resize((size_t)odyssey_ride_list(list.data(), RIDE_LIST_MAX));
+    }
+    frame = now;
+    char how[400];
+    snprintf(how, sizeof how, tr_fmt("%s starts and stops a recording, %s replays the last one played or made. Both can be "
+                                     "changed, and put on a controller button, in Controls."),
+             g_settings.ride_key > 0 ? bind_key_label(g_settings.ride_key) : tr("None"),
+             g_settings.replay_key > 0 ? bind_key_label(g_settings.replay_key) : tr("None"));
+    opt_begin("##recordings", scale);
+    opt_section("Recordings");
+    if (list.empty()) {
+        opt_disable_next();
+        opt_action("No recordings yet", "", how);
+    }
+    for (const RideInfo &r : list) {
+        time_t t = (time_t)r.made;
+        char when[32] = "", value[96], desc[700];
+        if (const struct tm *tm = localtime(&t)) strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
+        snprintf(value, sizeof value, "%s, %d:%02d", tr(r.place), r.seconds / 60, r.seconds % 60);
+        snprintf(desc, sizeof desc, "%s\n%s (%s)\n\n%s", when, tr(r.place), r.stage, how);
+        ImGui::PushID(r.name);
+        if (opt_action(r.name, value, desc)) {
+            snprintf(open, sizeof open, "%s", strcmp(open, r.name) ? r.name : "");
+            snprintf(edit, sizeof edit, "%s", r.name);
+        }
+        if (!strcmp(open, r.name)) {
+            opt_indent(1);
+            bool here = odyssey_ride_playable(&r);
+            if (!here) opt_disable_next();
+            if (opt_action("Play", here ? "" : "Only where it was made", desc) && here) {
+                odyssey_ride_play(r.name);
+                set_open(false);
+            }
+            if (opt_text("Rename", edit, sizeof edit, NULL, desc)) {
+                if (odyssey_ride_rename(r.name, edit)) snprintf(open, sizeof open, "%s", edit);
+                else snprintf(edit, sizeof edit, "%s", r.name);
+            }
+            opt_indent(-1);
+        }
+        ImGui::PopID();
+    }
+    opt_end();
+}
+
 static void ptbr_request(void);
 static bool g_ptbr_saved;
 
@@ -3571,10 +3624,10 @@ static void tabs_body(float scale, void (*prelaunch)(float)) {
     Tab tabs[16];
     int ntabs = 0;
     if (prelaunch) tabs[ntabs++] = {"Prelaunch", -1, true};
-    // 7 clean tabs: Display (0), Graphics (3), Performance (4), Audio (1), Controls (8), Mods & Online (2), System (9).
+    // 8 clean tabs: Display (0), Graphics (3), Performance (4), Audio (1), Controls (8), Recordings (5), Mods & Online (2), System (9).
     // Legacy ODYSSEY_MENU_TAB IDs (10 Updates, 11 Language -> 9 System; 12 Overlay -> 4 Performance) map transparently below.
-    static const char *names[] = {"Display", "Audio", "Mods & Online", "Graphics", "Performance", NULL, NULL, NULL, "Controls", "System"};
-    static const int order[] = {0, 3, 4, 1, 8, 2, 9};
+    static const char *names[] = {"Display", "Audio", "Mods & Online", "Graphics", "Performance", "Recordings", NULL, NULL, "Controls", "System"};
+    static const int order[] = {0, 3, 4, 1, 8, 5, 2, 9};
     for (int i : order) tabs[ntabs++] = {names[i], i, true};
     int cur = 0;  // g_tab / g_tab_request hold ids
     for (int i = 0; i < ntabs; i++) if (tabs[i].id == g_tab) cur = i;
@@ -3798,6 +3851,7 @@ static void tabs_body(float scale, void (*prelaunch)(float)) {
     case 1: tab_audio(); break;
     case 2: tab_mods(scale); break;
     case 8: tab_about(); break;
+    case 5: tab_recordings(scale); break;
     case 9: tab_system(scale); break;
     }
     static const char *scroll_test = getenv("ODYSSEY_MENU_SCROLL");  // test hook: page scroll, 0..1

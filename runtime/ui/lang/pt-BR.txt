@@ -869,3 +869,22 @@ Off (the default). On if far things look nearer than close ones. ||| Desligado (
 Side by side ||| Lado a lado
 Side by side, full width ||| Lado a lado, largura total
 Over / under ||| Acima / abaixo
+Record ||| Gravar
+Replay ||| Reproduzir
+Recordings ||| Gravações
+No recordings yet ||| Nenhuma gravação ainda
+Only where it was made ||| Só onde foi feita
+Rename ||| Renomear
+%s starts and stops a recording, %s replays the last one played or made. Both can be changed, and put on a controller button, in Controls. ||| %s inicia e para uma gravação, %s reproduz a última reproduzida ou feita. As duas teclas podem ser trocadas, e colocadas em um botão do controle, em Controles.
+Recording. The same button stops it. ||| Gravando. O mesmo botão para a gravação.
+Recording saved: %s ||| Gravação salva: %s
+The recording could not be saved: %s ||| Não foi possível salvar a gravação: %s
+Replay stopped ||| Reprodução parada
+Replay finished: %.0f FPS, the slowest 1%% %.0f FPS, %s from the recorded end ||| Reprodução concluída: %.0f FPS, o 1%% mais lento %.0f FPS, a %s do fim gravado
+There is no recording yet. ||| Ainda não há nenhuma gravação.
+The recording could not be read: %s ||| Não foi possível ler a gravação: %s
+This recording can only be played where it was made: %s ||| Esta gravação só pode ser reproduzida onde foi feita: %s
+Mario could not be put where the recording starts. ||| Não foi possível colocar o Mario onde a gravação começa.
+A recording can't be called that: %s ||| Uma gravação não pode ter este nome: %s
+There is a recording of that name already: %s ||| Já existe uma gravação com este nome: %s
+The recording could not be renamed: %s ||| Não foi possível renomear a gravação: %s

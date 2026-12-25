@@ -823,3 +823,22 @@ Off (the default). On if far things look nearer than close ones. ||| 끔(기본�
 Side by side ||| 좌우 나란히
 Side by side, full width ||| 좌우 나란히, 전체 너비
 Over / under ||| 위아래
+Record ||| 녹화
+Replay ||| 재생
+Recordings ||| 녹화 기록
+No recordings yet ||| 아직 녹화 기록이 없습니다
+Only where it was made ||| 녹화한 장소에서만 가능
+Rename ||| 이름 바꾸기
+%s starts and stops a recording, %s replays the last one played or made. Both can be changed, and put on a controller button, in Controls. ||| %s 키로 녹화를 시작하고 멈추며, %s 키로 마지막에 재생했거나 만든 녹화를 재생합니다. 두 키 모두 조작에서 바꾸거나 컨트롤러 버튼에 지정할 수 있습니다.
+Recording. The same button stops it. ||| 녹화 중입니다. 같은 버튼을 누르면 멈춥니다.
+Recording saved: %s ||| 녹화를 저장했습니다: %s
+The recording could not be saved: %s ||| 녹화를 저장하지 못했습니다: %s
+Replay stopped ||| 재생을 멈췄습니다
+Replay finished: %.0f FPS, the slowest 1%% %.0f FPS, %s from the recorded end ||| 재생 완료: %.0f FPS, 가장 느린 1%% %.0f FPS, 녹화가 끝난 위치에서 %s
+There is no recording yet. ||| 아직 녹화가 없습니다.
+The recording could not be read: %s ||| 녹화를 읽지 못했습니다: %s
+This recording can only be played where it was made: %s ||| 이 녹화는 녹화한 장소에서만 재생할 수 있습니다: %s
+Mario could not be put where the recording starts. ||| 마리오를 녹화 시작 위치로 옮기지 못했습니다.
+A recording can't be called that: %s ||| 녹화에 사용할 수 없는 이름입니다: %s
+There is a recording of that name already: %s ||| 같은 이름의 녹화가 이미 있습니다: %s
+The recording could not be renamed: %s ||| 녹화의 이름을 바꾸지 못했습니다: %s

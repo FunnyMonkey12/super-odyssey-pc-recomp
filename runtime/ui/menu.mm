@@ -113,11 +113,13 @@ static bool stats_on(void) { return g_settings.show_fps || g_settings.performanc
 static pthread_mutex_t g_message_lock = PTHREAD_MUTEX_INITIALIZER;
 static char g_message[160];
 static std::atomic<uint64_t> g_message_until;
-extern "C" void menu_message(const char *fmt, const char *arg) {
+extern "C" void menu_message(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
     pthread_mutex_lock(&g_message_lock);
-    if (arg) snprintf(g_message, sizeof g_message, tr_fmt(fmt), arg);
-    else snprintf(g_message, sizeof g_message, "%s", tr(fmt));
+    vsnprintf(g_message, sizeof g_message, tr_fmt(fmt), ap);
     pthread_mutex_unlock(&g_message_lock);
+    va_end(ap);
     g_message_until = SDL_GetTicks() + 3500;
 }
 static bool message_up(void) { uint64_t t = g_message_until.load(); return t && SDL_GetTicks() < t; }

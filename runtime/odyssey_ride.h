@@ -19,7 +19,9 @@ int odyssey_ride_serial(void);  // counts up with every change
 bool odyssey_ride_playable(const RideInfo *r);  // Mario is in the stage it was made in
 bool odyssey_ride_rename(const char *from, const char *to);  // false: said why (menu_message)
 void odyssey_ride_play(const char *name);
-void menu_message(const char *fmt, const char *arg);  // (ui/menu.mm) a note in the window's corner, for 3 s; translated
+void odyssey_ride_frame(void);  // a frame of the game was shown
+void odyssey_ride_crash(void);  // the game crashed: keeps the recording being made
+void menu_message(const char *fmt, ...);  // (ui/menu.mm) a note in the window's corner, for 3 s; translated
 #ifdef __cplusplus
 }
 #endif

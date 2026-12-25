@@ -2070,6 +2070,7 @@ static void motion_test_frame(uint64_t frame) {
 }
 
 void input_frame(uint64_t frame) {
+    odyssey_ride_frame();
     motion_test_frame(frame);
     menu_mouse_frame();
     for (int i = 0; i < 2; i++) {  // a wheel turn's press ends

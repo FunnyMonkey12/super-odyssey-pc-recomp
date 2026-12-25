@@ -4,6 +4,9 @@
 // recordings/<date> <time>.ride in the game's folder; the menu's Recordings page lists, plays and renames them. Replay plays
 // the one played there last, else the newest (or the one ODYSSEY_RIDE names).
 //
+// For tests: a replay's end says how fast it ran (the same way each time: two settings, two builds), and a crash while
+// recording keeps the recording up to it ("<date> <time> crash").
+//
 // A recording can only be played in the stage it was made in, and ends when the replay strays into another one.
 //
 // A replay first holds Mario at the recording's start for a second and a half (SETTLE ticks: he lands, the camera catches
@@ -25,7 +28,7 @@
 #include "../input_bind.h"
 #include "../odyssey_ride.h"
 
-enum { SETTLE = 90, LET_GO = 300, MAX_TICKS = 60 * 60 * 10, POSE_BYTES = 0x40, STAGE_BYTES = 64, NAME_BYTES = RIDE_NAME_BYTES, ELSEWHERE = 60 };
+enum { SETTLE = 90, LET_GO = 300, MAX_TICKS = 60 * 60 * 10, MAX_FRAMES = 1 << 18, POSE_BYTES = 0x40, STAGE_BYTES = 64, NAME_BYTES = RIDE_NAME_BYTES, ELSEWHERE = 60 };
 // (al::ActorPoseKeeperTQGSV, both builds: translation +8, rotation +0x14, gravity +0x24, scale +0x30, velocity +0x3c)
 
 typedef struct {
@@ -57,6 +60,8 @@ static bool held;  // (not where the replay puts him)
 static bool start_pose;  // (the first tick's pose still to be taken or put back)
 static float worst;
 static unsigned elsewhere;  // (ticks in a row in another stage than the recording was)
+static float frame_ms[MAX_FRAMES];  // (the replay's frames, written by the thread that shows them)
+static _Atomic uint32_t nframes;
 
 extern uint64_t odyssey_stage_ticks(void);
 extern bool odyssey_player_position(float p[3]);
@@ -81,7 +86,7 @@ static void drop(void) {
 
 static void stop(const char *why) {
     LOG("[ride] replay stopped: %s\n", why);
-    menu_message("Replay stopped", NULL);
+    menu_message("Replay stopped");
     drop();
 }
 static uint32_t stage_hash(const char *s) {
@@ -93,8 +98,8 @@ static bool at_recorded_stage(void) { return !strcmp(head.stage, odyssey_stage_n
 static const char *place(const Header *h) { return h->kingdom[0] ? h->kingdom : h->stage; }
 static bool path_of(char *out, size_t size, const char *name) { return snprintf(out, size, "recordings/%s.ride", name) < (int)size; }
 
-static void save(void) {
-    char name[NAME_BYTES], path[256];
+static bool write_file(char *name, size_t size, const char *more) {  // (its name: the date, the time and `more`)
+    char path[256];
     time_t t = time(NULL);
     struct tm tm;
 #ifdef _WIN32
@@ -102,11 +107,11 @@ static void save(void) {
 #else
     localtime_r(&t, &tm);
 #endif
-    strftime(name, sizeof name, "%Y-%m-%d %H-%M-%S", &tm);
+    size_t n = strftime(name, size, "%Y-%m-%d %H-%M-%S", &tm);
+    snprintf(name + n, size - n, "%s", more);
     path_of(path, sizeof path, name);
     memcpy(head.magic, k_magic, sizeof k_magic);
     head.made = t, head.ticks = at + 1, head.polls = npolls;
-    odyssey_player_position(head.end);
     SDL_CreateDirectory("recordings");
     SDL_IOStream *f = SDL_IOFromFile(path, "wb");
     size_t tb = head.ticks * sizeof *ticks, pb = npolls * sizeof *polls;
@@ -116,12 +121,27 @@ static void save(void) {
     const float *s = (const float *)head.pose;
     LOG("[ride] %s %s: %s, %u ticks, from %.0f %.0f %.0f to %.0f %.0f %.0f\n", path, ok ? "saved" : "could not be saved", head.stage,
         head.ticks, s[0], s[1], s[2], head.end[0], head.end[1], head.end[2]);
+    return ok;
+}
+static void save(void) {
+    char name[NAME_BYTES];
+    odyssey_player_position(head.end);
+    bool ok = write_file(name, sizeof name, "");
     menu_message(ok ? "Recording saved: %s" : "The recording could not be saved: %s", name);
     pthread_mutex_lock(&chosen_lock);
     chosen[0] = 0;  // (Replay plays the new one)
     pthread_mutex_unlock(&chosen_lock);
     atomic_fetch_add(&serial, 1);
     drop();
+}
+
+// (the crash report: diagnostics.c) what was recorded so far, to be replayed for the same crash
+void odyssey_ride_crash(void) {
+    if (state != RECORDING || !npolls) return;
+    char name[NAME_BYTES];
+    memcpy(head.end, ticks[at].pos, sizeof head.end);
+    write_file(name, sizeof name, " crash");
+    state = IDLE;
 }
 
 static bool read_head(SDL_IOStream *f, Header *h) {
@@ -205,7 +225,7 @@ static bool pick(char *out, size_t size) {  // the one played last from the menu
 }
 static bool load(void) {
     char path[512];
-    if (!pick(path, sizeof path)) { menu_message("There is no recording yet.", NULL); return false; }
+    if (!pick(path, sizeof path)) { menu_message("There is no recording yet."); return false; }
     SDL_IOStream *f = SDL_IOFromFile(path, "rb");
     bool ok = read_head(f, &head);
     if (ok) {
@@ -257,15 +277,34 @@ static void keys(uint64_t tick) {
     if (!ticks) return;
     state = RECORDING;
     start_tick = tick, start_pose = true;
-    menu_message("Recording. The same button stops it.", NULL);
+    menu_message("Recording. The same button stops it.");
+}
+
+void odyssey_ride_frame(void) {  // (a frame of the game was shown)
+    static uint64_t last;
+    uint64_t now = plat_now_ns();
+    uint32_t n = nframes;
+    if (state == REPLAYING && last && n < MAX_FRAMES) frame_ms[n] = (float)(now - last) / 1e6f, nframes = n + 1;
+    last = now;
+}
+static int longer(const void *a, const void *b) {
+    float x = *(const float *)a, y = *(const float *)b;
+    return x < y ? 1 : x > y ? -1 : 0;
 }
 
 static void replay_done(void) {
+    state = IDLE;  // (no more frames)
+    uint32_t n = nframes, slow = n / 100 + 1;
+    double all = 0, worst_ms = 0;
+    qsort(frame_ms, n, sizeof *frame_ms, longer);
+    for (uint32_t i = 0; i < n; i++) all += frame_ms[i], worst_ms += i < slow ? frame_ms[i] : 0;
+    double fps = all > 0 ? n * 1000.0 / all : 0, low = worst_ms > 0 ? slow * 1000.0 / worst_ms : 0;
     float p[3];
     char far[32] = "?";
     if (odyssey_player_position(p)) snprintf(far, sizeof far, "%.1f m", distance(p, head.end) / 100);
     LOG("[ride] replay done: %s from the recorded end, at most %.2f m off on the way\n", far, worst / 100);
-    menu_message("Replay finished, %s from where the recording ended", far);
+    LOG("[ride] %u frames in %.1f s: %.1f FPS, the slowest 1%% %.1f FPS, the longest %.1f ms\n", n, all / 1000, fps, low, n ? frame_ms[0] : 0);
+    menu_message("Replay finished: %.0f FPS, the slowest 1%% %.0f FPS, %s from the recorded end", fps, low, far);
     drop();
 }
 
@@ -298,12 +337,12 @@ void odyssey_ride_poll(uint64_t *b, int32_t ax[4]) {
         if (state == SETTLING && tick - start_tick >= SETTLE) {
             if (!odyssey_player_position(p) || distance(p, (const float *)head.pose) > 100) {
                 LOG("[ride] Mario is not at the recording's start\n");
-                menu_message("Mario could not be put where the recording starts.", NULL);
+                menu_message("Mario could not be put where the recording starts.");
                 drop();
                 return;
             }
             state = REPLAYING;
-            start_tick = tick, cur = 0, worst = 0;
+            start_tick = tick, cur = 0, worst = 0, nframes = 0;
             start_pose = true;
         }
         if (state == RECORDING || state == REPLAYING) {

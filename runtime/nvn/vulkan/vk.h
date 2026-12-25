@@ -51,6 +51,7 @@ typedef struct {
     bool feat_bc;     // textureCompressionBC enabled (textures.c: else CPU BC1-BC5 decode for Adreno #193)
     bool feat_astc;   // textureCompressionASTC_LDR enabled: ASTC images made as such (textures.c; else decoded on the CPU)
     bool features_depth_clamp;  // depthClamp enabled (exec.c: nvnCommandBufferSetDepthClamp)
+    bool feat_fragment_stores;  // fragmentStoresAndAtomics enabled (occlusion.c)
     bool feat_fill_non_solid;   // fillModeNonSolid enabled (exec.c: wireframe / recipe_formats_ok)
     bool gpl;  // VK_EXT_graphics_pipeline_library with fast linking: shaders compile per program, pipelines link (exec.c)
     bool legacy_renderpass;  // classic VkRenderPass + VkFramebuffer instead of vkCmdBeginRendering (Intel < 2145 / Vulkan 1.2 / ODYSSEY_VK_RENDERPASS=1)

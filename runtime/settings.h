@@ -149,6 +149,7 @@ typedef struct {
     int controller_style;    // what the game is told player 1 holds: 0 auto, 1 a Pro Controller, 2 two Joy-Cons (#145)      // the up throw (#145): an upward flick of the controller (hle/input.c)
     int spin_pad, spin_key;  // the spin throw: the left stick turned a full circle and the throw pressed (hle/input.c)
     int shot_pad, shot_key;  // a screenshot of the window, saved as a PNG in the screenshots folder (platform)
+    int ride_pad, ride_key, replay_pad, replay_key;  // Record / Replay: hle/odyssey_ride.c
     int walk_pad, walk_key;  // the walk modifier (#196): held, the left stick is held to walk_speed % of a full tilt (hle/input.c)
     int walk_mode;           // 0 hold the modifier to walk; 1 hold it to run (the stick is limited unless it is held)
     int walk_speed;          // percent of a full tilt (15-90; at 10 a straight walk didn't register in the game) the left stick may reach while the walk modifier is held

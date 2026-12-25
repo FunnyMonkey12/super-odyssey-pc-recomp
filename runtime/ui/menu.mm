@@ -64,6 +64,7 @@ void controls_bindings_draw(float scale);  // controls_ui.mm
 void controls_feed(void);  // controls_ui.mm: both tables as rows, for the game's own page
 #include "../input_bind.h"
 #include "../paths.h"
+#include "../odyssey_ride.h"
 }
 
 // ------------------------------------------------------------------ state shared with the main thread
@@ -107,9 +108,20 @@ static void refresh_displays(void) {
     g_displays.swap(choices);
     pthread_mutex_unlock(&g_displays_mutex);
 }
-extern "C" bool menu_stats_visible(void) {
-    return g_settings.show_fps || g_settings.performance_overlay;
+static bool stats_on(void) { return g_settings.show_fps || g_settings.performance_overlay; }
+// A note in the window's corner from outside the menu (odyssey_ride.c), over the game as the statistics are
+static pthread_mutex_t g_message_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_message[160];
+static std::atomic<uint64_t> g_message_until;
+extern "C" void menu_message(const char *fmt, const char *arg) {
+    pthread_mutex_lock(&g_message_lock);
+    if (arg) snprintf(g_message, sizeof g_message, tr_fmt(fmt), arg);
+    else snprintf(g_message, sizeof g_message, "%s", tr(fmt));
+    pthread_mutex_unlock(&g_message_lock);
+    g_message_until = SDL_GetTicks() + 3500;
 }
+static bool message_up(void) { uint64_t t = g_message_until.load(); return t && SDL_GetTicks() < t; }
+extern "C" bool menu_stats_visible(void) { return stats_on() || message_up(); }
 
 struct QEvent {
     enum { KEY, ANALOG, MOUSE_POS, MOUSE_BUTTON, WHEEL, TEXT, RESET } kind;
@@ -4472,7 +4484,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         setup_draw(scale, g_menu_font, g_menu_font_big);
         osk_draw(g_menu_font_big, scale);  // controller on-screen keyboard works on Start Screen and --configure too
         open = false;
-    } else if (menu_stats_visible() && (!open || !g_settings.performance_overlay)) {
+    } else if (stats_on() && (!open || !g_settings.performance_overlay)) {
         bool advanced = g_settings.performance_overlay;
         float margin = 16 * scale;
         // the overlay's corner, size and background are the player's choice; the plain FPS counter stays top right
@@ -4659,6 +4671,12 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         ImGui::End();
         ImGui::PopStyleVar();
         osk_draw(g_font_big, scale);  // (a text field activated with the controller)
+    }
+    if (message_up()) {
+        pthread_mutex_lock(&g_message_lock);
+        if (g_message[0]) ui_toast_push(g_message);
+        g_message[0] = 0;
+        pthread_mutex_unlock(&g_message_lock);
     }
     ui_toast_draw(scale);
 

@@ -83,6 +83,7 @@ Settings g_settings = {
     .down_pad = -1, .down_key = 0, .controller_style = 0,      // (no key by default)
     .spin_pad = -1, .spin_key = 21,   // (SDL_SCANCODE_R: free in the default keyboard layout)
     .shot_pad = -1, .shot_key = 69,   // (SDL_SCANCODE_F12)
+    .ride_pad = -1, .ride_key = 63, .replay_pad = -1, .replay_key = 64,  // (SDL_SCANCODE_F6, F7)
     .walk_pad = -1, .walk_key = 225, .walk_speed = 30,  // (SDL_SCANCODE_LSHIFT: as emulators do; settings_load drops it if the player's own keys use it)
     .mouse_camera = true,
     .mouse_menus = true,
@@ -599,6 +600,10 @@ void settings_load(void) {
         else if (!strcmp(key, "spin_key")) { int v = atoi(val); g_settings.spin_key = v >= 0 && v < 1024 ? v : 0; }
         else if (!strcmp(key, "shot_pad")) { int v = atoi(val); g_settings.shot_pad = v >= -1 && v < 64 ? v : -1; }
         else if (!strcmp(key, "shot_key")) { int v = atoi(val); g_settings.shot_key = v >= 0 && v < 1024 ? v : 0; }
+        else if (!strcmp(key, "ride_pad")) { int v = atoi(val); g_settings.ride_pad = v >= -1 && v < 64 ? v : -1; }
+        else if (!strcmp(key, "ride_key")) { int v = atoi(val); g_settings.ride_key = v >= 0 && v < 1024 ? v : 0; }
+        else if (!strcmp(key, "replay_pad")) { int v = atoi(val); g_settings.replay_pad = v >= -1 && v < 64 ? v : -1; }
+        else if (!strcmp(key, "replay_key")) { int v = atoi(val); g_settings.replay_key = v >= 0 && v < 1024 ? v : 0; }
         else if (!strcmp(key, "walk_pad")) { int v = atoi(val); g_settings.walk_pad = v >= -1 && v < 64 ? v : -1; }
         else if (!strcmp(key, "walk_key")) { int v = atoi(val); g_settings.walk_key = v >= 0 && v < 1024 ? v : 0; walk_key_saved = true; }
         else if (!strcmp(key, "walk_mode")) g_settings.walk_mode = atoi(val) != 0;
@@ -857,6 +862,8 @@ void settings_save(void) {
             g_settings.dsu_slot);
     fprintf(f, "spin_pad = %d\nspin_key = %d\nshot_pad = %d\nshot_key = %d\n", g_settings.spin_pad, g_settings.spin_key,
             g_settings.shot_pad, g_settings.shot_key);
+    fprintf(f, "ride_pad = %d\nride_key = %d\nreplay_pad = %d\nreplay_key = %d\n", g_settings.ride_pad, g_settings.ride_key,
+            g_settings.replay_pad, g_settings.replay_key);
     fprintf(f, "up_pad = %d\nup_key = %d\n", g_settings.up_pad, g_settings.up_key);
     fprintf(f, "down_pad = %d\ndown_key = %d\ncontroller_style = %d\n", g_settings.down_pad, g_settings.down_key,
             g_settings.controller_style);
@@ -1092,6 +1099,7 @@ bool settings_restore_switch(char *backup, size_t backup_size) {
     memcpy(g_settings.motion_gyro_bias, keep.motion_gyro_bias, sizeof keep.motion_gyro_bias);
     KEEP(spin_pad); KEEP(spin_key); KEEP(shot_pad); KEEP(shot_key); KEEP(amiibo); KEEP(first_person_mario);
     KEEP(up_pad); KEEP(up_key); KEEP(down_pad); KEEP(down_key); KEEP(controller_style);
+    KEEP(ride_pad); KEEP(ride_key); KEEP(replay_pad); KEEP(replay_key);
     KEEP(walk_pad); KEEP(walk_key); KEEP(walk_mode); KEEP(walk_speed);
     KEEP(mouse_no_recenter); KEEP(mouse_smoothing); KEEP(rumble); KEEP(rumble_strength); KEEP(renhdrum); KEEP(switch2);
     KEEP(stick_deadzone_l); KEEP(stick_deadzone_r); KEEP(stick_range_l); KEEP(stick_range_r); KEEP(motion_gyro_sens);

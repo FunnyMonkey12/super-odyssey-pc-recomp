@@ -11,7 +11,6 @@ extern "C" {
 uint32_t input_primary_id(void);
 void input_mario_assign(uint32_t id);  // Controls: only this controller plays Mario (0: any), for this session (#368)
 bool input_mario_choice(uint32_t *id, char *name, size_t cap);  // false: any; its id may be of one unplugged since
-bool input_pad_listed(uint32_t id);    // not the Steam Deck's own controller behind Steam's: motion only
 uint32_t input_cappy_id(void);
 bool input_cappy_assigned(void); // includes a disconnected controller awaiting reconnect
 int input_cappy_family(void);

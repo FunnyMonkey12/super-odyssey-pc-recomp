@@ -74,79 +74,37 @@ void input_haptics_shutdown(void) {
     pthread_mutex_unlock(&pad_rumble_lock);
 }
 #endif
-// ---- The Steam Deck's gyro with Steam Input on (#68, #89, #100). Steam gives the game its virtual controller
-// (0x28de/0x11ff: buttons and sticks as the player set them up in Steam) and hides the Deck's own controller
-// (0x28de/0x1205) through SDL_GAMECONTROLLER_IGNORE_DEVICES - and the virtual one has no motion sensors, so the game
-// never saw the gyro ("motion: none on this controller", the owner's Deck 2026-11-19). input_steam_motion_prepare
-// (main.c, before SDL looks at controllers) takes the Deck's controller off that list; it is then opened for its
-// gyro and accelerometer only: its buttons and sticks are dropped (input_motion_only_event), the virtual one keeps
-// playing. With Steam Input off for the game there is no virtual controller and the Deck's is used as usual.
-// ODYSSEY_DECK_GYRO=0: off (Steam's list as it was).
-static bool steam_motion_unhidden;
-static SDL_JoystickID motion_src_id;  // the controller whose sensors feed the game's motion (pad's, or the Deck's own)
-void input_steam_motion_prepare(void) {
+static SDL_JoystickID motion_src_id;
 #ifdef __linux__
-    const char *ig = getenv("SDL_GAMECONTROLLER_IGNORE_DEVICES"), *off = getenv("ODYSSEY_DECK_GYRO");
-    if (!ig || !strstr(ig, "0x28de/0x1205") || !getenv("SteamVirtualGamepadInfo") || (off && !strcmp(off, "0"))) return;
-    char out[4096] = "", tok[64];
-    const char *p = ig;
-    while (*p) {
-        size_t n = strcspn(p, ",");
-        snprintf(tok, sizeof tok, "%.*s", (int)(n < sizeof tok ? n : sizeof tok - 1), p);
-        if (strcmp(tok, "0x28de/0x1205") && tok[0] && strlen(out) + strlen(tok) + 2 < sizeof out) {
-            if (out[0]) strcat(out, ",");
-            strcat(out, tok);
-        }
-        p += n + (p[n] == ',');
-    }
-    setenv("SDL_GAMECONTROLLER_IGNORE_DEVICES", out, 1);
-    steam_motion_unhidden = true;
-    LOG("[input] Steam Input: the Steam Deck's own controller opened for its gyro (Steam's virtual controller has none)\n");
+#include "deck_motion.h"
+
+// Event thread only. Leave Steam's SDL exclusion list intact and never expose
+// the physical controller as a second player.
+static struct {
+    SDL_hid_device *device;
+    DeckSample sample;
+    uint64_t retry, enable_after, last_data;
+    bool wanted, active;
+} deck;
+
+static void deck_close(void) {
+    if (deck.device) SDL_hid_close(deck.device);
+    deck.device = NULL;
+    deck.active = false;
+    deck.sample = (DeckSample){0};
+    deck.enable_after = 0;
+}
+
+static void deck_select(SDL_Gamepad *p) {
+    deck_close();
+    const char *opt = getenv("ODYSSEY_DECK_GYRO");
+    const char *ignored = getenv("SDL_GAMECONTROLLER_IGNORE_DEVICES");
+    deck.wanted = p && (!opt || strcmp(opt, "0")) && getenv("SteamVirtualGamepadInfo") &&
+        ((SDL_GetGamepadVendor(p) == 0x28de && SDL_GetGamepadProduct(p) == 0x1205) ||
+         (ignored && strstr(ignored, "0x28de/0x1205") && (SDL_GetGamepadSteamHandle(p) || !SDL_GamepadHasSensor(p, SDL_SENSOR_GYRO))));
+    deck.retry = 0;
+}
 #endif
-}
-// Under Steam Input the Deck's motion sensor sends zeros (not even gravity) when the Steam layout doesn't use the gyro:
-// Steam has set the controller's IMU mode off. Ask it for raw gyro and accelerometer again - the feature report SDL's
-// Steam Controller driver sends (SETTING_IMU_MODE, 48 = SEND_RAW_ACCEL | SEND_RAW_GYRO) - on the controller's own
-// interface (2). At most every 2 s, and only while the readings stay all zero.
-static void steam_deck_imu_on(void) {
-#ifdef __linux__
-    static uint64_t last;
-    uint64_t now = plat_now_ns();
-    if (last && now - last < 2000000000ull) return;
-    last = now;
-    SDL_hid_device_info *list = SDL_hid_enumerate(0x28de, 0x1205), *d;
-    SDL_hid_device *h = NULL;
-    for (d = list; d && !h; d = d->next) if (d->interface_number == 2) h = SDL_hid_open_path(d->path);
-    SDL_hid_free_enumeration(list);
-    if (!h) { LOG("[input] motion: the Steam Deck's controller could not be opened to turn its motion sensor on\n"); return; }
-    unsigned char buf[65] = {0, 0x87, 3, 48, 0x18, 0x00};
-    int rc = SDL_hid_send_feature_report(h, buf, sizeof buf);
-    SDL_hid_get_feature_report(h, buf, sizeof buf);  // (a report may linger after a settings change, as SDL does)
-    SDL_hid_close(h);
-    static int logged;
-    if (logged++ < 4) LOG("[input] motion: asked the Steam Deck's controller for raw gyro and accelerometer (%d)\n", rc);
-#endif
-}
-// The Deck's own controller while Steam's virtual one is there: motion only
-// (Steam's virtual controller reports the Deck's own ids, 28de:1205, from virtualgamepadinfo.txt: it is told apart by
-// its Steam handle, which only Steam's virtual controllers have)
-static bool steam_virtual_id(SDL_JoystickID id) {
-    SDL_Gamepad *g = SDL_GetGamepadFromID(id);
-    if (!g) g = SDL_OpenGamepad(id);
-    return g && SDL_GetGamepadSteamHandle(g) != 0;
-}
-static bool motion_only_id(SDL_JoystickID id) {
-    if (!steam_motion_unhidden || SDL_GetGamepadVendorForID(id) != 0x28de || SDL_GetGamepadProductForID(id) != 0x1205 ||
-        steam_virtual_id(id))
-        return false;
-    int n = 0;
-    bool virt = false;
-    SDL_JoystickID *ids = SDL_GetGamepads(&n);
-    for (int i = 0; i < n; i++) virt |= ids[i] != id && steam_virtual_id(ids[i]);
-    SDL_free(ids);
-    return virt;
-}
-bool input_pad_listed(uint32_t id) { return !motion_only_id(id); }
 // "Mario's controller" (Controls, #368): only this one plays Mario, so that two games on one PC can have a controller
 // each (every running game gets every controller's events). For this session, not saved: both games share settings.ini.
 // ODYSSEY_CONTROLLER=<number in the menu's list, or a part of its name>: chosen at the start (a shortcut per game).
@@ -213,7 +171,7 @@ static bool other_games_pad(SDL_JoystickID id) {
 }
 // (device.c / setup.mm event loops, before the menus) its buttons, sticks and touchpads: not a second controller
 bool input_motion_only_event(const SDL_Event *e) {
-    if (!steam_motion_unhidden && !mario_choice.on) return false;
+    if (!mario_choice.on) return false;
     SDL_JoystickID id;
     switch (e->type) {
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN: case SDL_EVENT_GAMEPAD_BUTTON_UP: id = e->gbutton.which; break;
@@ -223,7 +181,7 @@ bool input_motion_only_event(const SDL_Event *e) {
         break;
     default: return false;
     }
-    return motion_only_id(id) || other_games_pad(id);
+    return other_games_pad(id);
 }
 static atomic_uint primary_id;
 static uint32_t style_events[8]; // readable guest handles, checked again when signaling
@@ -1218,27 +1176,14 @@ static void motion_open(void) {
     if (motion_src_id == DSU_JOYSTICK_ID) return;  // don't clobber an active DSU motion stream on pad events (#156)
     bool a = false, g = false;
     SDL_Gamepad *src = pad;
-    // (Steam's virtual controller: it lists a gyro and an accelerometer but sends zeros - the owner's Deck 2026-11-19)
-    bool virt = pad && SDL_GetGamepadSteamHandle(pad) != 0;
-    if (pad && (virt || !SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO)) && steam_motion_unhidden) {
-        int n = 0;
-        SDL_JoystickID *ids = SDL_GetGamepads(&n);
-        for (int i = 0; i < n; i++)
-            if (motion_only_id(ids[i])) {
-                SDL_Gamepad *d = SDL_GetGamepadFromID(ids[i]);
-                if (!d) d = SDL_OpenGamepad(ids[i]);
-                if (d && SDL_GamepadHasSensor(d, SDL_SENSOR_GYRO)) { src = d; break; }
-            }
-        SDL_free(ids);
-    }
+#ifdef __linux__
+    deck_select(pad);
+#endif
     if (src) {
         a = sensor_on(src, SDL_SENSOR_ACCEL), g = sensor_on(src, SDL_SENSOR_GYRO);
     }
     bool la = sensor_on(src, SDL_SENSOR_ACCEL_L), lg = sensor_on(src, SDL_SENSOR_GYRO_L);  // (a pair: the right one is the plain sensor)
     motion_src_id = src ? SDL_GetGamepadID(src) : 0;
-    if (src && src != pad) pad_hint = HINT_PAD_DECK;
-    if (src && src != pad) LOG("[input] motion: from %s (the Steam Deck's own controller; Steam Input's has no gyro)\n",
-                               SDL_GetGamepadName(src));
     pthread_mutex_lock(&motion_lock);
     motion_begin(M_MARIO, a, g);
     motion_begin(M_MARIO_LEFT, la, lg);
@@ -1290,6 +1235,9 @@ static void rotate_dir(float *R, const float w[3]) {
 // makes it the motion source (the controller's own sensors switched off); SDL_SENSOR_INVALID from it (the server quiet
 // for a second, or the setting off) gives the controller's own back (motion_open).
 static void motion_use_dsu(void) {
+#ifdef __linux__
+    deck_select(NULL);
+#endif
     if (motion_src_id && motion_src_id != DSU_JOYSTICK_ID) {
         SDL_Gamepad *g = SDL_GetGamepadFromID(motion_src_id);
         if (g) SDL_SetGamepadSensorEnabled(g, SDL_SENSOR_ACCEL, false), SDL_SetGamepadSensorEnabled(g, SDL_SENSOR_GYRO, false);
@@ -1307,8 +1255,6 @@ static void motion_event(const SDL_GamepadSensorEvent *e) {
     bool cappy = !dsu && e->which && e->which == input_cappy_id() && e->which != motion_src_id;
     if (!cappy && ((!pad && !dsu) || !motion_src_id || motion_src_id != e->which)) return;
     int sensor = e->sensor == SDL_SENSOR_ACCEL_L ? SDL_SENSOR_ACCEL : e->sensor == SDL_SENSOR_GYRO_L ? SDL_SENSOR_GYRO : e->sensor;
-    if (!dsu && !cappy && e->sensor == SDL_SENSOR_ACCEL && motion_src_id != SDL_GetGamepadID(pad) && !e->data[0] && !e->data[1] && !e->data[2])
-        steam_deck_imu_on();  // (the Deck's own controller under Steam Input, its sensor switched off by Steam)
     const float G = SDL_STANDARD_GRAVITY, TURN = 6.28318531f;
     pthread_mutex_lock(&motion_lock);
     g_mot = &g_mots[(cappy ? M_CAPPY : M_MARIO) + left];
@@ -1387,6 +1333,68 @@ static void motion_event(const SDL_GamepadSensorEvent *e) {
     g_mot = &g_mots[M_MARIO];
     pthread_mutex_unlock(&motion_lock);
 }
+#ifdef __linux__
+// Called once per UI iteration, including when SDL sends no sensor events.
+void input_deck_poll(void) {
+    if (!deck.wanted) return;
+    if (!g_settings.motion) {
+        if (deck.device) {
+            deck_close();
+            motion_open();
+        }
+        return;
+    }
+    uint64_t now = plat_now_ns();
+    if (!deck.device) {
+        if (now < deck.retry) return;
+        deck.retry = now + 5000000000ull;
+        SDL_hid_device_info *list = SDL_hid_enumerate(0x28de, 0x1205);
+        for (SDL_hid_device_info *d = list; d && !deck.device; d = d->next)
+            if (d->interface_number == 2) deck.device = SDL_hid_open_path(d->path);
+        SDL_hid_free_enumeration(list);
+        if (!deck.device) return;
+        deck.last_data = now;
+    }
+    // Bound the drain so a busy device cannot starve window events.
+    for (int i = 0; i < 64; i++) {
+        unsigned char report[65];
+        int n = SDL_hid_read_timeout(deck.device, report, sizeof report, 0);
+        if (n < 0 || now - deck.last_data > 1000000000ull) {
+            motion_open(); // restore SDL and retry after unplug or suspend
+            deck.retry = now + 2000000000ull;
+            return;
+        }
+        if (!n) break;
+        DeckSample *s = &deck.sample;
+        if (!deck_decode(s, report, n)) continue;
+        deck.last_data = now;
+        if (!s->accel[0] && !s->accel[1] && !s->accel[2]) {
+            // Steam can disable the IMU on a layout change. React only to
+            // empty samples, never calibrate against them or reset a live IMU.
+            if (now >= deck.enable_after) {
+                unsigned char cmd[65] = {0, 0x87, 3, 48, 0x18, 0};
+                if (SDL_hid_send_feature_report(deck.device, cmd, sizeof cmd) < 0)
+                    LOG("[input] motion: Deck IMU enable failed: %s\n", SDL_GetError());
+                deck.enable_after = now + 1000000000ull;
+            }
+            continue;
+        }
+        if (!deck.active) {
+            deck.active = true;
+            pthread_mutex_lock(&motion_lock);
+            motion_begin(M_MARIO, true, true);
+            pthread_mutex_unlock(&motion_lock);
+            LOG("[input] motion: Steam Deck direct HID\n");
+        }
+        SDL_GamepadSensorEvent e = {.which = motion_src_id, .sensor_timestamp = s->ns, .sensor = SDL_SENSOR_ACCEL};
+        memcpy(e.data, s->accel, sizeof s->accel);
+        motion_event(&e);
+        e.sensor = SDL_SENSOR_GYRO;
+        memcpy(e.data, s->gyro, sizeof s->gyro);
+        motion_event(&e);
+    }
+}
+#endif
 
 // GetSixAxisSensorHandles(SixAxisSensorHandle *out, int count, const NpadIdType &id, NpadStyleSet) -> how many:
 // one (a Pro Controller's), two for a pair of Joy-Cons. The handle: style index, player, device index.
@@ -1531,7 +1539,7 @@ HLE_FUNC("_ZN2nn3hid22GetSixAxisSensorStatesEPNS0_18SixAxisSensorStateEiRKNS0_19
 // takes over at its first press; its icons and motion follow)
 static void use_pad(SDL_Gamepad *p) {
     if (!p || p == pad || SDL_GetGamepadID(p) == input_cappy_id() || input_cappy_waits_for(SDL_GetGamepadID(p)) ||
-        motion_only_id(SDL_GetGamepadID(p)) || !mario_choice_allows(SDL_GetGamepadID(p))) return;
+        !mario_choice_allows(SDL_GetGamepadID(p))) return;
     SDL_GamepadType gt = SDL_GetGamepadType(p);
     bool fine = gt == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO || gt == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT ||
                 gt == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT || gt == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR ||
@@ -1546,14 +1554,6 @@ static void use_pad(SDL_Gamepad *p) {
     pthread_mutex_unlock(&pad_rumble_lock);
     LOG("[input] gamepad: %s (%04x:%04x%s)\n", SDL_GetGamepadName(pad), SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad),
         SDL_GetGamepadSteamHandle(pad) ? ", Steam Input" : "");
-    if (steam_motion_unhidden) {  // (what SDL lists: Steam's virtual controller and the Deck's own)
-        int n = 0;
-        SDL_JoystickID *ids = SDL_GetGamepads(&n);
-        for (int i = 0; i < n; i++)
-            LOG("[input]   listed: %s (%04x:%04x)%s%s\n", SDL_GetGamepadNameForID(ids[i]), SDL_GetGamepadVendorForID(ids[i]),
-                SDL_GetGamepadProductForID(ids[i]), steam_virtual_id(ids[i]) ? " Steam Input" : "", motion_only_id(ids[i]) ? " - gyro only" : "");
-        SDL_free(ids);
-    }
     note_family();
     motion_open();
 }
@@ -1567,7 +1567,7 @@ uint32_t input_pick_cappy_pad(void) {
     uint32_t mario = input_primary_id(), found = 0;
     int n = 0;
     SDL_JoystickID *ids = SDL_GetGamepads(&n);
-    for (int i = 0; i < n && !found; i++) if (ids[i] != mario && !motion_only_id(ids[i])) found = ids[i];
+    for (int i = 0; i < n && !found; i++) if (ids[i] != mario) found = ids[i];
     SDL_free(ids);
     return found ? found : kbprompts_on_keyboard() ? mario : 0;
 }
@@ -1616,7 +1616,6 @@ void input_handle_event(const SDL_Event *e) {
             int k = strspn(want, "0123456789") == strlen(want) ? atoi(want) - 1 : -1, at = 0;  // (else a name: "8BitDo")
             SDL_JoystickID found = 0;
             for (int i = 0; i < n && !found; i++) {
-                if (motion_only_id(ids[i])) continue;
                 const char *name = SDL_GetGamepadNameForID(ids[i]);
                 if (k >= 0 ? at == k : name && SDL_strcasestr(name, want) != NULL) found = ids[i];
                 at++;
@@ -1643,11 +1642,6 @@ void input_handle_event(const SDL_Event *e) {
             SDL_Gamepad *p = SDL_GetGamepadFromID(e->gdevice.which);
             if (!p) p = SDL_OpenGamepad(e->gdevice.which);
             if (!pad) use_pad(p);
-            else if (steam_motion_unhidden) {
-                // (the order SDL lists them in varies: the Deck's own controller taken first gives way to Steam's)
-                if (motion_only_id(SDL_GetGamepadID(pad))) { pad = NULL; use_pad(p); }
-                else motion_open();
-            }
         }
         break;
     case SDL_EVENT_GAMEPAD_REMOVED:
@@ -1681,6 +1675,9 @@ void input_handle_event(const SDL_Event *e) {
             if (e->gsensor.sensor == SDL_SENSOR_INVALID) { if (motion_src_id == DSU_JOYSTICK_ID) { motion_src_id = 0; motion_open(); } break; }
             if (motion_src_id != DSU_JOYSTICK_ID) motion_use_dsu();
         }
+#ifdef __linux__
+        if (deck.active && e->gsensor.which == motion_src_id) break;
+#endif
         motion_event(&e->gsensor);
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:

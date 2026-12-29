@@ -2989,7 +2989,8 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
     // direct way. ODYSSEY_ASYNC_PRESENT=1: the presenter thread all the same.)
     static int async_forced = -1;
     if (async_forced < 0) async_forced = getenv("ODYSSEY_ASYNC_PRESENT") != NULL;
-    bool hdr_stats = !async_forced && g_vk.sc_hdr && menu_stats_visible();
+    // (not on a Steam Deck: acquire and present cost the render thread ~4.5 ms each there)
+    bool hdr_stats = !async_forced && g_vk.sc_hdr && !plat_is_steam_deck() && menu_stats_visible();
     if (async_present && !hdr_stats && !handed && !fd.game_w && !fd.skip && fd.placed && menu_overlay_lockfree() && !g_debug_frame) {
         static TexBackend aw[4];  // (four: the presenter may still be copying an earlier one)
         static int ai;

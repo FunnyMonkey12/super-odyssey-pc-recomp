@@ -2500,7 +2500,7 @@ void vk_prof_frame(uint64_t frame, uint64_t present_ns) {
     }
     if (last_t && now - last_t > hitch_ns) {
         extern bool odyssey_scene_warming(void);
-        if (prof || (!odyssey_scene_warming() && nauto < 25)) {
+        if (prof || env_hitch_ns || (!odyssey_scene_warming() && nauto < 25)) {  // (asked for by name: every one)
             if (!prof) nauto++;
             uint64_t dt = now - last_t, ex = cum_exec - l_exec, sb = cum_exec_sub - l_sub, wt = cum_wait - l_wait;
             uint64_t pf = atomic_load_explicit(&g_last_prefetch_ns, memory_order_relaxed);

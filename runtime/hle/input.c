@@ -1178,6 +1178,7 @@ static void motion_open(void) {
     SDL_Gamepad *src = pad;
 #ifdef __linux__
     deck_select(pad);
+    if (deck.wanted) pad_hint = HINT_PAD_DECK;  // (Steam's virtual controller may carry other ids)
 #endif
     if (src) {
         a = sensor_on(src, SDL_SENSOR_ACCEL), g = sensor_on(src, SDL_SENSOR_GYRO);

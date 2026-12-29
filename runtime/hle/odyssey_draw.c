@@ -11,6 +11,7 @@
 // The camera's own far plane is left as it is. Read every game frame: a change applies at once.
 // Not 1:1 with the Switch above 1: actors farther away keep moving (they are frozen while clipped on the Switch), and
 // the CPU and GPU do more.
+#include <stdatomic.h>
 #include <stdlib.h>
 
 #include "../hle.h"
@@ -133,4 +134,46 @@ void odyssey_far_anim_apply(void) {
     applied = want;
     static const char *names[] = {"in steps (as the game)", "medium", "every frame"};
     LOG("[far-anim] distant animation %s\n", names[want]);
+}
+
+// Characters near the camera (Graphics: "Characters fade near the camera", #372). An actor with a
+// al::ActorDitherAnimator (its InitDitherAnim file) dissolves by its distance: near ones when the byte at +0x29
+// (IsValidNearClip) is set, over the distances at +0x2c .. +0x38 (150 to 75 by default, 50 to 25 while the camera is the
+// player's), far ones before they are clipped. Off: the near part is left out for the game's characters - the far part,
+// Mario (who fades too, or he would fill the picture against a wall) and the map's own parts stay as they are. A
+// character: an actor whose class has "Npc" or "CapMan" / "BandMan" in its name (TalkNpc is most of them, New Donk
+// City's citizens among them), read from the RTTI both builds of the game keep. ODYSSEY_NPC_FADE=0/1; ODYSSEY_LOG_NPC_FADE=1.
+static GuestFn original_dither_update;
+static bool is_character(uint64_t actor) {
+    static _Atomic uint64_t seen[256];  // (the class's vtable, its low bit the answer)
+    uint64_t vt = actor ? *(uint64_t *)(uintptr_t)actor : 0;
+    if (vt < MAIN_BASE) return false;
+    unsigned at = (unsigned)(vt >> 3) % 256;
+    uint64_t was = atomic_load_explicit(&seen[at], memory_order_relaxed);
+    if ((was & ~1ull) != vt) {
+        uint64_t info = *(uint64_t *)(uintptr_t)(vt - 8);
+        const char *name = info > MAIN_BASE ? *(const char **)(uintptr_t)(info + 8) : NULL;
+        was = vt | (name && (strstr(name, "Npc") || strstr(name, "CapMan") || strstr(name, "BandMan")));
+        atomic_store_explicit(&seen[at], was, memory_order_relaxed);
+        if (getenv("ODYSSEY_LOG_NPC_FADE")) LOG("[npc-fade] %s: %s\n", name ? name : "?", was & 1 ? "a character" : "left as it is");
+    }
+    return was & 1;
+}
+static void dither_update(Cpu *c) {
+    static int env = -2;
+    if (env == -2) { const char *e = getenv("ODYSSEY_NPC_FADE"); env = e && *e ? atoi(e) != 0 : -1; }
+    uint64_t self = c->x[0];
+    uint8_t *near_on = (uint8_t *)(uintptr_t)(self + 0x29);
+    if ((env >= 0 ? env : g_settings.npc_fade) || !*near_on || !is_character(*(uint64_t *)(uintptr_t)(self + 0x10))) {
+        original_dither_update(c);
+        return;
+    }
+    uint8_t was = *near_on;
+    *near_on = 0;
+    original_dither_update(c);
+    *near_on = was;
+}
+void odyssey_near_fade_install(uint64_t update) {
+    if ((original_dither_update = dispatch_lookup(update)))
+        hle_override(update, dither_update, "Odyssey characters near the camera: can stay visible");
 }

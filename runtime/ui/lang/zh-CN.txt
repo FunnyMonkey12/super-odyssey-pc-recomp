@@ -667,3 +667,5 @@ Mario could not be put where the recording starts. ||| 无法将 Mario 放到录
 A recording can't be called that: %s ||| 录制不能使用此名称：%s
 There is a recording of that name already: %s ||| 已有同名的录制：%s
 The recording could not be renamed: %s ||| 无法重命名录制：%s
+Characters fade near the camera ||| 角色在镜头近处淡出
+The game dissolves townspeople and other characters when the camera comes close to them, so that they don't block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the picture, or shows its inside. On: as on the Switch. Changes at once. ||| 镜头靠近时，游戏会让居民和其他角色淡出，以免挡住马力欧。关：角色保持原样；正对镜头的角色会遮住画面或露出内部。开：与 Switch 一致。立即生效。

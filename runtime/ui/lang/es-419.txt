@@ -593,3 +593,5 @@ Mario could not be put where the recording starts. ||| No se pudo poner a Mario 
 A recording can't be called that: %s ||| Una grabación no puede llamarse así: %s
 There is a recording of that name already: %s ||| Ya hay una grabación con ese nombre: %s
 The recording could not be renamed: %s ||| No se pudo cambiar el nombre de la grabación: %s
+Characters fade near the camera ||| Los personajes se desvanecen cerca de la cámara
+The game dissolves townspeople and other characters when the camera comes close to them, so that they don't block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the picture, or shows its inside. On: as on the Switch. Changes at once. ||| El juego desvanece a los habitantes y otros personajes cuando la cámara se acerca, para que no tapen a Mario. No: se quedan como están; uno justo delante de la cámara tapa entonces la imagen o se ve por dentro. Sí: como en Switch. Cambia al instante.

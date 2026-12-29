@@ -71,6 +71,7 @@ Settings g_settings = {
     .fsr1_sharpness = 90,
     .deband = true,
     .motion_blur = true,  // (as the Switch)
+    .npc_fade = true,
     .hud_quality = 0,  // (Switch: as the game draws it. The 0.4.4 sharpening, hud_sharpen, made the art look aliased - owner 2026-11-21)
     .antialias = AA_OFF,  // (owner 2026-11-20: the defaults for everyone - Off)
     .rumble = true,
@@ -667,6 +668,7 @@ void settings_load(void) {
         else if (!strcmp(key, "fov")) g_settings.fov = atoi(val) < 70 ? 70 : atoi(val) > 150 ? 150 : atoi(val);
         else if (!strcmp(key, "shadow_soft")) g_settings.shadow_soft = atoi(val) != 0;
         else if (!strcmp(key, "shadow_distance")) g_settings.shadow_distance = atoi(val) < 0 ? 0 : atoi(val) > 2 ? 2 : atoi(val);
+        else if (!strcmp(key, "npc_fade")) g_settings.npc_fade = atoi(val) != 0;
         else if (!strcmp(key, "snapshot_full_rate")) g_settings.snapshot_full_rate = atoi(val) != 0;
         else if (!strcmp(key, "mouse_no_recenter")) g_settings.mouse_no_recenter = atoi(val) != 0;
         else if (!strcmp(key, "first_person_mario")) g_settings.first_person_mario = atoi(val) != 0;
@@ -873,6 +875,7 @@ void settings_save(void) {
     fprintf(f, "amiibo = %d\n", g_settings.amiibo);
     fprintf(f, "mouse_no_recenter = %d\n", g_settings.mouse_no_recenter);
     fprintf(f, "motion_blur = %d\n", g_settings.motion_blur);
+    fprintf(f, "npc_fade = %d\n", g_settings.npc_fade);
     fprintf(f, "snapshot_full_rate = %d\n", g_settings.snapshot_full_rate);
     fprintf(f, "fov = %d\n", g_settings.fov);
     fprintf(f, "shadow_soft = %d\n", g_settings.shadow_soft);

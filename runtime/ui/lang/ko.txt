@@ -842,3 +842,5 @@ Mario could not be put where the recording starts. ||| 마리오를 녹화 시�
 A recording can't be called that: %s ||| 녹화에 사용할 수 없는 이름입니다: %s
 There is a recording of that name already: %s ||| 같은 이름의 녹화가 이미 있습니다: %s
 The recording could not be renamed: %s ||| 녹화의 이름을 바꾸지 못했습니다: %s
+Characters fade near the camera ||| 카메라 근처의 캐릭터 흐려짐
+The game dissolves townspeople and other characters when the camera comes close to them, so that they don't block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the picture, or shows its inside. On: as on the Switch. Changes at once. ||| 카메라가 가까이 가면 주민과 다른 캐릭터가 마리오를 가리지 않도록 사라집니다. 끔: 그대로 보입니다. 카메라 바로 앞의 캐릭터는 화면을 가리거나 안쪽이 보일 수 있습니다. 켬: Switch와 같습니다. 바로 적용됩니다.

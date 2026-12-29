@@ -2030,6 +2030,10 @@ static void tab_graphics(void) {
                    "the Switch. Changes at once.",
                    false);
     }
+    opt_toggle("Characters fade near the camera", &g_settings.npc_fade, true,
+               "The game dissolves townspeople and other characters when the camera comes close to them, so that they don't "
+               "block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the "
+               "picture, or shows its inside. On: as on the Switch. Changes at once.");
     opt_toggle("Motion blur", &g_settings.motion_blur, true,
                "The game blurs the picture a little while the camera turns. Off: the picture stays sharp while it turns. "
                "On: as on the Switch. Changes at once.");

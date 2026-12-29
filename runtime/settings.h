@@ -219,6 +219,7 @@ typedef struct {
                          // reach farther (runtime/hle/odyssey_draw.c; ODYSSEY_DRAW_DISTANCE=<factor> for tests)
     int far_anim;  // 0 as the Switch: faraway characters animate in steps; 1 medium: steps start farther and stay
                    // small; 2 every frame (runtime/hle/odyssey_draw.c odyssey_far_anim_apply; ODYSSEY_FAR_ANIM=0..2)
+    bool npc_fade;       // characters fade out right in front of the camera, as on the Switch (hle/odyssey_draw.c, #372)
     bool shader_known_only; // shaders set up ahead only when drawn before (any run): less CPU after a stage loads,
                          // more first-draw builds (exec.c renderer_program_hint; ODYSSEY_PREWARM=3). Off by default.
     bool fast_arrival;   // "Faster kingdom arrival" (menu): the three below together; off: all three off

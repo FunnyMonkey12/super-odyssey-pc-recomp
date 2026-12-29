@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,6 +15,13 @@ extern "C" {
 // the total, now and then. false = failed (why: a short message).
 bool romfs_build(const char *dir, const char *out, void (*progress)(uint64_t done, uint64_t total), char *why,
                  size_t why_size);
+
+// The same from a list of files that aren't in a folder (runtime/nup.c): each item's path in the RomFS ("StageData/x.szs")
+// and size; copy writes item i's data, exactly its size, to out (false: why is set).
+typedef struct { const char *path; uint64_t size; } RomfsItem;
+typedef bool (*RomfsCopy)(void *ctx, int i, FILE *out, char *why, size_t why_size);
+bool romfs_build_list(const RomfsItem *items, int n, RomfsCopy copy, void *ctx, const char *out,
+                      void (*progress)(uint64_t done, uint64_t total), char *why, size_t why_size);
 
 // Bytes of file data under dir (the image is about this plus its tables).
 uint64_t romfs_dir_bytes(const char *dir);

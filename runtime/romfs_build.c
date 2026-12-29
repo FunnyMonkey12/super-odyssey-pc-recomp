@@ -28,6 +28,7 @@ typedef struct {
     char *name, *path;
     uint64_t size, data_off;
     uint32_t off;  // entry offset in the file table
+    int src;       // romfs_build_list: the caller's number for it
     Dir *parent;
 } File;
 struct Dir {
@@ -147,14 +148,15 @@ static bool copy_data(FILE *out, const char *path, uint64_t size, uint8_t *buf, 
     return true;
 }
 
-bool romfs_build(const char *dir, const char *out_path, void (*progress)(uint64_t, uint64_t), char *why, size_t why_size) {
+// (copy: writes a listed file's data; NULL: the files are copied from their paths)
+static bool build_tree(Dir *root, const char *dir, RomfsCopy copy, void *ctx, const char *out_path,
+                       void (*progress)(uint64_t, uint64_t), char *why, size_t why_size) {
     #define FAIL(...) do { if (why) snprintf(why, why_size, __VA_ARGS__); goto fail; } while (0)
     bool ok = false;
     FILE *out = NULL;
     uint8_t *dtab = NULL, *ftab = NULL, *buf = NULL;
     uint32_t *dbuckets = NULL, *fbuckets = NULL;
     Lists l = {0};
-    Dir *root = scan(dir, "", NULL, 0);
     if (!root) FAIL("can't read %s", dir);
     // table order: root, then each directory's subdirectories as flatten() lists them; files likewise
     if (l.nd == l.cd) l.dirs = realloc(l.dirs, sizeof *l.dirs * (l.cd = 64));
@@ -233,7 +235,11 @@ bool romfs_build(const char *dir, const char *out_path, void (*progress)(uint64_
         File *f = l.files[i];
         if (f->data_off > pos && fwrite(zero, 1, (size_t)(f->data_off - pos), out) != f->data_off - pos)
             FAIL("write failed (disk full?)");
-        if (!copy_data(out, f->path, f->size, buf, bufsize, &done, total, progress)) FAIL("can't copy %s", f->path);
+        if (copy) {
+            if (!copy(ctx, f->src, out, why, why_size)) goto fail;
+            done += f->size;
+            if (progress) progress(done, total);
+        } else if (!copy_data(out, f->path, f->size, buf, bufsize, &done, total, progress)) FAIL("can't copy %s", f->path);
         pos = f->data_off + f->size;
     }
     uint64_t tail = dhash_off - DATA_START - pos;
@@ -251,6 +257,41 @@ fail:
     free_tree(root);
     return ok;
     #undef FAIL
+}
+
+bool romfs_build(const char *dir, const char *out_path, void (*progress)(uint64_t, uint64_t), char *why, size_t why_size) {
+    return build_tree(scan(dir, "", NULL, 0), dir, NULL, NULL, out_path, progress, why, why_size);
+}
+
+static Dir *sub_dir(Dir *d, const char *name, size_t n) {
+    for (int i = 0; i < d->ndirs; i++)
+        if (strlen(d->dirs[i]->name) == n && !memcmp(d->dirs[i]->name, name, n)) return d->dirs[i];
+    Dir *c = calloc(1, sizeof *c);
+    c->name = calloc(1, n + 1), memcpy(c->name, name, n), c->path = strdup(""), c->parent = d;
+    d->dirs = realloc(d->dirs, sizeof *d->dirs * (size_t)(d->ndirs + 1));
+    return d->dirs[d->ndirs++] = c;
+}
+static void sort_tree(Dir *d) {
+    if (d->ndirs) qsort(d->dirs, d->ndirs, sizeof *d->dirs, by_name_dir);
+    if (d->nfiles) qsort(d->files, d->nfiles, sizeof *d->files, by_name_file);
+    for (int i = 0; i < d->ndirs; i++) sort_tree(d->dirs[i]);
+}
+
+bool romfs_build_list(const RomfsItem *items, int n, RomfsCopy copy, void *ctx, const char *out_path,
+                      void (*progress)(uint64_t, uint64_t), char *why, size_t why_size) {
+    Dir *root = calloc(1, sizeof *root);
+    root->name = strdup(""), root->path = strdup("");
+    for (int i = 0; i < n; i++) {
+        Dir *d = root;
+        const char *p = items[i].path, *q;
+        for (; (q = strchr(p, '/')); p = q + 1) d = sub_dir(d, p, (size_t)(q - p));
+        File *f = calloc(1, sizeof *f);
+        f->name = strdup(p), f->path = strdup(items[i].path), f->size = items[i].size, f->src = i, f->parent = d;
+        d->files = realloc(d->files, sizeof *d->files * (size_t)(d->nfiles + 1));
+        d->files[d->nfiles++] = f;
+    }
+    sort_tree(root);
+    return build_tree(root, "the game file", copy, ctx, out_path, progress, why, why_size);
 }
 
 // ------------------------------------------------------------------ copying the player's folder

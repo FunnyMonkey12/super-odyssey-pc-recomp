@@ -878,6 +878,13 @@ $(NSZ_TEST): tests/nsz_test.c runtime/nxpkg.c runtime/nxcrypto.c runtime/nxpkg.h
 test-nsz: $(NSZ_TEST)
 	$(NSZ_TEST)
 
+# The .nup reader (runtime/nup.c, #324): tests/nup_test.py runs it on files the format's own tool packed.
+NUP_TEST := $(B)/test_nup$(if $(filter windows,$(PLATFORM)),.exe)
+$(NUP_TEST): tests/nup_test.c runtime/nup.c runtime/nup.h runtime/romfs_build.c runtime/romfs_build.h runtime/nxcrypto.c runtime/nxcrypto.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -fno-strict-aliasing -Wall -Wextra -Wno-unused-function -Wno-format -Iruntime $(OSFLAGS) \
+		-o $@ tests/nup_test.c runtime/nup.c runtime/romfs_build.c runtime/nxcrypto.c -l:libzstd.a
+
 # The runtime's AVX-512 functions (runtime/wide512.c) against plain C versions of them: tests/wide512_test.c (skips
 # on a CPU without AVX-512).
 WIDE512_TEST := $(B)/test_wide512$(if $(filter windows,$(PLATFORM)),.exe)

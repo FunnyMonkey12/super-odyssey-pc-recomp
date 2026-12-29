@@ -5,8 +5,8 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your extracted Super Mario Odyssey: the folder that holds exefs and romfs. Version 1.0.0, or 1.4.1 with the update already applied (its full romfs).",
-      "formats": [{ "type": "folder" }],
+      "label": "Your Super Mario Odyssey as a .nup file, or its extracted folder (the one that holds exefs and romfs). Version 1.0.0, or 1.4.1 with the update already applied (its full romfs).",
+      "formats": [{ "type": "file", "extensions": ["nup"] }, { "type": "folder" }],
       "check": { "file": "exefs/main" }
     }
   ],

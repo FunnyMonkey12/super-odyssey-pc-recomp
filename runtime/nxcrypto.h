@@ -15,5 +15,9 @@ void nx_aes_init(NxAes *k, const uint8_t key[16]);
 void nx_aes_encrypt(const NxAes *k, const uint8_t *in, uint8_t *out, size_t n);
 void nx_aes_decrypt(const NxAes *k, const uint8_t *in, uint8_t *out, size_t n);
 void nx_sha256(const void *data, size_t n, uint8_t out[32]);
+typedef struct { uint32_t h[8]; uint64_t n; uint8_t b[64]; } NxSha;  // (the same in pieces)
+void nx_sha_init(NxSha *s);
+void nx_sha_add(NxSha *s, const void *data, size_t n);
+void nx_sha_end(NxSha *s, uint8_t out[32]);
 void nx_wipe(void *p, size_t n);  // zeroes key material (not optimized away)
 bool nx_aes_hw(void);             // the CPU's AES instructions are used

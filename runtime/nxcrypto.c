@@ -181,19 +181,39 @@ static void sha_block(uint32_t h[8], const uint8_t *p) {
     h[0] += a, h[1] += b, h[2] += c, h[3] += d, h[4] += e, h[5] += f, h[6] += g, h[7] += hh;
 }
 
-void nx_sha256(const void *data, size_t n, uint8_t out[32]) {
-    uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+void nx_sha_init(NxSha *s) {
+    static const uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
+    memcpy(s->h, h, sizeof h);
+    s->n = 0;
+}
+void nx_sha_add(NxSha *s, const void *data, size_t n) {
     const uint8_t *p = data;
-    size_t full = n / 64 * 64;
-    for (size_t i = 0; i < full; i += 64) sha_block(h, p + i);
+    size_t have = s->n % 64;
+    s->n += n;
+    if (have) {
+        size_t k = 64 - have < n ? 64 - have : n;
+        memcpy(s->b + have, p, k);
+        p += k, n -= k;
+        if (have + k < 64) return;
+        sha_block(s->h, s->b);
+    }
+    for (; n >= 64; p += 64, n -= 64) sha_block(s->h, p);
+    if (n) memcpy(s->b, p, n);
+}
+void nx_sha_end(NxSha *s, uint8_t out[32]) {
     uint8_t tail[128] = {0};
-    size_t r = n - full;
-    memcpy(tail, p + full, r);
+    size_t r = s->n % 64, tl = r < 56 ? 64 : 128;
+    memcpy(tail, s->b, r);
     tail[r] = 0x80;
-    size_t tl = r < 56 ? 64 : 128;
-    uint64_t bits = (uint64_t)n * 8;
+    uint64_t bits = s->n * 8;
     for (int i = 0; i < 8; i++) tail[tl - 1 - i] = (uint8_t)(bits >> (8 * i));
-    sha_block(h, tail);
-    if (tl == 128) sha_block(h, tail + 64);
-    for (int i = 0; i < 8; i++) out[i * 4] = (uint8_t)(h[i] >> 24), out[i * 4 + 1] = (uint8_t)(h[i] >> 16), out[i * 4 + 2] = (uint8_t)(h[i] >> 8), out[i * 4 + 3] = (uint8_t)h[i];
+    sha_block(s->h, tail);
+    if (tl == 128) sha_block(s->h, tail + 64);
+    for (int i = 0; i < 32; i++) out[i] = (uint8_t)(s->h[i / 4] >> (24 - 8 * (i % 4)));
+}
+void nx_sha256(const void *data, size_t n, uint8_t out[32]) {
+    NxSha s;
+    nx_sha_init(&s);
+    nx_sha_add(&s, data, n);
+    nx_sha_end(&s, out);
 }

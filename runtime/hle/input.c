@@ -20,6 +20,7 @@
 #include "../input_players.h"
 #include "../input_family.h"
 #include "../input_hints.h"
+#include "../odyssey_ride.h"
 #include "../kernel.h"
 #include "../nvn/kbprompts.h"
 #include "motion_gate.h"
@@ -260,6 +261,11 @@ static void recompute_keyboard_locked(void) {
     bool down = bound_key(g_settings.down_key);
     if (down && !down_was) atomic_store(&down_key_pressed, true);
     down_was = down;
+    static bool ride_was, replay_was;
+    bool ride = bound_key(g_settings.ride_key), replay = bound_key(g_settings.replay_key);
+    if (ride && !ride_was) odyssey_ride_key(false);
+    if (replay && !replay_was) odyssey_ride_key(true);
+    ride_was = ride, replay_was = replay;
     if (spin && !spin_was) atomic_store(&spin_key_pressed, true);
     if (shot && !shot_was) atomic_store(&shot_key_pressed, true);
     spin_was = spin, shot_was = shot;
@@ -1698,6 +1704,8 @@ void input_handle_event(const SDL_Event *e) {
             if (e->gbutton.button == g_settings.shot_pad) atomic_store(&shot_pad_pressed, true);
             if (e->gbutton.button == g_settings.up_pad) atomic_store(&up_pad_pressed, true);
             if (e->gbutton.button == g_settings.down_pad) atomic_store(&down_pad_pressed, true);
+            if (e->gbutton.button == g_settings.ride_pad) odyssey_ride_key(false);
+            if (e->gbutton.button == g_settings.replay_pad) odyssey_ride_key(true);
         }
         // Fall through to refresh the live state and sticks.
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: case SDL_EVENT_GAMEPAD_BUTTON_UP:
@@ -1714,12 +1722,16 @@ void input_handle_event(const SDL_Event *e) {
                 if (g_settings.shot_pad == PADB_LTRIGGER) atomic_store(&shot_pad_pressed, true);
                 if (g_settings.up_pad == PADB_LTRIGGER) atomic_store(&up_pad_pressed, true);
                 if (g_settings.down_pad == PADB_LTRIGGER) atomic_store(&down_pad_pressed, true);
+                if (g_settings.ride_pad == PADB_LTRIGGER) odyssey_ride_key(false);
+                if (g_settings.replay_pad == PADB_LTRIGGER) odyssey_ride_key(true);
             }
             if (rt && !prev_rt) {
                 if (g_settings.spin_pad == PADB_RTRIGGER) atomic_store(&spin_pad_pressed, true);
                 if (g_settings.shot_pad == PADB_RTRIGGER) atomic_store(&shot_pad_pressed, true);
                 if (g_settings.up_pad == PADB_RTRIGGER) atomic_store(&up_pad_pressed, true);
                 if (g_settings.down_pad == PADB_RTRIGGER) atomic_store(&down_pad_pressed, true);
+                if (g_settings.ride_pad == PADB_RTRIGGER) odyssey_ride_key(false);
+                if (g_settings.replay_pad == PADB_RTRIGGER) odyssey_ride_key(true);
             }
             prev_lt = lt; prev_rt = rt;
         }
@@ -2056,6 +2068,7 @@ static void motion_test_frame(uint64_t frame) {
 }
 
 void input_frame(uint64_t frame) {
+    odyssey_ride_frame();
     motion_test_frame(frame);
     menu_mouse_frame();
     for (int i = 0; i < 2; i++) {  // a wheel turn's press ends
@@ -2359,6 +2372,7 @@ static void fill_state(Cpu *c) {
     if (ry < -16000) b |= 1ull << 23;
     {   int32_t ax[4] = {lx, ly, rx, ry};
         ride_io(&b, ax);
+        odyssey_ride_poll(&b, ax);
         lx = ax[0], ly = ax[1], rx = ax[2], ry = ax[3];
     }
     *(uint64_t *)(s + 8) = b;

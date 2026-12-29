@@ -16,6 +16,7 @@ What a hidden run sets today (always with a test copy of the game and a copied s
 | no window | `ODYSSEY_HIDDEN=1` and `ODYSSEY_WINDOW=1280x720` (its size still decides the picture's) |
 | no start page, update check or Discord | `ODYSSEY_NO_CONFIG=1 ODYSSEY_NO_UPDATE_CHECK=1 ODYSSEY_DISCORD=0` |
 | input from a script | `ODYSSEY_INPUT` (the game's buttons), `ODYSSEY_HOST_INPUT` (keyboard, clicks, a pretended controller, menus, `<frame>:shot:<name>`), or a recorded ride: `ODYSSEY_INPUT_REPLAY` |
+| a recording made while playing (F6), replayed | `ODYSSEY_RIDE=<file>.ride` and F7 from a script (`ODYSSEY_HOST_INPUT=<frame>:sdlkey:F7:5`), with a save that loads in the recording's stage. The log says how it went: `[ride] ... frames in ... s: ... FPS, the slowest 1% ..., the longest ... ms` |
 | no real input | `ODYSSEY_NO_USER_INPUT=1` - set it always: it is on by itself only with a script, not with a replayed ride |
 | no sound, no vibration | settings file: `volume = 0.00`, `movie_audio = 0`, `vibration = 0` |
 | pictures | `ODYSSEY_WINDOW_SHOT=<frame>` + `ODYSSEY_WINDOW_SHOT_PATH`, or `shot` in a script: the finished window image, **with** the port's menus and overlay. `ODYSSEY_SHOT_AT=<frame>,...`: the game's image alone |

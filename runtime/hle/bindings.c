@@ -143,15 +143,18 @@ static void result(int kind, int dev, int slot, int other) {
 // ------------------------------------------------------------------ extra actions (shake, spin throw, screenshot)
 int *bind_action_pad(int act) {
     return act == BIND_ACT_SHAKE ? &g_settings.motion_shake_pad : act == BIND_ACT_SPIN ? &g_settings.spin_pad
-         : act == BIND_ACT_SHOT ? &g_settings.shot_pad : act == BIND_ACT_WALK ? &g_settings.walk_pad : act == BIND_ACT_UP ? &g_settings.up_pad : act == BIND_ACT_DOWN ? &g_settings.down_pad : NULL;
+         : act == BIND_ACT_SHOT ? &g_settings.shot_pad : act == BIND_ACT_WALK ? &g_settings.walk_pad : act == BIND_ACT_UP ? &g_settings.up_pad : act == BIND_ACT_DOWN ? &g_settings.down_pad
+         : act == BIND_ACT_RIDE ? &g_settings.ride_pad : act == BIND_ACT_REPLAY ? &g_settings.replay_pad : NULL;
 }
 int *bind_action_key(int act) {
     return act == BIND_ACT_SHAKE ? &g_settings.motion_shake_key : act == BIND_ACT_SPIN ? &g_settings.spin_key
-         : act == BIND_ACT_SHOT ? &g_settings.shot_key : act == BIND_ACT_WALK ? &g_settings.walk_key : act == BIND_ACT_UP ? &g_settings.up_key : act == BIND_ACT_DOWN ? &g_settings.down_key : NULL;
+         : act == BIND_ACT_SHOT ? &g_settings.shot_key : act == BIND_ACT_WALK ? &g_settings.walk_key : act == BIND_ACT_UP ? &g_settings.up_key : act == BIND_ACT_DOWN ? &g_settings.down_key
+         : act == BIND_ACT_RIDE ? &g_settings.ride_key : act == BIND_ACT_REPLAY ? &g_settings.replay_key : NULL;
 }
 const char *bind_action_name(int act) {
     return act == BIND_ACT_SHAKE ? "Shake" : act == BIND_ACT_SPIN ? "Spin throw" : act == BIND_ACT_SHOT ? "Screenshot"
-         : act == BIND_ACT_WALK ? "Walk modifier" : act == BIND_ACT_UP ? "Up throw" : act == BIND_ACT_DOWN ? "Down throw" : "?";
+         : act == BIND_ACT_WALK ? "Walk modifier" : act == BIND_ACT_UP ? "Up throw" : act == BIND_ACT_DOWN ? "Down throw"
+         : act == BIND_ACT_RIDE ? "Record" : act == BIND_ACT_REPLAY ? "Replay" : "?";
 }
 bool bind_action_owns_pad(int host) {
     for (int a = 0; a < BIND_ACT_COUNT; a++) if (host >= 0 && *bind_action_pad(a) == host) return true;
@@ -232,7 +235,7 @@ static void assign(int dev, int slot, int host) {
 void bind_slot_reset(int dev, int slot) {
     static const int act_key[BIND_ACT_COUNT] = {  // (settings.c's defaults; their buttons: none)
         [BIND_ACT_SHAKE] = BIND_MOUSE_MIDDLE, [BIND_ACT_SPIN] = SDL_SCANCODE_R, [BIND_ACT_SHOT] = SDL_SCANCODE_F12,
-        [BIND_ACT_WALK] = SDL_SCANCODE_LSHIFT};
+        [BIND_ACT_WALK] = SDL_SCANCODE_LSHIFT, [BIND_ACT_RIDE] = SDL_SCANCODE_F6, [BIND_ACT_REPLAY] = SDL_SCANCODE_F7};
     if (dev >= BIND_DEV_ACT_PAD) assign_action(dev == BIND_DEV_ACT_PAD, slot, dev == BIND_DEV_ACT_PAD ? -1 : act_key[slot]);
     else if (!bind_is_default_slot(dev, slot)) assign(dev, slot, dev == BIND_DEV_PAD ? k_def_pad[slot] : k_def_key[slot]);
 }

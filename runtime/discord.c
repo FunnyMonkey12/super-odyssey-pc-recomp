@@ -60,6 +60,13 @@ void discord_set_stage(const char *stage) {
     pthread_mutex_unlock(&g_mx);
 }
 
+const char *discord_kingdom_now(void) {
+    pthread_mutex_lock(&g_mx);
+    const char *k = g_kingdom;
+    pthread_mutex_unlock(&g_mx);
+    return k;
+}
+
 // ---- the connection (the presence thread only)
 #ifdef _WIN32
 static HANDLE g_pipe = INVALID_HANDLE_VALUE;

@@ -64,6 +64,7 @@ void controls_bindings_draw(float scale);  // controls_ui.mm
 void controls_feed(void);  // controls_ui.mm: both tables as rows, for the game's own page
 #include "../input_bind.h"
 #include "../paths.h"
+#include "../odyssey_ride.h"
 }
 
 // ------------------------------------------------------------------ state shared with the main thread
@@ -107,9 +108,22 @@ static void refresh_displays(void) {
     g_displays.swap(choices);
     pthread_mutex_unlock(&g_displays_mutex);
 }
-extern "C" bool menu_stats_visible(void) {
-    return g_settings.show_fps || g_settings.performance_overlay;
+static bool stats_on(void) { return g_settings.show_fps || g_settings.performance_overlay; }
+// A note in the window's corner from outside the menu (odyssey_ride.c), over the game as the statistics are
+static pthread_mutex_t g_message_lock = PTHREAD_MUTEX_INITIALIZER;
+static char g_message[160];
+static std::atomic<uint64_t> g_message_until;
+extern "C" void menu_message(const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    pthread_mutex_lock(&g_message_lock);
+    vsnprintf(g_message, sizeof g_message, tr_fmt(fmt), ap);
+    pthread_mutex_unlock(&g_message_lock);
+    va_end(ap);
+    g_message_until = SDL_GetTicks() + 3500;
 }
+static bool message_up(void) { uint64_t t = g_message_until.load(); return t && SDL_GetTicks() < t; }
+extern "C" bool menu_stats_visible(void) { return stats_on() || message_up(); }
 
 struct QEvent {
     enum { KEY, ANALOG, MOUSE_POS, MOUSE_BUTTON, WHEEL, TEXT, RESET } kind;
@@ -2682,6 +2696,59 @@ static void tab_mods(float scale) {
     opt_end();
 }
 
+// The recordings made with Controls > Record (hle/odyssey_ride.c): one opens to be played or renamed
+static void tab_recordings(float scale) {
+    static std::vector<RideInfo> list;
+    static int serial = -1, frame = -10;
+    static char open[RIDE_NAME_BYTES], edit[RIDE_NAME_BYTES];
+    int now = ImGui::GetFrameCount();
+    if (serial != odyssey_ride_serial() || now - frame > 1) {
+        serial = odyssey_ride_serial();
+        list.resize(RIDE_LIST_MAX);
+        list.resize((size_t)odyssey_ride_list(list.data(), RIDE_LIST_MAX));
+    }
+    frame = now;
+    char how[400];
+    snprintf(how, sizeof how, tr_fmt("%s starts and stops a recording, %s replays the last one played or made. Both can be "
+                                     "changed, and put on a controller button, in Controls."),
+             g_settings.ride_key > 0 ? bind_key_label(g_settings.ride_key) : tr("None"),
+             g_settings.replay_key > 0 ? bind_key_label(g_settings.replay_key) : tr("None"));
+    opt_begin("##recordings", scale);
+    opt_section("Recordings");
+    if (list.empty()) {
+        opt_disable_next();
+        opt_action("No recordings yet", "", how);
+    }
+    for (const RideInfo &r : list) {
+        time_t t = (time_t)r.made;
+        char when[32] = "", value[96], desc[700];
+        if (const struct tm *tm = localtime(&t)) strftime(when, sizeof when, "%Y-%m-%d %H:%M", tm);
+        snprintf(value, sizeof value, "%s, %d:%02d", tr(r.place), r.seconds / 60, r.seconds % 60);
+        snprintf(desc, sizeof desc, "%s\n%s (%s)\n\n%s", when, tr(r.place), r.stage, how);
+        ImGui::PushID(r.name);
+        if (opt_action(r.name, value, desc)) {
+            snprintf(open, sizeof open, "%s", strcmp(open, r.name) ? r.name : "");
+            snprintf(edit, sizeof edit, "%s", r.name);
+        }
+        if (!strcmp(open, r.name)) {
+            opt_indent(1);
+            bool here = odyssey_ride_playable(&r);
+            if (!here) opt_disable_next();
+            if (opt_action("Play", here ? "" : "Only where it was made", desc) && here) {
+                odyssey_ride_play(r.name);
+                set_open(false);
+            }
+            if (opt_text("Rename", edit, sizeof edit, NULL, desc)) {
+                if (odyssey_ride_rename(r.name, edit)) snprintf(open, sizeof open, "%s", edit);
+                else snprintf(edit, sizeof edit, "%s", r.name);
+            }
+            opt_indent(-1);
+        }
+        ImGui::PopID();
+    }
+    opt_end();
+}
+
 static void ptbr_request(void);
 static bool g_ptbr_saved;
 
@@ -3557,10 +3624,10 @@ static void tabs_body(float scale, void (*prelaunch)(float)) {
     Tab tabs[16];
     int ntabs = 0;
     if (prelaunch) tabs[ntabs++] = {"Prelaunch", -1, true};
-    // 7 clean tabs: Display (0), Graphics (3), Performance (4), Audio (1), Controls (8), Mods & Online (2), System (9).
+    // 8 clean tabs: Display (0), Graphics (3), Performance (4), Audio (1), Controls (8), Recordings (5), Mods & Online (2), System (9).
     // Legacy ODYSSEY_MENU_TAB IDs (10 Updates, 11 Language -> 9 System; 12 Overlay -> 4 Performance) map transparently below.
-    static const char *names[] = {"Display", "Audio", "Mods & Online", "Graphics", "Performance", NULL, NULL, NULL, "Controls", "System"};
-    static const int order[] = {0, 3, 4, 1, 8, 2, 9};
+    static const char *names[] = {"Display", "Audio", "Mods & Online", "Graphics", "Performance", "Recordings", NULL, NULL, "Controls", "System"};
+    static const int order[] = {0, 3, 4, 1, 8, 5, 2, 9};
     for (int i : order) tabs[ntabs++] = {names[i], i, true};
     int cur = 0;  // g_tab / g_tab_request hold ids
     for (int i = 0; i < ntabs; i++) if (tabs[i].id == g_tab) cur = i;
@@ -3784,6 +3851,7 @@ static void tabs_body(float scale, void (*prelaunch)(float)) {
     case 1: tab_audio(); break;
     case 2: tab_mods(scale); break;
     case 8: tab_about(); break;
+    case 5: tab_recordings(scale); break;
     case 9: tab_system(scale); break;
     }
     static const char *scroll_test = getenv("ODYSSEY_MENU_SCROLL");  // test hook: page scroll, 0..1
@@ -4470,7 +4538,7 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         setup_draw(scale, g_menu_font, g_menu_font_big);
         osk_draw(g_menu_font_big, scale);  // controller on-screen keyboard works on Start Screen and --configure too
         open = false;
-    } else if (menu_stats_visible() && (!open || !g_settings.performance_overlay)) {
+    } else if (stats_on() && (!open || !g_settings.performance_overlay)) {
         bool advanced = g_settings.performance_overlay;
         float margin = 16 * scale;
         // the overlay's corner, size and background are the player's choice; the plain FPS counter stays top right
@@ -4657,6 +4725,12 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         ImGui::End();
         ImGui::PopStyleVar();
         osk_draw(g_font_big, scale);  // (a text field activated with the controller)
+    }
+    if (message_up()) {
+        pthread_mutex_lock(&g_message_lock);
+        if (g_message[0]) ui_toast_push(g_message);
+        g_message[0] = 0;
+        pthread_mutex_unlock(&g_message_lock);
     }
     ui_toast_draw(scale);
 

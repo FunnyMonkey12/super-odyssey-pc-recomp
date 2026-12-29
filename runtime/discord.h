@@ -9,6 +9,7 @@ void discord_start(void);
 void discord_set_stage(const char *stage);
 // The kingdom shown for a stage name ("Cap Kingdom", in English), or NULL: not a kingdom's (kept from the last one)
 const char *discord_kingdom_of(const char *stage);
+const char *discord_kingdom_now(void);  // the last kingdom Mario was in; NULL: none yet
 #ifdef __cplusplus
 }
 #endif

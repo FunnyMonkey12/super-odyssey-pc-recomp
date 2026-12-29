@@ -17,6 +17,7 @@
 #include "../rt.h"
 #include "../platform.h"
 #include "../odyssey_pose.h"
+#include "../odyssey_ride.h"
 #include "../odyssey_stereo.h"
 #include "../settings.h"
 #include "../gameplay_clock.h"
@@ -396,7 +397,17 @@ static void follow_update(Cpu *c) {
     uint64_t self = c->x[0];
     float dh = 0, dv = 0;
     float *speed = (float *)(uintptr_t)(self + follow_speed_off), speed_own = *speed, speed_given = speed_own;
-    if (input_mouse_direct(&dh, &dv)) {
+    bool mouse = input_mouse_direct(&dh, &dv);
+    extern bool input_mouse_has_camera(void);
+    bool hold = g_settings.mouse_no_recenter && input_mouse_has_camera();
+    {   // (a recording being made or replayed: odyssey_ride.c)
+        uint64_t vh = *(uint64_t *)(uintptr_t)(self + follow_vholder_off);
+        float *v = vh > 0x7000000000ull ? (float *)(uintptr_t)(vh + 0xc0) : NULL;
+        odyssey_ride_camera((float *)(uintptr_t)(self + follow_angle_off), speed, v, v ? v + 1 : NULL);
+        speed_own = speed_given = *speed;
+        odyssey_ride_mouse(&mouse, &dh, &dv, &hold);
+    }
+    if (mouse) {
         *speed = speed_given = speed_own + dh;
         uint64_t holder = *(uint64_t *)(uintptr_t)(self + follow_vholder_off);
         if (dv != 0 && holder > 0x7000000000ull) {
@@ -424,8 +435,6 @@ static void follow_update(Cpu *c) {
     // No auto-centring with the mouse (Controls: "Mouse camera stays where you put it", #88): while the mouse has the
     // camera and the right stick is at rest, the follow camera turns only as far as the mouse moved - its own turning
     // behind Mario as he walks (updateInputOrSubTargetTurnH) and its return to a level view are undone each update.
-    extern bool input_mouse_has_camera(void);
-    bool hold = g_settings.mouse_no_recenter && input_mouse_has_camera();
     uint64_t holder = hold ? *(uint64_t *)(uintptr_t)(self + follow_vholder_off) : 0;
     float h0 = 0, v0 = 0, vt0 = 0;
     if (hold) {
@@ -451,6 +460,7 @@ static void follow_movement(Cpu *c) {
     extern bool input_mouse_has_camera(void);
     uint64_t self = c->x[0];
     bool hold = g_settings.mouse_no_recenter && input_mouse_has_camera();
+    odyssey_ride_hold(&hold);
     uint64_t holder = hold ? *(uint64_t *)(uintptr_t)(self + follow_vholder_off) : 0;
     float h0 = 0, v0 = 0, vt0 = 0;
     if (hold) {
@@ -1031,6 +1041,10 @@ static void player_movement(Cpu *c) {
             if (keeper >= GUEST_LO && keeper < GUEST_HI - 0x14) memcpy((void *)(uintptr_t)(keeper + 8), pl[cur].p, 12);
             if (!--left) { LOG("[test-place] frame %llu: Mario at %.0f %.0f %.0f\n", pl[cur].frame, pl[cur].p[0], pl[cur].p[1], pl[cur].p[2]); cur++; }
         }
+    }
+    if (actor >= GUEST_LO && actor < GUEST_HI - 0x58) {  // (a recording being made or replayed: odyssey_ride.c)
+        uint64_t keeper = *(const uint64_t *)(uintptr_t)(actor + 0x50);
+        if (keeper >= GUEST_LO && keeper < GUEST_HI - 0x48) odyssey_ride_player((uint8_t *)(uintptr_t)keeper);
     }
     original_movement(c);
     if (actor >= GUEST_LO && actor < GUEST_HI - 0x58) {

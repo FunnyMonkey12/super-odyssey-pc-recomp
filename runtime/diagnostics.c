@@ -17,6 +17,7 @@
 #include <process.h>
 #include <tlhelp32.h>
 #endif
+#include "odyssey_ride.h"
 #include "paths.h"
 #include "platform.h"
 #include "rt.h"
@@ -503,6 +504,7 @@ static void marker_write(const char *name, const char *reason, bool seen) {
 }
 
 bool diagnostics_capture_crash(char *path, size_t capacity) {
+    odyssey_ride_crash();
     if (!write_report(path, capacity, true)) return false;
     char head[256], advice[8], detail[8];
     classify(true, head, sizeof head, advice, sizeof advice, detail, sizeof detail);

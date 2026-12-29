@@ -2103,12 +2103,23 @@ static float display_hz(void) {
 // frame). Order: 2 x the game's frame for its own image, one less for the in-between before it.
 // ODYSSEY_LOG_PRESENTS=1: each present, how late it was and how long it waited for the locks (ms; "slow": the usual way).
 static atomic_bool g_full_shot_ok;  // (a player's screenshot is the render thread's, at the game's size: backend_present_locked)
-typedef struct { TexBackend *img; uint64_t at, order; const char *what; } PJob;
+typedef struct { TexBackend *img; uint64_t at, order; const char *what; bool due; } PJob;  // (due: `at` is its slot's time)
 static PJob pjobs[8];
 static int npjobs;
 static pthread_mutex_t pres_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t pres_cv = PTHREAD_COND_INITIALIZER;
 static uint64_t g_present_order;  // (present lock) the latest present's order
+// The pictures a present on the presenter's thread hands over, each its own until that thread is done with it (the copy
+// into the window's image submitted: a later picture drawn into it runs after that on the same queue)
+#define ASYNC_IMGS 10
+static TexBackend async_img[ASYNC_IMGS];
+static _Atomic bool async_busy[ASYNC_IMGS];
+static void async_img_done(const TexBackend *w) {
+    if (w >= async_img && w < async_img + ASYNC_IMGS) atomic_store(&async_busy[w - async_img], false);
+}
+uint64_t g_present_due;  // (render thread) the frame reserve: when the picture presented now is to be shown (objects.c)
+static _Atomic bool reserve_ok;
+bool renderer_reserve_ok(void) { return atomic_load_explicit(&reserve_ok, memory_order_relaxed); }
 
 // (render lock) one of our window images: the swapchain's format and size, in the general layout like the game's
 static bool winimg_make(TexBackend *w) {
@@ -2395,6 +2406,13 @@ static void *presenter_thread(void *arg) {
             present_unlock();
             vk_render_unlock();
         }
+        async_img_done(j.img);
+        if ((fast || slow) && j.due && plat_now_ns() > j.at + 8000000) {  // (longer than the reserve: a hitch that shows)
+            static int nlog, log_all = -1;
+            if (log_all < 0) log_all = getenv("ODYSSEY_HITCH_MS") != NULL;
+            if (log_all || nlog < 40) nlog++, LOG("[late] frame %llu shown %.1f ms after its time\n",
+                                                  (unsigned long long)(j.order / 2 - 1), (plat_now_ns() - j.at) / 1e6);
+        }
         if ((fast || slow) && getenv("ODYSSEY_LOG_PRESENTS")) {
             uint64_t t2 = plat_now_ns();
             LOG("[present] %.3f %s late %.2f lock %.2f%s\n", t2 / 1e6, j.what, ((int64_t)t2 - (int64_t)j.at) / 1e6, (t1 - t0) / 1e6,
@@ -2403,7 +2421,7 @@ static void *presenter_thread(void *arg) {
     }
     return NULL;
 }
-static void presenter_queue(TexBackend *img, uint64_t at, uint64_t order, const char *what) {
+static void presenter_queue(TexBackend *img, uint64_t at, uint64_t order, const char *what, bool due) {
     static bool started;
     if (!started) {
         started = true;
@@ -2411,7 +2429,8 @@ static void presenter_queue(TexBackend *img, uint64_t at, uint64_t order, const 
         if (pthread_create(&th, NULL, presenter_thread, NULL) == 0) pthread_detach(th);
     }
     pthread_mutex_lock(&pres_mx);
-    if (npjobs < 8) pjobs[npjobs++] = (PJob){.img = img, .at = at, .order = order, .what = what};
+    if (npjobs < 8) pjobs[npjobs++] = (PJob){.img = img, .at = at, .order = order, .what = what, .due = due};
+    else async_img_done(img);
     pthread_cond_signal(&pres_cv);
     pthread_mutex_unlock(&pres_mx);
 }
@@ -2534,8 +2553,8 @@ static void *interp_thread(void *arg) {
             delay = want > delay ? want : delay - fmin(delay - want, 0.05e6);
             int64_t due = (int64_t)j.at + (int64_t)delay;
             uint64_t order = 2 * (j.frame + 1);
-            if (mid) presenter_queue(mid, (uint64_t)due, order - 1, "in-between");
-            presenter_queue(j.game, (uint64_t)(due + (int64_t)(j.period / 2)), order, "game image");
+            if (mid) presenter_queue(mid, (uint64_t)due, order - 1, "in-between", false);
+            presenter_queue(j.game, (uint64_t)(due + (int64_t)(j.period / 2)), order, "game image", false);
         }
         interp_frame_rotate();
         interp_log_stats();
@@ -2958,15 +2977,20 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
     // acquire and the present took ~4.5 ms each there (waits in the window system, not the GPU): ~9 ms of every frame
     // in which the render thread couldn't run the next one's lists, 41 FPS in Bonneton's town instead of 60. With the
     // menu open (its input and fonts go with the render lock) or a debug frame (F9): the direct way below.
-    static int async_present = -1;
-    if (async_present < 0) {
-        const char *e = getenv("ODYSSEY_ASYNC_PRESENT");
+    // Windows: with the frame reserve, whose pictures wait there for their time (objects.c nvnQueuePresentTexture).
+    static int async_env = -2;
+    if (async_env < -1) { const char *e = getenv("ODYSSEY_ASYNC_PRESENT"); async_env = e ? atoi(e) != 0 : -1; }
+    extern int vk_stereo_mode(void);
+    bool reserve_can = g_settings.frame_reserve != RESERVE_OFF && !g_settings.low_latency && g_settings.frame_gen == FG_OFF &&
+                       !vk_stereo_mode();
 #ifdef __linux__
-        async_present = !e || atoi(e) != 0;
+    bool async_present = async_env != 0;
 #else
-        async_present = e && atoi(e) != 0;
+    bool async_present = async_env >= 0 ? async_env : reserve_can;
 #endif
-        if (async_present) LOG("[vk] presents on their own thread (ODYSSEY_ASYNC_PRESENT=0: on the render thread)\n");
+    {
+        static bool said;
+        if (async_present && !said) said = true, LOG("[vk] presents on their own thread (ODYSSEY_ASYNC_PRESENT=0: on the render thread)\n");
     }
     // A player's screenshot (hle/input.c input_screenshot) of a game picture larger than its place in the window: saved
     // at its own size after the present (#124). Else - or with HDR output, 3D, or the settings menu open - the window's.
@@ -2992,9 +3016,9 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
     // (not on a Steam Deck: acquire and present cost the render thread ~4.5 ms each there)
     bool hdr_stats = !async_forced && g_vk.sc_hdr && !plat_is_steam_deck() && menu_stats_visible();
     if (async_present && !hdr_stats && !handed && !fd.game_w && !fd.skip && fd.placed && menu_overlay_lockfree() && !g_debug_frame) {
-        static TexBackend aw[4];  // (four: the presenter may still be copying an earlier one)
-        static int ai;
-        TexBackend *w = &aw[ai = (ai + 1) % 4];
+        int ai = 0;
+        while (ai < ASYNC_IMGS - 1 && atomic_load(&async_busy[ai])) ai++;
+        TexBackend *w = &async_img[ai];
         // No more than this many pictures the GPU hasn't finished (vk_frame_begin's limit, which this way doesn't
         // pass). Without one the game ran ahead until every submission was in use: 10 frames, 250 ms from a button to
         // the picture whenever the GPU was the slower one, and a stop as long when the game read a result of the GPU's
@@ -3014,10 +3038,13 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
         if (compose(w, b, v, pv)) {
             renderer_submit();
             ahead_seq[ahead_n++ % 8] = vk_pending_seq() - 1;
-            presenter_queue(w, plat_now_ns(), 2 * (total_frames + 1), "game image (async)");
+            atomic_store(&async_busy[ai], true);
+            uint64_t now = plat_now_ns();
+            presenter_queue(w, g_present_due > now ? g_present_due : now, 2 * (total_frames + 1), "game image (async)", g_present_due != 0);
             async_done = true;
         }
     }
+    atomic_store(&reserve_ok, async_done && reserve_can);
     if (!async_done && !fd.game_w && !fd.skip && fd.placed) {
         have = vk_frame_begin(black);
         uint64_t nd = SDL_GetTicksNS() - t0;

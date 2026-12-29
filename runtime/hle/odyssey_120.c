@@ -48,6 +48,7 @@ static uint64_t stage_draw_ns;
 static GameplayClock recovery_clock;
 static bool recover_60;
 uint64_t vi_vsync_count(void);
+uint64_t nvn_frame_count(void), nvn_frame_time(void);  // (the same, ahead of the display by the frame reserve: nvn/objects.c)
 uint64_t vi_vsync_time(uint64_t count);
 uint64_t vi_wait_vsync(uint64_t target);
 void input_native_tick_begin(void);
@@ -622,7 +623,7 @@ static void framework_calc(Cpu *c) {
         atomic_store(&g_native_work_ns, work_ns);
 #endif
     }
-    uint64_t hz = (uint64_t)odyssey_native_hz(), vsync = vi_vsync_count();
+    uint64_t hz = (uint64_t)odyssey_native_hz(), vsync = nvn_frame_count();
     static uint64_t previous_hz;
     if (hz != previous_hz) {
         // Counts are still monotonic when VI changes period; their mapping to
@@ -671,7 +672,7 @@ static void framework_calc(Cpu *c) {
             vi_wait_vsync(tick);
             kernel_gate_reenter();  // (guest code runs next, from this hook)
             g_blocked_ns += plat_now_ns() - t0;
-            vsync = vi_vsync_count();
+            vsync = nvn_frame_count();
             slot = gameplay_slot(vsync, hz);
             extra_draw = slot == last_logic_slot;
             blocked = g_blocked_ns;
@@ -711,7 +712,7 @@ static void framework_calc(Cpu *c) {
     bool low_cap = cap_hz < 60;
     bool active = (low_cap || (recover_60 && cap_hz == 60)) && stage_draw_ns && now - stage_draw_ns < 200000000ull &&
                   !menu_is_open() && !odyssey_scene_cadence_warming();
-    unsigned steps = gameplay_clock_steps(&recovery_clock, now, active);
+    unsigned steps = gameplay_clock_steps(&recovery_clock, nvn_frame_time(), active);
     uint64_t framework = c->x[0];
     for (unsigned i = 0; i < steps; i++) {
         c->x[0] = framework;

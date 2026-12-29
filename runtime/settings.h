@@ -67,6 +67,7 @@ enum { MENU_LANG_AUTO = 0, MENU_LANG_COUNT = N_LANGUAGES };
 extern const char *const g_language_codes[N_LANGUAGES];  // Persistencia; pt-BR usa en-US no jogo.
 extern const char *const g_language_names[N_LANGUAGES];  // for the menu ("Auto", "Japanese", ..., "Spanish")
 
+enum { RESERVE_OFF, RESERVE_AUTO, RESERVE_ALWAYS, RESERVE_COUNT };  // (frame_reserve: nvn/objects.c)
 enum { FG_OFF, FG_FSR, FG_DLSS, FG_COUNT };  // (frame_gen: AMD FSR - fsr3_sdk.c; NVIDIA DLSS - sl_glue.cpp)
 // Stereoscopic 3D (Display tab "3D display"; runtime/hle/odyssey_stereo.c draws the scene twice a frame from two cameras,
 // nvn/vulkan/exec.c puts the two pictures together, nvn/vulkan/leiasr.c / leiasr_linux.c weave them for a LeiaSR display):
@@ -129,6 +130,7 @@ typedef struct {
     int audio_output;    // AUDIO_OUT_*: what the game is told the TV has (services/audio.c audio_channels, #35)
     bool movie_audio;
     bool show_fps, performance_overlay;
+    int frame_reserve;   // RESERVE_*: frames finished ahead of their time on the display, so that a long one doesn't show (nvn/objects.c)
     bool adaptive_fps;   // (adaptive_frame_rate) above 60: a lower frame rate while frames miss theirs (vulkan/device.c rate_control)
     // The performance overlay (runtime/ui/menu.mm draw_performance): where, how big, how see-through, and its parts
     int overlay_corner;   // OVERLAY_*

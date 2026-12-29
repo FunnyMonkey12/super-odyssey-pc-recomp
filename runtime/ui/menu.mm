@@ -2155,6 +2155,16 @@ static void tab_performance(void) {
                    "default. If you see flickering or broken objects, turn it off.");
         g_settings.early_fences = on;
     }
+#ifndef __APPLE__
+    {   // (nvn/objects.c nvnQueuePresentTexture)
+        static const char *rn[RESERVE_COUNT] = {"Off", "Automatic", "Always"};
+        opt_choice("Hide stutters", &g_settings.frame_reserve, rn, RESERVE_COUNT, RESERVE_AUTO,
+                   "The game works a little ahead of the screen. When one frame takes long - the game saves, an area sets "
+                   "up - the finished ones cover for it and the picture keeps moving evenly. The price is delay: a button "
+                   "shows one frame (1/60 s) later, two after a load or a stutter. Always: two frames all the time. Not "
+                   "used with frame generation, low latency (Reflex, Anti-Lag) or 3D.", false);
+    }
+#endif
 #ifdef _WIN32
     if (vk_gpu_is_amd()) {  // (nvn/vulkan/antilag.c: Windows only)
         static const char *lln[] = {"Off", "On"};

@@ -249,7 +249,11 @@ static void *render_thread(void *arg) {
             atomic_fetch_add_explicit(&g_rq_frame_ns, plat_now_ns() - ft0, memory_order_relaxed);
             break;
         }
-        case RQ_PRESENT: backend_present(it.p); atomic_fetch_sub(&q_presents, 1); break;
+        case RQ_PRESENT:
+#ifndef __APPLE__
+            { extern uint64_t g_present_due; g_present_due = it.a; }
+#endif
+            backend_present(it.p); atomic_fetch_sub(&q_presents, 1); break;
         case RQ_TEX_DESTROY: {
             extern bool nvn_texture_is_dead(const NvnTexture *t);
             uint64_t dt0 = plat_now_ns();

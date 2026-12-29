@@ -72,6 +72,7 @@ Settings g_settings = {
     .deband = true,
     .motion_blur = true,  // (as the Switch)
     .npc_fade = true,
+    .frame_reserve = RESERVE_AUTO,
     .hud_quality = 0,  // (Switch: as the game draws it. The 0.4.4 sharpening, hud_sharpen, made the art look aliased - owner 2026-11-21)
     .antialias = AA_OFF,  // (owner 2026-11-20: the defaults for everyone - Off)
     .rumble = true,
@@ -552,6 +553,8 @@ void settings_load(void) {
             g_settings.audio_output = !strcmp(val, "stereo") ? AUDIO_OUT_STEREO : !strcmp(val, "5.1") ? AUDIO_OUT_SURROUND : AUDIO_OUT_AUTO;
         else if (!strcmp(key, "movie_audio")) g_settings.movie_audio = atoi(val) != 0;
         else if (!strcmp(key, "show_fps")) g_settings.show_fps = atoi(val) != 0;
+        else if (!strcmp(key, "frame_reserve"))
+            g_settings.frame_reserve = !strcmp(val, "off") ? RESERVE_OFF : !strcmp(val, "always") ? RESERVE_ALWAYS : RESERVE_AUTO;
         else if (!strcmp(key, "adaptive_frame_rate")) g_settings.adaptive_fps = atoi(val) != 0;
         else if (!strcmp(key, "performance_overlay")) g_settings.performance_overlay = atoi(val) != 0;
         else if (!strcmp(key, "overlay_corner")) { int v = atoi(val); g_settings.overlay_corner = v >= 0 && v < OVERLAY_CORNER_COUNT ? v : 0; }
@@ -845,6 +848,7 @@ void settings_save(void) {
                                       g_settings.audio_output == AUDIO_OUT_SURROUND ? "5.1" : "auto");
     fprintf(f, "movie_audio = %d\n", g_settings.movie_audio);
     fprintf(f, "show_fps = %d\n", g_settings.show_fps);
+    fprintf(f, "frame_reserve = %s\n", g_settings.frame_reserve == RESERVE_OFF ? "off" : g_settings.frame_reserve == RESERVE_ALWAYS ? "always" : "auto");
     fprintf(f, "adaptive_frame_rate = %d\n", g_settings.adaptive_fps);
     fprintf(f, "performance_overlay = %d\n", g_settings.performance_overlay);
     fprintf(f, "overlay_corner = %d\noverlay_size = %d\noverlay_opacity = %d\n", g_settings.overlay_corner,

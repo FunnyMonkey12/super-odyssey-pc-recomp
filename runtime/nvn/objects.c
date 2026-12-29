@@ -1563,6 +1563,48 @@ NVN(nvnQueueAcquireTexture) {
 // ODYSSEY_PRESENT_INTERVAL=<n> overrides the game's interval (0: no limit).
 // The frame is done before that wait: backend_frame_done gets it with the time its present is due (frame
 // interpolation makes the frame's in-between image while this thread waits).
+//
+// The frame reserve (settings frame_reserve; the Vulkan renderer): every frame has a slot on the display timer, and the game
+// may finish frames up to a few slots ahead of theirs. The presenter thread (vulkan/device.c) shows each at its slot. A
+// frame that takes long - the autosave, a scene setting up, a stall anywhere up to the present - uses up the reserve
+// instead of leaving the last picture up for a second refresh, and the frames after it, done in less than a slot, fill
+// it again. Both unseen: the pictures go out evenly, only the time from a button to its picture is the reserve longer.
+//   automatic: two frames of 60 while loading, for 12 s after a scene starts and for 10 s after a frame that came late all
+//              the same, else one;  always: two
+// Only while the renderer presents that way (reserve_can: not with the menu open, 3D, frame generation, Reflex /
+// Anti-Lag). ODYSSEY_FRAME_RESERVE=<ms> (tests): that much, all the time.
+static uint64_t frame_slot;  // (the game's thread) the latest frame's
+static bool reserve_on;
+static uint64_t reserve_slots(uint64_t late_ns) {
+#ifndef __APPLE__
+    extern bool renderer_reserve_ok(void), odyssey_scene_warming(void);
+    extern uint64_t odyssey_scene_age(void);
+    static double env_ms = -2;
+    if (env_ms < -1) { const char *e = getenv("ODYSSEY_FRAME_RESERVE"); env_ms = e && *e ? atof(e) : -1; }
+    if (!renderer_reserve_ok()) return 0;
+    int hz = odyssey_native_hz();
+    bool full = g_settings.frame_reserve == RESERVE_ALWAYS || odyssey_scene_warming() || odyssey_scene_age() < 12ull * (uint64_t)hz ||
+                (late_ns && plat_now_ns() - late_ns < 10000000000ull);
+    double ms = env_ms >= 0 ? env_ms : full ? 33.4 : 16.7;
+    int n = (int)(ms * hz / 1000 + 0.5);
+    return (uint64_t)(n > 6 ? 6 : n);  // (device.c's pictures: enough for six waiting)
+#else
+    (void)late_ns;
+    return 0;
+#endif
+}
+// The display timer's count as the game's frames go by it: the slot of the frame before the one being made where that is
+// ahead of the display (hle/odyssey_120.c: which gameplay tick a draw belongs to)
+uint64_t nvn_frame_count(void) {
+    extern uint64_t vi_vsync_count(void);
+    uint64_t v = vi_vsync_count();
+    return reserve_on && frame_slot > v && frame_slot - v < 16 ? frame_slot : v;
+}
+// ... and the time that goes with it
+uint64_t nvn_frame_time(void) {
+    extern uint64_t vi_vsync_count(void), vi_vsync_time(uint64_t count);
+    return reserve_on && frame_slot > vi_vsync_count() && frame_slot - vi_vsync_count() < 16 ? vi_vsync_time(frame_slot) : plat_now_ns();
+}
 NVN(nvnQueuePresentTexture) {
     NvnWindow *w = HOST(NvnWindow, A(1));
     static int forced = -2;
@@ -1591,10 +1633,23 @@ NVN(nvnQueuePresentTexture) {
     uint64_t st_in = st_enabled() ? plat_now_ns() : 0;
     if (rq) rq_present_throttle();  // (the render thread one frame behind at most)
     uint64_t st_thr = st_in ? plat_now_ns() - st_in : 0;
+    uint64_t due = 0;  // (the frame reserve: when the picture is to be shown; 0: at once)
     if (interval > 0) {
         extern uint64_t vi_vsync_count(void), vi_wait_vsync(uint64_t target), vi_vsync_time(uint64_t count);
         extern __thread uint64_t g_blocked_ns;
         uint64_t v = vi_vsync_count(), target = w->last_vsync + (uint64_t)interval;
+        static uint64_t late_ns;
+        if (w->last_vsync && target + 64 < v + 1) late_ns = 0;  // (a pause, not a frame)
+        else if (w->last_vsync && v > target && reserve_on) {
+            static int nlog, log_all = -1;
+            if (log_all < 0) log_all = getenv("ODYSSEY_HITCH_MS") != NULL;
+            if (log_all || nlog < 40) nlog++, LOG("[late] the game is %llu frames of the display behind\n", (unsigned long long)(v - target));
+            late_ns = plat_now_ns();
+        }
+        uint64_t ahead = rq ? reserve_slots(late_ns) : 0, slot = w->last_vsync && v < target ? target : v;
+        reserve_on = ahead > 0;
+        if (reserve_on && slot > v) due = vi_vsync_time(slot) + 1000000;  // (as long after it as a frame without a reserve comes)
+        if (target > ahead) target -= ahead;
         bool wait = w->last_vsync && v < target;
         if (tex && rq) rq_push(RQ_FRAME, tex, wait ? vi_vsync_time(target) : plat_now_ns());
         else if (tex) backend_frame_done(tex, wait ? vi_vsync_time(target) : plat_now_ns());
@@ -1606,10 +1661,10 @@ NVN(nvnQueuePresentTexture) {
             g_blocked_ns += vdt;
             { extern _Atomic uint64_t g_gt_vsync_ns; atomic_fetch_add_explicit(&g_gt_vsync_ns, vdt, memory_order_relaxed); }
         }
-        w->last_vsync = v;
+        w->last_vsync = frame_slot = reserve_on && slot > v ? slot : v;
     } else if (tex && rq) rq_push(RQ_FRAME, tex, plat_now_ns());
     else if (tex) backend_frame_done(tex, plat_now_ns());
-    if (tex && rq) rq_push(RQ_PRESENT, tex, 0);
+    if (tex && rq) rq_push(RQ_PRESENT, tex, due);
     else if (tex) backend_present(tex);
     tex_process_releases();
     { extern void renderer_guard_sweep(void); renderer_guard_sweep(); }  // (guarded pages the GPU is done with: opened)

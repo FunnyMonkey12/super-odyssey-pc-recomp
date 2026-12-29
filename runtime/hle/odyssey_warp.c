@@ -181,6 +181,12 @@ bool odyssey_scene_warming(void) {
     return !last || now - last > 2 || now - start < WARMUP_FRAMES;
 }
 
+// Frames since the stage's scene started (nvn/objects.c's frame reserve); 0 before the first and while a new one sets up
+uint64_t odyssey_scene_age(void) {
+    uint64_t start = g_scene_start;
+    return g_scene_new || !start ? 0 : renderer_present_count() + 1 - start;
+}
+
 bool odyssey_scene_cadence_warming(void) {
     // A skipped/delayed control call can make the shader warm-up heuristic
     // conservative for one frame. It must not switch the display cadence back

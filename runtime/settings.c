@@ -555,6 +555,7 @@ void settings_load(void) {
         else if (!strcmp(key, "show_fps")) g_settings.show_fps = atoi(val) != 0;
         else if (!strcmp(key, "frame_reserve"))
             g_settings.frame_reserve = !strcmp(val, "off") ? RESERVE_OFF : !strcmp(val, "always") ? RESERVE_ALWAYS : RESERVE_AUTO;
+        else if (!strcmp(key, "vrr_pacing")) g_settings.vrr_pacing = atoi(val) != 0;
         else if (!strcmp(key, "adaptive_frame_rate")) g_settings.adaptive_fps = atoi(val) != 0;
         else if (!strcmp(key, "performance_overlay")) g_settings.performance_overlay = atoi(val) != 0;
         else if (!strcmp(key, "overlay_corner")) { int v = atoi(val); g_settings.overlay_corner = v >= 0 && v < OVERLAY_CORNER_COUNT ? v : 0; }
@@ -849,6 +850,7 @@ void settings_save(void) {
     fprintf(f, "movie_audio = %d\n", g_settings.movie_audio);
     fprintf(f, "show_fps = %d\n", g_settings.show_fps);
     fprintf(f, "frame_reserve = %s\n", g_settings.frame_reserve == RESERVE_OFF ? "off" : g_settings.frame_reserve == RESERVE_ALWAYS ? "always" : "auto");
+    fprintf(f, "vrr_pacing = %d\n", g_settings.vrr_pacing);
     fprintf(f, "adaptive_frame_rate = %d\n", g_settings.adaptive_fps);
     fprintf(f, "performance_overlay = %d\n", g_settings.performance_overlay);
     fprintf(f, "overlay_corner = %d\noverlay_size = %d\noverlay_opacity = %d\n", g_settings.overlay_corner,

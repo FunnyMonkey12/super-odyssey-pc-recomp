@@ -1646,11 +1646,14 @@ NVN(nvnQueuePresentTexture) {
             if (log_all || nlog < 40) nlog++, LOG("[late] the game is %llu frames of the display behind\n", (unsigned long long)(v - target));
             late_ns = plat_now_ns();
         }
-        uint64_t ahead = rq ? reserve_slots(late_ns) : 0, slot = w->last_vsync && v < target ? target : v;
+        // At a variable rate the render thread paces the finished frames.
+        // rq_present_throttle still bounds how far the guest can run ahead.
+        bool rolling = interval == 1 && tex && odyssey_vrr_active();
+        uint64_t ahead = rq && !rolling ? reserve_slots(late_ns) : 0, slot = w->last_vsync && v < target ? target : v;
         reserve_on = ahead > 0;
         if (reserve_on && slot > v) due = vi_vsync_time(slot) + 1000000;  // (as long after it as a frame without a reserve comes)
         if (target > ahead) target -= ahead;
-        bool wait = w->last_vsync && v < target;
+        bool wait = !rolling && w->last_vsync && v < target;
         if (tex && rq) rq_push(RQ_FRAME, tex, wait ? vi_vsync_time(target) : plat_now_ns());
         else if (tex) backend_frame_done(tex, wait ? vi_vsync_time(target) : plat_now_ns());
         if (wait) {

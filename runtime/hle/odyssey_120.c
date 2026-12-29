@@ -6,7 +6,8 @@
 // at the last tick, the gameplay frame Mario at the tick and the camera half way back).
 // The hooks are always in; the menu switches between it and the stock 60 FPS loop while the game runs.
 // Keep the full framework update and draw path, including graphics housekeeping and the
-// HUD, and run GameSystem::movement at most once per two VI ticks.
+// HUD, and run GameSystem::movement at 60 Hz. In VRR mode use elapsed time for
+// stage motion, sharing the variable-rate camera and pose samplers.
 #include <math.h>
 #include <stdatomic.h>
 #include <stddef.h>
@@ -21,6 +22,7 @@
 #include "../odyssey_stereo.h"
 #include "../settings.h"
 #include "../gameplay_clock.h"
+#include "../vrr_clock.h"
 #include "../ui/menu.h"
 #include "../nvn/nvn.h"
 #include "../nvn/rqueue.h"
@@ -46,6 +48,14 @@ static float lead_shift;  // (ODYSSEY_LEAD_SHIFT, tests: added to every draw's l
 static float player_step[3];  // (the last tick's movement, for ODYSSEY_LOG_CAMERA: where Mario is drawn between ticks)
 static uint64_t stage_draw_ns;
 static GameplayClock recovery_clock;
+// The simulation owns the phase and the renderer owns its deadline.
+// Only the on/off decision crosses threads.
+static VrrClock vrr;
+static int vrr_override = -1;
+static _Atomic bool vrr_frame;
+bool odyssey_vrr_active(void) {
+    return atomic_load_explicit(&vrr_frame, memory_order_relaxed);
+}
 static bool recover_60;
 uint64_t vi_vsync_count(void);
 uint64_t nvn_frame_count(void), nvn_frame_time(void);  // (the same, ahead of the display by the frame reserve: nvn/objects.c)
@@ -226,7 +236,7 @@ static bool camera_draw_inner(Cpu *c, uint64_t cam, uint64_t draw_scene, uint64_
     static __thread bool half_drawn, was_continuous;
     // (any rate but 120; and every pair of a stereo 3D frame: its two draws must get the one camera, by the lead -
     // the 120 way below gives a tick's first draw the half step and leaves an extra draw - the right eye - at the tick)
-    if (stereo_pair_loop || odyssey_present_hz() != 120) return camera_draw_90(c, cam, draw_scene, source, pose);
+    if (vrr_frame || stereo_pair_loop || odyssey_present_hz() != 120) return camera_draw_90(c, cam, draw_scene, source, pose);
     if (extra_draw) {
         half_drawn = draw_scene == scene && source == camera && tick == simulation_tick;
         return false;
@@ -653,13 +663,30 @@ static void framework_calc(Cpu *c) {
     static bool vis_extra;  // this visual frame is an extra one (no gameplay tick in it): decided at its first draw
     if (!(stereo_pair_loop && stereo_eye == 1)) vis_extra = slot == last_logic_slot;
     extra_draw = enabled && (strict && !stereo_pair_loop ? !extra_draw : vis_extra || stereo_eye == 1);
+    // Normal play only. Preserve the game's scene warm-up, 60 Hz fallbacks,
+    // explicit test cadences, stereo pairs and the original lower-rate modes.
+    static int adapt = -1;
+    if (adapt < 0) {
+        const char *e = getenv("ODYSSEY_NATIVE_120_ADAPT");
+        adapt = e && atoi(e) != 0;  // (off unless asked: measured at 4K without it, the Cascade Kingdom held 119-120 FPS;
+        // with it the busy parts ran at 95-110)
+    }
+    bool requested = vrr_override < 0 ? g_settings.vrr_pacing : vrr_override != 0;
+    bool use_vrr = requested && hz == 120 && !strict && !adapt && !odyssey_stereo_on() &&
+                   g_settings.frame_gen == FG_OFF && !g_settings.adaptive_fps && stage_draw_ns &&
+                   now - stage_draw_ns < 100000000 && !menu_is_open();
+    if (use_vrr != vrr_frame) {
+        LOG("[vrr] %s at draw %llu\n", use_vrr ? "continuous pacing, 120 FPS ceiling" : "original pacing",
+            (unsigned long long)draws);
+        vrr_frame = use_vrr;
+    }
+    float vrr_lead = 0;
+    if (use_vrr) extra_draw = !vrr_sample(&vrr, now, &vrr_lead);
+    else vrr = (VrrClock){0};
     // An extra draw only when it ends before the next gameplay tick is due: one that runs past it delays that tick's
     // frame, and in busy scenes (4K at the Cascade waterfall: ~13 ms a loop) gameplay frames then came 13 / 26 ms
     // apart - uneven motion. Then the loop waits for the tick instead (steady 60 there, 120 wherever it fits).
     // ODYSSEY_NATIVE_120_ADAPT=1 turns this on.
-    static int adapt = -1;
-    if (adapt < 0) adapt = getenv("ODYSSEY_NATIVE_120_ADAPT") && atoi(getenv("ODYSSEY_NATIVE_120_ADAPT")) != 0;  // (off unless asked:
-    // measured at 4K without it, the Cascade Kingdom held 119-120 FPS; with it the busy parts ran at 95-110)
     if (extra_draw && !strict && adapt && !stereo_pair_loop && last_logic_slot != UINT64_MAX) {
         uint64_t tick = ((last_logic_slot + 1) * hz + 59) / 60;  // (the first vsync of the next tick)
         uint64_t due = vi_vsync_time(tick);
@@ -688,7 +715,8 @@ static void framework_calc(Cpu *c) {
     // the leads run evenly from below the last tick up to half a tick past it, a vsync's time apart (240: -1/4, 0,
     // 1/4, 1/2; 144: -5/12 .. 1/2 in twelfths; 72: -1/3 .. 1/2), the camera always half a tick behind Mario
     // (pairs: a picture every second loop - the fractions are steps of gcd(hz, 120) / hz, and 240 loops are 120's case)
-    if (vhz != (stereo_pair_loop ? 240u : 120u) && !strict) {
+    if (use_vrr) draw_lead = vrr_lead + 0.5f;  // before the common camera/pose shift below
+    else if (vhz != (stereo_pair_loop ? 240u : 120u) && !strict) {
         uint64_t g = vhz, b = stereo_pair_loop ? 120 : 60;
         while (b) { uint64_t t = g % b; g = b; b = t; }  // (gcd: the fractions are steps of g / hz)
         float past = (float)(vis * 60 / vhz - slot) + (float)(vis * 60 % vhz) / (float)vhz;
@@ -704,6 +732,9 @@ static void framework_calc(Cpu *c) {
         if (!got) { got = 1; const char *e = getenv("ODYSSEY_LEAD_SHIFT"); lead_shift = e ? (float)atof(e) : -0.5f; }
         if (enabled) draw_lead += lead_shift;
     }
+    if (ENV_ON("ODYSSEY_TIMING_LOG"))
+        LOG("[drawtime] %.3f %d %d %lld %.6f %llu\n", now / 1e6, vrr_frame, extra_draw, (long long)vrr.phase,
+            draw_lead, (unsigned long long)simulation_tick);
     // Private timing experiment, separate from the 90/120 rendering mode.
     // Repeat complete fixed updates, never a larger physics timestep. Keep
     // loading, non-stage scenes and the host settings menu on stock timing.
@@ -1475,6 +1506,16 @@ static void szs_calc(Cpu *c) {  // (ODYSSEY_SZS_NATIVE=0: the recompiled calc_, 
 }
 
 void odyssey_native_120_boot(void) {
+    vrr = (VrrClock){0};
+    vrr_frame = false;
+#ifdef __linux__
+    // A test override for one launch. Never change the saved menu value.
+    const char *pacing = getenv("ODYSSEY_VRR_PACING");
+    vrr_override = pacing && *pacing ? atoi(pacing) != 0 : -1;
+    if (getenv("ODYSSEY_PRESENT_INTERVAL")) vrr_override = 0;
+#else
+    vrr_override = 0;
+#endif
     stage_draw_ns=0;
     recovery_clock=(GameplayClock){0};
     const char *recovery=getenv("ODYSSEY_GAMEPLAY_CATCHUP");

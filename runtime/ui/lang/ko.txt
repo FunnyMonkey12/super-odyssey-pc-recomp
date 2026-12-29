@@ -844,3 +844,7 @@ There is a recording of that name already: %s ||| 같은 이름의 녹화가 이
 The recording could not be renamed: %s ||| 녹화의 이름을 바꾸지 못했습니다: %s
 Characters fade near the camera ||| 카메라 근처의 캐릭터 흐려짐
 The game dissolves townspeople and other characters when the camera comes close to them, so that they don't block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the picture, or shows its inside. On: as on the Switch. Changes at once. ||| 카메라가 가까이 가면 주민과 다른 캐릭터가 마리오를 가리지 않도록 사라집니다. 끔: 그대로 보입니다. 카메라 바로 앞의 캐릭터는 화면을 가리거나 안쪽이 보일 수 있습니다. 켬: Switch와 같습니다. 바로 적용됩니다.
+VRR pacing ||| VRR 페이싱
+Keeps movement even when the frame rate drops a little below 120 FPS. ||| 프레임 레이트가 120 FPS보다 조금 떨어져도 움직임을 고르게 유지합니다.
+Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| 60 FPS를 넘으면 게임은 120Hz 시계의 고정된 시점에 맞춰 그립니다. 조금 더 오래 걸린 프레임은 한 시점 늦게 표시되어 움직임이 끊깁니다. 켬: 카메라와 캐릭터를 실제로 지난 시간에 맞춰 그리고, 늦은 프레임은 완성되는 즉시 표시하므로 G-Sync / FreeSync 화면이 따라갈 수 있습니다. 게임플레이와 조작은 초당 60회 업데이트를 유지합니다. 프레임 생성과 3D를 끈 상태의 120 FPS에서 작동합니다. 바로 적용됩니다.
+Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| 끔(기본값). 120 FPS의 G-Sync / FreeSync 화면에서는 켜기.

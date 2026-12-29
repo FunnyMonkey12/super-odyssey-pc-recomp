@@ -823,7 +823,15 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
             .near_z = near_z, .far_z = far_z, .fov_y = 2 * atanf(1 / fabsf(proj[5])),
             .sharpness = *settings_temporal_sharpness() * 0.01f, .reset = reset,
             .ml = g_settings.temporal_backend == TEMPORAL_FSR4, .hdr = hdr};
-        bool own = fsr3 && fsr31_native() && !(f.ml && vk_fsr4_available());
+        bool ml = f.ml && vk_fsr4_available();
+#ifdef __linux__
+        if (ml && fmt != VK_FORMAT_R16G16B16A16_SFLOAT) {  // (fsr4-vk takes float colour only: FSR 3.1 for the rest)
+            static bool told;
+            if (!told) told = true, LOG("[fsr4] colour format %d isn't one the library takes: FSR 3.1 there\n", (int)fmt);
+            ml = false;
+        }
+#endif
+        bool own = fsr3 && fsr31_native() && !ml;
         if (fsr2 || own) {
             Fsr2Frame g = {.color_view = view, .depth_view = dlss.depth.view, .motion_view = dlss.motion.view,
                 .output_view = dlss.output.view, .output = dlss.output.image, .w = dlss.w, .h = dlss.h, .ow = ow, .oh = oh,

@@ -44,6 +44,7 @@ typedef struct {
     VkCommandPool cpool;       // render thread only
     VkCommandPool pool;        // render thread only
     bool custom_border, divisor, host_import, checkpoints;
+    bool descriptor_buffer;    // VK_EXT_descriptor_buffer, enabled for a FSR 4 library (Linux: ODYSSEY_FSR4_LIB)
     bool placed_heap;  // coherent GPU-owned heap mapped at the guest address (Linux experiment)
     VkDeviceSize placed_align;
     bool feat_aniso;  // samplerAnisotropy enabled (textures.c: the Anisotropic filtering setting)

@@ -2422,12 +2422,24 @@ static void *presenter_thread(void *arg) {
         }
         async_img_done(j.img);
         if (fast || slow) {   // (the frame reserve: how many refreshes behind their time the pictures stay)
+            // (a full queue in the display lets go of the next one at its refresh, half a slot after the time here)
             static double least;
             static int n;
-            double late = j.due ? ((double)plat_now_ns() - (double)j.at) * odyssey_native_hz() / 1e9 : 0;
+            static uint64_t moved, pause_ns = 2000000000ull;
+            uint64_t now = plat_now_ns();
+            double late = j.due ? ((double)now - (double)j.at) * odyssey_native_hz() / 1e9 : 0;
             if (!n || late < least) least = late;
-            if (late < 0.75) n = 0;
-            else if (++n >= 12) atomic_store(&present_lag, (uint32_t)(least + 0.5)), n = -(ASYNC_IMGS + 2);  // (those on their way still come late)
+            if (late < 0.4) n = 0;
+            else if (++n >= 12) {
+                n = 0;
+                if (now - moved > pause_ns) {
+                    // (soon late again: something else is slow, and moving on every time would only make a stutter of it)
+                    pause_ns = now - moved < 20000000000ull ? pause_ns * 2 : 2000000000ull;
+                    if (pause_ns > 600000000000ull) pause_ns = 600000000000ull;
+                    moved = now, n = -(ASYNC_IMGS + 2);  // (those on their way still come late)
+                    atomic_store(&present_lag, (uint32_t)(least + 0.5) ? (uint32_t)(least + 0.5) : 1);
+                }
+            }
             if (n < 0) least = late;
         }
         if ((fast || slow) && j.due && plat_now_ns() > j.at + 8000000) {  // (longer than the reserve: a hitch that shows)

@@ -46,6 +46,9 @@ struct OdysseyPoseFrame {
     Palette *palettes[MAX_SAMPLES];
     PalHashEnt pal_hash[PAL_HASH_SIZE];
     uint64_t pal_min, pal_max;
+    // Which 1 KiB blocks of the heap hold a palette, a bit each (folded every 16 MiB): most binds asked about in
+    // odyssey_pose_render_palette lie between two palettes, and the search through all of them is skipped for those.
+    uint64_t coverage[256];
     // Every palette's slots in a row, for the AVX-512 search (wide512.h): slot s of palette i at [i * MAX_SLOTS + s],
     // its first address and the one after its last; an empty slot never matches (lo all ones, hi 0).
     uint64_t span_lo[(MAX_SAMPLES + 1) * MAX_SLOTS], span_hi[(MAX_SAMPLES + 1) * MAX_SLOTS];
@@ -467,6 +470,11 @@ void odyssey_pose_draw(Cpu *c, float lead) {
         for (unsigned s = 0; s < MAX_SLOTS; s++) {
             uint64_t st = palette->addresses[s];
             if (!st) continue;
+            unsigned last = ((st & 1023) + palette->size) >> 10;  // (its end included: a bind of no length there)
+            for (unsigned k = 0; k <= last; k++) {
+                uint64_t block = (st >> 10) + k;
+                frame->coverage[(block >> 6) & 255] |= 1ull << (block & 63);
+            }
             if (st < frame->pal_min) frame->pal_min = st;
             if (st + palette->size > frame->pal_max) frame->pal_max = st + palette->size;
             uint32_t h = (uint32_t)(((st >> 6) * 0x9E3779B97F4A7C15ull) >> 53) & (PAL_HASH_SIZE - 1);
@@ -548,6 +556,8 @@ const void *odyssey_pose_render_palette(uint64_t address, uint64_t size) {
     if (!render_frame || !render_frame->count) return NULL;
     if (address < render_frame->pal_min || address >= render_frame->pal_max) return NULL;
     log_asks++;
+    uint64_t block = address >> 10;
+    if (!(render_frame->coverage[(block >> 6) & 255] & (1ull << (block & 63)))) return NULL;
     // Fast O(1) exact-start hash lookup (covers ~99% of uniform palette binds)
     uint32_t h = (uint32_t)(((address >> 6) * 0x9E3779B97F4A7C15ull) >> 53) & (PAL_HASH_SIZE - 1);
     for (unsigned probe = 0; probe < 32; probe++, h = (h + 1) & (PAL_HASH_SIZE - 1)) {

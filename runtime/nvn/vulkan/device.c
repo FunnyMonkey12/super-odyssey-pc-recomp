@@ -3856,6 +3856,10 @@ int ui_run(void) {
             if (menu_handle_event(&e)) continue;
             input_handle_event(&e);
         }
+#ifdef __linux__
+        extern void input_deck_poll(void);
+        input_deck_poll();
+#endif
         menu_apply_window_requests(window);
         extern void input_mouse_window(SDL_Window *w);
         input_mouse_window(window);  // (the mouse camera: the pointer held while the game has it)

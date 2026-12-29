@@ -53,7 +53,7 @@ extern "C" void controls_feed(void) {
             bool on = input_mario_choice(&chosen, name, sizeof name);
             int mc = 1, mcur = on ? -1 : 0, number = 0;
             for (int i = 0; i < count && mc < 16; i++) {
-                if (!input_pad_listed(pads[i]) || pads[i] == input_cappy_id()) continue;
+                if (pads[i] == input_cappy_id()) continue;
                 number++;
                 // (every step on this page counts at once, and the others then do nothing here: only the controller in
                 // use is offered, or a step would take the menu away from the one who makes it. The F1 menu has them all)
@@ -218,7 +218,7 @@ extern "C" void controls_bindings_draw(float scale) {
             int count = 0, k = 0;
             SDL_JoystickID *pads = SDL_GetGamepads(&count);
             for (int i = 0; i < count; i++) {
-                if (!input_pad_listed(pads[i]) || pads[i] == input_cappy_id()) continue;
+                if (pads[i] == input_cappy_id()) continue;
                 const char *label = SDL_GetGamepadNameForID(pads[i]);
                 char item[256];
                 snprintf(item, sizeof item, "%d: %s##mario-%u", ++k, label ? label : "Controller", pads[i]);

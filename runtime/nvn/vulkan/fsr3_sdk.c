@@ -226,6 +226,8 @@ static struct {
     struct ffxQueryDescSwapchainReplacementFunctionsVK fn;
     uint32_t dw, dh, rw, rh;            // the frame generation context's display / max render size
     uint64_t id, prepared;              // this frame's ID; the last one prepared (+1: 0 = none)
+    VkImage plain;                      // the window's picture without the HUD and overlays (vk_fg_plain), of frame plain_id (+1)
+    uint64_t plain_id;
     uint64_t st_t0, st_id0, st_shown0, st_gen0, st_gen;  // ([fg] stats: from the swapchain's start)
     bool failed;
 } fg;
@@ -319,9 +321,50 @@ void vk_fg_set_hdr_metadata(VkSwapchainKHR sc, const VkHdrMetadataEXT *meta) {
     if (fg.fn.pOutSetHdrMetadataEXT) fg.fn.pOutSetHdrMetadataEXT(g_vk.dev, 1, &sc, meta);
 }
 
+// ODYSSEY_FG_SHOT=<n> (tests): the n-th generated frame, as made -> build/fg_shot.png
+static struct { long n; VkBuffer buf; VmaAllocation mem; VmaAllocationInfo info; uint32_t w, h; uint64_t at; bool taken; } fg_shot = {-1};
+static void fg_shot_copy(const ffxDispatchDescFrameGeneration *p) {
+    if (fg_shot.n < 0) { const char *e = getenv("ODYSSEY_FG_SHOT"); fg_shot.n = e ? atol(e) : 0; }
+    if (!fg_shot.n || --fg_shot.n) return;
+    uint32_t w = p->outputs[0].description.width, h = p->outputs[0].description.height;
+    VkBufferCreateInfo bi = {.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = (VkDeviceSize)w * h * 4, .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT};
+    VmaAllocationCreateInfo ai = {.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST,
+                                  .flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT | VMA_ALLOCATION_CREATE_MAPPED_BIT};
+    if (vmaCreateBuffer(g_vk.vma, &bi, &ai, &fg_shot.buf, &fg_shot.mem, &fg_shot.info) != VK_SUCCESS) return;
+    VkImage img = (VkImage)(uintptr_t)p->outputs[0].resource;
+    VkImageMemoryBarrier2 b = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_GENERAL, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = img, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+    VkDependencyInfo d = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &b};
+    vkCmdPipelineBarrier2(p->commandList, &d);
+    VkBufferImageCopy c = {.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, .imageExtent = {w, h, 1}};
+    vkCmdCopyImageToBuffer(p->commandList, img, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, fg_shot.buf, 1, &c);
+    b.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, b.newLayout = VK_IMAGE_LAYOUT_GENERAL;
+    vkCmdPipelineBarrier2(p->commandList, &d);
+    fg_shot.w = w, fg_shot.h = h, fg_shot.at = fg.id, fg_shot.taken = true;
+}
+static void fg_shot_save(void) {  // (a few presents later: the copy is done)
+    if (!fg_shot.taken || fg.id < fg_shot.at + 8) return;
+    fg_shot.taken = false;
+    uint8_t *px = fg_shot.info.pMappedData;
+    bool bgr = g_vk.sc_format == VK_FORMAT_B8G8R8A8_UNORM;
+    for (uint64_t i = 0; i < (uint64_t)fg_shot.w * fg_shot.h; i++) {
+        if (bgr) { uint8_t t = px[i * 4]; px[i * 4] = px[i * 4 + 2]; px[i * 4 + 2] = t; }
+        px[i * 4 + 3] = 255;
+    }
+    vk_save_png("build/fg_shot.png", px, fg_shot.w, fg_shot.h);
+    LOG("[fg] generated frame %llu saved: build/fg_shot.png\n", (unsigned long long)fg_shot.at);
+}
+
 static ffxReturnCode_t fg_generate(ffxDispatchDescFrameGeneration *p, void *user) {
     (void)user;
-    return fg.fg_ctx ? fsr.dispatch(&fg.fg_ctx, &p->header) : FFX_API_RETURN_ERROR;
+    if (!fg.fg_ctx) return FFX_API_RETURN_ERROR;
+    ffxReturnCode_t r = fsr.dispatch(&fg.fg_ctx, &p->header);
+    if (!r) fg_shot_copy(p);
+    return r;
 }
 
 static void fg_configure(bool on) {
@@ -329,6 +372,7 @@ static void fg_configure(bool on) {
     struct ffxConfigureDescFrameGeneration c = {.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION,
         .swapChain = (void *)fg.sc, .frameGenerationCallback = fg_generate, .frameGenerationEnabled = on,
         .allowAsyncWorkloads = false, .generationRect = {0, 0, (int)fg.dw, (int)fg.dh}, .frameID = fg.id};
+    if (fg.plain && fg.plain_id == fg.id + 1) c.HUDLessColor = resource(fg.plain, g_vk.sc_format, fg.dw, fg.dh, false);
     ffxReturnCode_t r = fsr.configure(&fg.fg_ctx, &c.header);
     static int nlog;
     if (r && nlog++ < 5) LOG("[fg] configure failed: %u\n", r);
@@ -373,10 +417,30 @@ void vk_fg_prepare(VkCommandBuffer cb, const FgFrame *f) {
     fg.prepared = fg.id + 1;
 }
 
+// (exec.c fg_keep_plain, once a frame, after vk_fg_prepare) the picture the HUD and the overlays then go over. It is left
+// ready to be read; the next frame's draw into it comes after AMD's work on the same queue. ODYSSEY_FG_PLAIN=0: as before.
+void vk_fg_plain(VkCommandBuffer cb, VkImage image) {
+    static int on = -1;
+    if (on < 0) { const char *e = getenv("ODYSSEY_FG_PLAIN"); on = !e || atoi(e) != 0; }
+    if (!on) return;
+    fg.plain = image, fg.plain_id = fg.id + 1;
+    VkImageMemoryBarrier2 b = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
+        .srcStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, .srcAccessMask = VK_ACCESS_2_MEMORY_WRITE_BIT,
+        .dstStageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, .dstAccessMask = VK_ACCESS_2_MEMORY_READ_BIT,
+        .oldLayout = VK_IMAGE_LAYOUT_GENERAL, .newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+        .image = image, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+    VkDependencyInfo d = {.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO, .imageMemoryBarrierCount = 1, .pImageMemoryBarriers = &b};
+    vkCmdPipelineBarrier2(cb, &d);
+}
+
 VkResult vk_fg_present(VkQueue q, const VkPresentInfoKHR *pi) {
-    if (fg.prepared != fg.id + 1) fg_configure(false);  // (no depth / motion for this frame: shown as it is)
+    // (no depth / motion for this frame: shown as it is. Else once more, now with the picture without the HUD)
+    if (fg.prepared != fg.id + 1) fg_configure(false);
+    else if (fg.plain_id == fg.id + 1) fg_configure(true);
     VkResult r = fg.fn.pOutQueuePresentKHR(q, pi);
     fg.id++;
+    fg_shot_save();
     fg.st_gen += fg.prepared == fg.id;  // (frames presented with generation on)
     uint64_t now = plat_now_ns();
     if (!fg.st_t0) fg.st_t0 = now, fg.st_id0 = fg.id, fg.st_gen0 = fg.st_gen;

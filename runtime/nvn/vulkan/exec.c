@@ -20,6 +20,7 @@
 #include "../../paths.h"
 #include "../../odyssey_pose.h"
 #include "shaders.h"
+#include "fsr3_sdk.h"
 #include "vk.h"
 #include "dlss_probe.h"
 #include "gtao.h"
@@ -14513,10 +14514,55 @@ static void present_view(VkCommandBuffer cb, VkImageView src, float vx, float vy
 static VkImageView g_present_last;
 static float g_present_last_pv[8];
 
+// FSR frame generation (#370): the window's picture before the HUD layer and the overlays go over it, in an image of the
+// window's size and format. AMD's swapchain makes the in-between frame from this one and puts back what the presented
+// picture has on top (HUDLessColor), so the HUD stands still while the scene moves under it.
+static void fg_keep_plain(VkCommandBuffer cb, VkImageView src, float vx, float vy, float vw, float vh, const float pv[8]) {
+#ifdef _WIN32
+    extern void vk_frame_suspend(void), vk_frame_resume(void);
+    static TexBackend keep;
+    TexBackend *d = &keep;
+    VkFormat fmt = g_vk.sc_format;
+    VkExtent2D e = g_vk.sc_extent;
+    dq_sync();
+    vk_frame_suspend();
+    if (d->image && (d->width != e.width || d->height != e.height || d->format != fmt)) {
+        vk_views_forget(d);
+        vk_defer_image(d->image, d->mem);
+        d->image = VK_NULL_HANDLE, d->mem = VK_NULL_HANDLE;
+    }
+    if (!d->image) {
+        VkImageCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .imageType = VK_IMAGE_TYPE_2D, .format = fmt,
+                                .extent = {e.width, e.height, 1}, .mipLevels = 1, .arrayLayers = 1, .samples = VK_SAMPLE_COUNT_1_BIT,
+                                .tiling = VK_IMAGE_TILING_OPTIMAL,
+                                .usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT};
+        VmaAllocationCreateInfo ai = {.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
+        VK_CHECK(vmaCreateImage(g_vk.vma, &ci, &ai, &d->image, &d->mem, NULL));
+        d->format = fmt; d->width = e.width; d->height = e.height; d->depth = 1; d->layers = 1; d->levels = 1;
+        d->samples = 1; d->aspect = VK_IMAGE_ASPECT_COLOR_BIT; d->base_type = VK_IMAGE_VIEW_TYPE_2D;
+    }
+    cb = vk_cmd();
+    vk_full_barrier(cb);
+    vk_image_init_layout(cb, d->image, d->aspect);  // (every frame: it was left readable for AMD's shaders, and is drawn anew)
+    static const float black4[4] = {0, 0, 0, 1};
+    vk_begin_color_pass(cb, fmt, post_view(d), VK_IMAGE_LAYOUT_GENERAL, e, VK_ATTACHMENT_LOAD_OP_CLEAR, black4);
+    vkCmdSetScissor(cb, 0, 1, &(VkRect2D){{0, 0}, e});
+    present_view(cb, src, vx, vy, vw, vh, pv);
+    dq_sync();
+    vk_end_color_pass(cb);
+    vk_full_barrier(cb);
+    vk_frame_resume();
+    vk_fg_plain(cb, d->image);
+#else
+    (void)cb, (void)src, (void)vx, (void)vy, (void)vw, (void)vh, (void)pv;
+#endif
+}
+
 bool g_present_hidden;  // (device.c: the settings menu covers the window - only its live picture shows the game)
 void vk_present_draw(VkCommandBuffer cb, TexBackend *b, float vx, float vy, float vw, float vh, const float pv[8]) {
     if (!b || !b->image || (b->aspect & ~VK_IMAGE_ASPECT_COLOR_BIT)) return;
     VkImageView src = post_process(cb, b, pv[6] > 0 ? vw / pv[6] : vw, pv[7] > 0 ? vh / pv[7] : vh);
+    if (vk_fg_active() && !g_present_hidden) fg_keep_plain(cb, src, vx, vy, vw, vh, pv);
     src = hud_composite(cb, b, src, pv[6] > 0 ? vw / pv[6] : vw, pv[7] > 0 ? vh / pv[7] : vh, pv[6] > 0 ? pv[6] : 1,
                         pv[7] > 0 ? pv[7] : 1);
     g_present_last = src;

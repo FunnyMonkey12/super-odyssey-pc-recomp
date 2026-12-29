@@ -33,6 +33,7 @@ VkResult vk_fg_acquire(VkSwapchainKHR sc, VkSemaphore sem, uint32_t *image);
 void vk_fg_set_hdr_metadata(VkSwapchainKHR sc, const VkHdrMetadataEXT *meta);
 VkResult vk_fg_present(VkQueue q, const VkPresentInfoKHR *pi);  // (queue lock held)
 void vk_fg_prepare(VkCommandBuffer cb, const FgFrame *f);
+void vk_fg_plain(VkCommandBuffer cb, VkImage image);  // this frame's picture without the HUD and overlays (exec.c)
 void vk_fg_wait(void);  // its presents done (before vkDeviceWaitIdle)
 #else  // (AMD's runtimes are Windows DLLs: elsewhere FSR 3.1 / 4 and frame generation are never available)
 #ifdef __linux__  // (but for a FSR 4 library of the player's own: ODYSSEY_FSR4_LIB, fsr3_sdk.c)

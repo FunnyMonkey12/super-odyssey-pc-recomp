@@ -477,6 +477,15 @@ $(MESSAGE_TAGS_TEST): tests/message_tags_test.c runtime/romfs_read.c runtime/rom
 	@mkdir -p $(dir $@)
 	$(CC) -O1 -g -Wall -Wno-unused-function -Iruntime $(OSFLAGS) -fsanitize=undefined -fsanitize-trap=undefined -o $@ $<
 
+# What each frame shows while the frame rate changes (runtime/vrr_clock.h, VRR pacing); made-up times
+VRR_TEST := $(B)/test_vrr_clock$(if $(filter windows,$(PLATFORM)),.exe)
+$(VRR_TEST): tests/vrr_clock_test.c runtime/vrr_clock.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=c11 -O1 -g -Wall -Wextra -o $@ $< -lm
+.PHONY: test-vrr-clock
+test-vrr-clock: $(VRR_TEST)
+	$(VRR_TEST)
+
 # Game speed while the frame rate changes (runtime/gameplay_clock.h); made-up times
 CLOCK_TEST := $(B)/test_gameplay_clock$(if $(filter windows,$(PLATFORM)),.exe)
 $(CLOCK_TEST): tests/gameplay_clock_test.c runtime/gameplay_clock.h

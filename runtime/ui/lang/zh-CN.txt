@@ -648,3 +648,7 @@ Off (the default). On if far things look nearer than close ones. ||| 关闭（�
 Side by side ||| 左右并排
 Side by side, full width ||| 左右并排（全宽）
 Over / under ||| 上下排列
+VRR pacing ||| VRR 帧节奏
+Keeps movement even when the frame rate drops a little below 120 FPS. ||| 帧率略低于 120 FPS 时仍保持动作均匀。
+Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| 超过 60 FPS 时，游戏按 120 Hz 时钟的固定时间点绘制：稍慢的一帧会晚整整一个时间点才显示，动作就会顿挫。开启：镜头和角色按实际经过的时间绘制，迟到的帧一完成就显示，G-Sync / FreeSync 屏幕可以跟上。游戏逻辑和操作仍为每秒 60 次更新。适用于 120 FPS，且需关闭帧生成和 3D。立即生效。
+Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| 关闭（默认）。在 120 FPS 的 G-Sync / FreeSync 屏幕上开启。

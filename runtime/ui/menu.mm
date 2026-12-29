@@ -2188,6 +2188,13 @@ static void tab_performance(void) {
             if (g_settings.frame_gen == FG_FSR && prev_fps != g_settings.frame_rate) vk_request_swapchain_remake();
         }
     }
+#ifdef __linux__
+    opt_toggle("VRR pacing", &g_settings.vrr_pacing, false,
+               "Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a "
+               "whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really "
+               "passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay "
+               "and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once.");
+#endif
 #endif
     opt_section("Performance overlay");
     opt_toggle("Show FPS", &g_settings.show_fps, false, "Shows the frame rate in the top right corner.");

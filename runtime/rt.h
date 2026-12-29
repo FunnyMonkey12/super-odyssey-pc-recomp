@@ -105,6 +105,7 @@ void odyssey_boot(void);  // each boot after dispatch_init: Odyssey test tools (
 void odyssey_coop_boot(void);
 void odyssey_native_120_boot(void);
 bool odyssey_native_120_enabled(void);  // (90 or 120 draws a second: the extra-draw loop on)
+bool odyssey_vrr_active(void);          // use a rolling cap in a prepared 120 Hz stage
 int odyssey_native_hz(void);              // its draws a second: 90 or 120 (60: off)
 Game loader_peek_game(const char *nso_path);  // from the file's header alone, before loading (GAME_OTHER: unknown)
 void loader_load(const char *exefs_dir);  // (again after a reboot: modules are reloaded into wiped memory)

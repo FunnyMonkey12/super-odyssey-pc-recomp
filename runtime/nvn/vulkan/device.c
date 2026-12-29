@@ -18,6 +18,7 @@
 #include "../../paths.h"
 #include "../../odyssey_pose.h"
 #include "../../settings.h"
+#include "../../vrr_clock.h"
 #include "../../ui/menu.h"
 #include "../../ui/events.h"
 #include "../../diagnostics.h"
@@ -1928,6 +1929,17 @@ static void shot_to_rgba(uint8_t *px, uint32_t w, uint32_t h, const char *path) 
     }
 }
 
+// Only on the render thread. Limit when finished frames leave it, before
+// the window handoff, on both the direct and the async path. A late frame
+// becomes the start of the next interval, with no short catch-up frame.
+static void vrr_pace_present(void) {
+    static uint64_t last;
+    if (!odyssey_vrr_active()) { last = 0; return; }
+    uint64_t now = plat_now_ns();
+    last = vrr_deadline(last, now);
+    if (last > now) plat_sleep_until_ns(last);
+}
+
 // End rendering into the window image and present it. shot_path: also save the window image as PNG.
 void vk_frame_end(const char *shot_path) {
     if (!cur_frame.ok) return;
@@ -2977,6 +2989,7 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
         if (compose(w, b, v, pv)) {
             renderer_submit();
             ahead_seq[ahead_n++ % 8] = vk_pending_seq() - 1;
+            vrr_pace_present();
             presenter_queue(w, plat_now_ns(), 2 * (total_frames + 1), "game image (async)");
             async_done = true;
         }
@@ -3058,6 +3071,7 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
             shot = true;
         }
         g_present_order = 2 * (total_frames + 1);  // (the present lock: vk_frame_begin's, until vk_frame_end)
+        vrr_pace_present();
         vk_frame_end(shot ? shot_path : NULL);
         {   // LeiaSR: the 3D display's lens; Windows (leiasr.c): the pair composed above woven and shown over the window
             extern void vk_leiasr_after_present(void);
@@ -3066,6 +3080,7 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
         if (getenv("ODYSSEY_LOG_PRESENTS")) LOG("[present] %.3f game image (direct)\n", plat_now_ns() / 1e6);
         if (shot && shot_index == shot_count && getenv("ODYSSEY_EXIT_AFTER_SHOT")) { extern void sampler_flush(void); sampler_flush(); SL_TEST_EXIT(); fflush(stderr); _exit(0); }
     } else if (!handed && !async_done) {  // (an async present submitted already)
+        vrr_pace_present();
         renderer_submit();
     } else if (async_done) {
         extern void vk_leiasr_after_present(void);

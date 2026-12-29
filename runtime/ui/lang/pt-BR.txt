@@ -869,3 +869,7 @@ Off (the default). On if far things look nearer than close ones. ||| Desligado (
 Side by side ||| Lado a lado
 Side by side, full width ||| Lado a lado, largura total
 Over / under ||| Acima / abaixo
+VRR pacing ||| Ritmo VRR
+Keeps movement even when the frame rate drops a little below 120 FPS. ||| Mantém o movimento uniforme quando a taxa de quadros cai um pouco abaixo de 120 FPS.
+Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| Acima de 60 FPS o jogo desenha para pontos fixos de um relógio de 120 Hz: um quadro que demora um pouco mais aparece um ponto inteiro depois, e o movimento dá trancos. Ligado: a câmera e os personagens são desenhados para o tempo que realmente passou, e um quadro atrasado aparece assim que fica pronto, então uma tela G-Sync / FreeSync consegue acompanhar. A jogabilidade e os controles mantêm suas 60 atualizações por segundo. Funciona a 120 FPS, sem geração de quadros e sem 3D. Muda na hora.
+Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| Desligado (o padrão). Ligado com uma tela G-Sync / FreeSync a 120 FPS.

@@ -1595,7 +1595,10 @@ NVN(nvnQueuePresentTexture) {
         extern uint64_t vi_vsync_count(void), vi_wait_vsync(uint64_t target), vi_vsync_time(uint64_t count);
         extern __thread uint64_t g_blocked_ns;
         uint64_t v = vi_vsync_count(), target = w->last_vsync + (uint64_t)interval;
-        bool wait = w->last_vsync && v < target;
+        // At a variable rate the render thread paces the finished frames.
+        // rq_present_throttle still bounds how far the guest can run ahead.
+        bool rolling = interval == 1 && tex && odyssey_vrr_active();
+        bool wait = !rolling && w->last_vsync && v < target;
         if (tex && rq) rq_push(RQ_FRAME, tex, wait ? vi_vsync_time(target) : plat_now_ns());
         else if (tex) backend_frame_done(tex, wait ? vi_vsync_time(target) : plat_now_ns());
         if (wait) {

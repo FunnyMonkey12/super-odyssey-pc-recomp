@@ -94,7 +94,7 @@ static const OptionNote k_option_notes[] = {
     {"Apply low-end PC preset", "Sets the lightest settings in one step.", "Only on a slow PC or integrated graphics."},
     {"Early frame hand-off", "Lets the game start its next frame while the graphics card finishes the last one, for more FPS.",
      "On (the default). Off if objects flicker.", "On"},
-    {"Hide stutters", "Keeps one or two finished frames in hand, so a single slow one doesn't show.",
+    {"Hide stutters", "Keeps finished frames in hand, so a single slow one doesn't show.",
      "Automatic (the default). Off for the shortest delay.", "Automatic"},
     {"Prefer the cores with the big cache", "More FPS in busy places on some Ryzen X3D processors.", "Off (the default). Try it on and compare."},
     {"Multithreaded rendering", "Uses one more CPU core to feed the graphics card, for more FPS.",

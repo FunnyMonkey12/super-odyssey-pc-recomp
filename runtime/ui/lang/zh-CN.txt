@@ -673,3 +673,13 @@ VRR pacing ||| VRR 帧节奏
 Keeps movement even when the frame rate drops a little below 120 FPS. ||| 帧率略低于 120 FPS 时仍保持动作均匀。
 Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| 超过 60 FPS 时，游戏按 120 Hz 时钟的固定时间点绘制：稍慢的一帧会晚整整一个时间点才显示，动作就会顿挫。开启：镜头和角色按实际经过的时间绘制，迟到的帧一完成就显示，G-Sync / FreeSync 屏幕可以跟上。游戏逻辑和操作仍为每秒 60 次更新。适用于 120 FPS，且需关闭帧生成和 3D。立即生效。
 Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| 关闭（默认）。在 120 FPS 的 G-Sync / FreeSync 屏幕上开启。
+Own saves for mods ||| 模组使用独立存档
+With mods on, the game uses saves of their own - one set for each combination of mods, begun as a copy of this profile's - so a modded game never touches your normal saves. With no mods on: the profile's own. Applies the next time the game starts. ||| 启用模组时，游戏使用独立的存档——每种模组组合一套，以此配置的存档副本开始——因此带模组的游戏不会动到你的普通存档。未启用模组时使用此配置自己的存档。下次启动游戏时生效。
+Controllers without Steam Input ||| 不经 Steam 输入使用手柄
+For the game started from Steam: Steam then puts a stand-in controller without a gyro in place of the real one. On: the game reads every controller itself, with its gyro and haptics - the new Steam Controller too - and Steam's button layouts don't apply. Applies at the next start. ||| 适用于从 Steam 启动的游戏：Steam 会用一个没有陀螺仪的替代手柄取代真实手柄。开启：游戏直接读取每个手柄，包括陀螺仪和触觉反馈——新款 Steam Controller 也可以——Steam 的按键布局不再生效。下次启动时生效。
+Hide stutters ||| 隐藏卡顿
+The game works a little ahead of the screen. When one frame takes long - the game saves, an area sets up - the finished ones cover for it and the picture keeps moving evenly. The price is delay: a button shows one frame (1/60 s) later, up to three for a few seconds after a load or a stutter. Always: at least two frames all the time. Not used with frame generation, low latency (Reflex, Anti-Lag) or 3D. ||| 游戏会比屏幕稍微提前一点工作。当某一帧耗时较长时（游戏存档、区域准备），已完成的帧会顶上，画面保持均匀流畅。代价是延迟：按键的结果晚一帧（1/60 秒）显示，读取或卡顿后的几秒内最多晚三帧。始终：一直至少提前两帧。使用帧生成、低延迟（Reflex、Anti-Lag）或 3D 时不起作用。
+Keeps finished frames in hand, so a single slow one doesn't show. ||| 预先备好已完成的帧，让单个慢帧不会显现。
+Automatic (the default). Off for the shortest delay. ||| 自动（默认）。想要最短延迟请选关闭。
+Automatic ||| 自动
+Always ||| 始终

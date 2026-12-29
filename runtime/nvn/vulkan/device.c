@@ -2131,6 +2131,8 @@ static void async_img_done(const TexBackend *w) {
 }
 uint64_t g_present_due;  // (render thread) the frame reserve: when the picture presented now is to be shown (objects.c)
 static _Atomic bool reserve_ok;
+static _Atomic uint32_t present_lag;
+uint32_t renderer_present_lag(void) { return atomic_exchange(&present_lag, 0); }
 bool renderer_reserve_ok(void) { return atomic_load_explicit(&reserve_ok, memory_order_relaxed); }
 
 // (render lock) one of our window images: the swapchain's format and size, in the general layout like the game's
@@ -2419,6 +2421,15 @@ static void *presenter_thread(void *arg) {
             vk_render_unlock();
         }
         async_img_done(j.img);
+        if (fast || slow) {   // (the frame reserve: how many refreshes behind their time the pictures stay)
+            static double least;
+            static int n;
+            double late = j.due ? ((double)plat_now_ns() - (double)j.at) * odyssey_native_hz() / 1e9 : 0;
+            if (!n || late < least) least = late;
+            if (late < 0.75) n = 0;
+            else if (++n >= 12) atomic_store(&present_lag, (uint32_t)(least + 0.5)), n = -(ASYNC_IMGS + 2);  // (those on their way still come late)
+            if (n < 0) least = late;
+        }
         if ((fast || slow) && j.due && plat_now_ns() > j.at + 8000000) {  // (longer than the reserve: a hitch that shows)
             static int nlog, log_all = -1;
             if (log_all < 0) log_all = getenv("ODYSSEY_HITCH_MS") != NULL;

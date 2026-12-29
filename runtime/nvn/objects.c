@@ -1569,11 +1569,15 @@ NVN(nvnQueueAcquireTexture) {
 // frame that takes long - the autosave, a scene setting up, a stall anywhere up to the present - uses up the reserve
 // instead of leaving the last picture up for a second refresh, and the frames after it, done in less than a slot, fill
 // it again. Both unseen: the pictures go out evenly, only the time from a button to its picture is the reserve longer.
-//   automatic: two frames of 60 while loading, for 12 s after a scene starts and for 10 s after a frame that came late all
-//              the same, else one;  always: two
+//   automatic: three frames of 60 while loading and for 12 s after a scene starts, two for 10 s after a frame that came
+//              late all the same, else one;  always: two, and three as above
+// Pictures that keep coming out late by a frame or more wait in the display's own queue (a present mode without tearing
+// shows one a refresh; two handed over in one stay one behind for good). The timeline then moves on by as much, once
+// (frame_shift): that queue runs empty while the game waits, and the game's own time stands still meanwhile.
 // Only while the renderer presents that way (reserve_can: not with the menu open, 3D, frame generation, Reflex /
 // Anti-Lag). ODYSSEY_FRAME_RESERVE=<ms> (tests): that much, all the time.
 static uint64_t frame_slot;  // (the game's thread) the latest frame's
+static uint64_t frame_shift, frame_shift_ns;
 static bool reserve_on;
 static uint64_t reserve_slots(uint64_t late_ns) {
 #ifndef __APPLE__
@@ -1583,9 +1587,9 @@ static uint64_t reserve_slots(uint64_t late_ns) {
     if (env_ms < -1) { const char *e = getenv("ODYSSEY_FRAME_RESERVE"); env_ms = e && *e ? atof(e) : -1; }
     if (!renderer_reserve_ok()) return 0;
     int hz = odyssey_native_hz();
-    bool full = g_settings.frame_reserve == RESERVE_ALWAYS || odyssey_scene_warming() || odyssey_scene_age() < 12ull * (uint64_t)hz ||
-                (late_ns && plat_now_ns() - late_ns < 10000000000ull);
-    double ms = env_ms >= 0 ? env_ms : full ? 33.4 : 16.7;
+    bool load = odyssey_scene_warming() || odyssey_scene_age() < 12ull * (uint64_t)hz;
+    bool more = g_settings.frame_reserve == RESERVE_ALWAYS || (late_ns && plat_now_ns() - late_ns < 10000000000ull);
+    double ms = env_ms >= 0 ? env_ms : load ? 50 : more ? 33.4 : 16.7;
     int n = (int)(ms * hz / 1000 + 0.5);
     return (uint64_t)(n > 6 ? 6 : n);  // (device.c's pictures: enough for six waiting)
 #else
@@ -1598,12 +1602,13 @@ static uint64_t reserve_slots(uint64_t late_ns) {
 uint64_t nvn_frame_count(void) {
     extern uint64_t vi_vsync_count(void);
     uint64_t v = vi_vsync_count();
-    return reserve_on && frame_slot > v && frame_slot - v < 16 ? frame_slot : v;
+    return (reserve_on && frame_slot > v && frame_slot - v < 16 ? frame_slot : v) - frame_shift;
 }
 // ... and the time that goes with it
 uint64_t nvn_frame_time(void) {
     extern uint64_t vi_vsync_count(void), vi_vsync_time(uint64_t count);
-    return reserve_on && frame_slot > vi_vsync_count() && frame_slot - vi_vsync_count() < 16 ? vi_vsync_time(frame_slot) : plat_now_ns();
+    uint64_t v = vi_vsync_count();
+    return (reserve_on && frame_slot > v && frame_slot - v < 16 ? vi_vsync_time(frame_slot) : plat_now_ns()) - frame_shift_ns;
 }
 NVN(nvnQueuePresentTexture) {
     NvnWindow *w = HOST(NvnWindow, A(1));
@@ -1638,6 +1643,13 @@ NVN(nvnQueuePresentTexture) {
         extern uint64_t vi_vsync_count(void), vi_wait_vsync(uint64_t target), vi_vsync_time(uint64_t count);
         extern __thread uint64_t g_blocked_ns;
         uint64_t v = vi_vsync_count(), target = w->last_vsync + (uint64_t)interval;
+#ifndef __APPLE__
+        if (reserve_on && w->last_vsync) {
+            extern uint32_t renderer_present_lag(void);
+            uint32_t lag = renderer_present_lag();
+            target += lag, frame_shift += lag, frame_shift_ns += lag * (1000000000ull / (uint64_t)odyssey_native_hz());
+        }
+#endif
         static uint64_t late_ns;
         if (w->last_vsync && target + 64 < v + 1) late_ns = 0;  // (a pause, not a frame)
         else if (w->last_vsync && v > target && reserve_on) {

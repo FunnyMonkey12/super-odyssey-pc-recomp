@@ -1705,6 +1705,23 @@ void vk_tex_prefetch(void) {
     // Keep the full 3 ms budget while a stage loads, but tighten the in-play budget to fit inside an 8.3 ms (120 FPS)
     // or 16.7 ms (60 FPS) frame so background texture prefetch never causes 20-30 ms frame spikes.
     double budget = budget_env > 0 ? budget_env : (loading ? 3.0 : (odyssey_native_120_enabled() ? 0.75 : 1.5));
+    // A scene on the screen, its first seconds too: only the time this frame has left. Spent on top of a frame's own
+    // lists they made the first two seconds in the Sand Kingdom miss every 12th refresh (Steam Deck: lists 13-17 ms and
+    // 3-10 ms of this). ODYSSEY_PREFETCH_SPARE=0: as before.
+    extern uint64_t odyssey_scene_age(void);
+    extern _Atomic uint64_t g_rq_idle_ns;  // (rqueue.c)
+    bool shown = odyssey_scene_age() > 0;
+    static uint64_t frame_t0, frame_idle;
+    static int spare_on = -1;
+    if (spare_on < 0) { const char *e = getenv("ODYSSEY_PREFETCH_SPARE"); spare_on = !e || atoi(e); }
+    uint64_t now_ns = SDL_GetTicksNS(), idle_ns = atomic_load_explicit(&g_rq_idle_ns, memory_order_relaxed);
+    double busy = frame_t0 ? ((double)(now_ns - frame_t0) - (double)(idle_ns - frame_idle)) / 1e6 : 0;
+    frame_t0 = now_ns, frame_idle = idle_ns;
+    if (shown && spare_on && budget_env <= 0) {
+        double spare = 1000.0 / odyssey_native_hz() - busy - 2.0;
+        if (spare < budget) budget = spare;
+        if (budget < 0.3) return;
+    }
     // A whole scan that found nothing to upload is not repeated until a texture is initialized or a load starts: in play
     // it walked the whole texture table at every present for nothing - 3.7% of the render thread in Metro at 120 FPS
     // (the large textures it leaves for loads came back every time)
@@ -1716,7 +1733,8 @@ void vk_tex_prefetch(void) {
     // + compute decode from overshooting the 0.75-1.5 ms 120 FPS budget); keep 256 KB for CPU-decoded ASTC.
     uint64_t play_cap = (g_vk.feat_astc || vk_astc_gpu_ready()) ? (512u << 10) : (256u << 10);
     NvnTexture *c[64];
-    int n = nvn_untouched_textures(c, 64, loading ? 0 : play_cap);
+    bool any_size = loading && !(shown && spare_on);
+    int n = nvn_untouched_textures(c, 64, any_size ? 0 : play_cap);
     if (!n) { idle_inits = inits, idle_loading = loading; return; }
     uint64_t t0 = SDL_GetTicksNS();
     static uint64_t done, total_ns;
@@ -1743,7 +1761,7 @@ void vk_tex_prefetch(void) {
         }
         // (in play, small ones only: a large one - a CPU-decoded ASTC texture - can take tens of ms, and it may never
         // be drawn; while a stage loads or settles, all)
-        if (!loading && tegra_total_size(&t->layout) > play_cap) continue;
+        if (!any_size && tegra_total_size(&t->layout) > play_cap) continue;
         t_prefetch = true;
         TexBackend *b = tex_backend(t);  // (not vk_tex: no read for frame interpolation's bookkeeping)
         if (!b->gpu_owned) upload_texture(t, b);

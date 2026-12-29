@@ -2161,8 +2161,8 @@ static void tab_performance(void) {
         opt_choice("Hide stutters", &g_settings.frame_reserve, rn, RESERVE_COUNT, RESERVE_AUTO,
                    "The game works a little ahead of the screen. When one frame takes long - the game saves, an area sets "
                    "up - the finished ones cover for it and the picture keeps moving evenly. The price is delay: a button "
-                   "shows one frame (1/60 s) later, two after a load or a stutter. Always: two frames all the time. Not "
-                   "used with frame generation, low latency (Reflex, Anti-Lag) or 3D.", false);
+                   "shows one frame (1/60 s) later, up to three for a few seconds after a load or a stutter. Always: at "
+                   "least two frames all the time. Not used with frame generation, low latency (Reflex, Anti-Lag) or 3D.", false);
     }
 #endif
 #ifdef _WIN32

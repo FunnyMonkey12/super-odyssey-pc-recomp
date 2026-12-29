@@ -848,3 +848,13 @@ VRR pacing ||| VRR 페이싱
 Keeps movement even when the frame rate drops a little below 120 FPS. ||| 프레임 레이트가 120 FPS보다 조금 떨어져도 움직임을 고르게 유지합니다.
 Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| 60 FPS를 넘으면 게임은 120Hz 시계의 고정된 시점에 맞춰 그립니다. 조금 더 오래 걸린 프레임은 한 시점 늦게 표시되어 움직임이 끊깁니다. 켬: 카메라와 캐릭터를 실제로 지난 시간에 맞춰 그리고, 늦은 프레임은 완성되는 즉시 표시하므로 G-Sync / FreeSync 화면이 따라갈 수 있습니다. 게임플레이와 조작은 초당 60회 업데이트를 유지합니다. 프레임 생성과 3D를 끈 상태의 120 FPS에서 작동합니다. 바로 적용됩니다.
 Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| 끔(기본값). 120 FPS의 G-Sync / FreeSync 화면에서는 켜기.
+Own saves for mods ||| 모드 전용 세이브
+With mods on, the game uses saves of their own - one set for each combination of mods, begun as a copy of this profile's - so a modded game never touches your normal saves. With no mods on: the profile's own. Applies the next time the game starts. ||| 모드를 켜면 게임이 별도의 세이브를 사용합니다. 모드 조합마다 한 세트이며 이 프로필의 세이브를 복사해 시작하므로, 모드를 쓴 게임이 일반 세이브를 건드리지 않습니다. 모드가 없으면 프로필의 세이브를 씁니다. 다음에 게임을 시작할 때 적용됩니다.
+Controllers without Steam Input ||| Steam 입력 없이 컨트롤러 사용
+For the game started from Steam: Steam then puts a stand-in controller without a gyro in place of the real one. On: the game reads every controller itself, with its gyro and haptics - the new Steam Controller too - and Steam's button layouts don't apply. Applies at the next start. ||| Steam에서 시작한 게임용: Steam은 실제 컨트롤러 대신 자이로가 없는 대체 컨트롤러를 넣습니다. 켬: 게임이 모든 컨트롤러를 자이로와 햅틱까지 직접 읽으며(새 Steam Controller 포함), Steam의 버튼 배치는 적용되지 않습니다. 다음 시작 시 적용됩니다.
+Hide stutters ||| 끊김 숨기기
+The game works a little ahead of the screen. When one frame takes long - the game saves, an area sets up - the finished ones cover for it and the picture keeps moving evenly. The price is delay: a button shows one frame (1/60 s) later, up to three for a few seconds after a load or a stutter. Always: at least two frames all the time. Not used with frame generation, low latency (Reflex, Anti-Lag) or 3D. ||| 게임이 화면보다 조금 앞서 작업합니다. 저장이나 지역 준비 등으로 한 프레임이 오래 걸리면 미리 끝낸 프레임이 대신 표시되어 화면이 고르게 움직입니다. 대신 지연이 생깁니다. 버튼을 누른 결과가 한 프레임(1/60초) 늦게 보이고, 로딩이나 끊김 뒤 몇 초 동안은 최대 세 프레임 늦어집니다. 항상: 언제나 두 프레임 이상. 프레임 생성, 저지연(Reflex, Anti-Lag), 3D와는 함께 쓰이지 않습니다.
+Keeps finished frames in hand, so a single slow one doesn't show. ||| 끝낸 프레임을 미리 준비해 두어 느린 프레임 하나가 보이지 않게 합니다.
+Automatic (the default). Off for the shortest delay. ||| 자동(기본값). 지연을 가장 줄이려면 끔.
+Automatic ||| 자동
+Always ||| 항상

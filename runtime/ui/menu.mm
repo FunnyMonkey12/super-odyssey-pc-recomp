@@ -1091,10 +1091,10 @@ extern "C" void vk_temporal_render_size(double vw, double vh, double scale, doub
 extern "C" bool vk_temporal_active_info(uint32_t *in_w, uint32_t *in_h, uint32_t *out_w, uint32_t *out_h);
 extern "C" bool vk_fsr2_available(void);    // runtime/nvn/vulkan/fsr2.c
 extern "C" bool vk_fsr31_any(void);         // runtime/nvn/vulkan/dlss_probe.c (AMD's runtime or our own code)
+extern "C" bool vk_fsr4_available(void);    // runtime/nvn/vulkan/fsr3_sdk.c (Linux: only with a library, ODYSSEY_FSR4_LIB)
 #endif
 #ifdef _WIN32
 extern "C" bool vk_fsr3_available(void);
-extern "C" bool vk_fsr4_available(void);
 extern "C" bool vk_xess_available(void);
 extern "C" bool vk_dlss_available(void);   // runtime/nvn/vulkan/dlss_probe.c
 #endif
@@ -1879,16 +1879,19 @@ static void tab_graphics(void) {
     }
 #elif !defined(__APPLE__)
     // Linux / Steam Deck: AMD FSR 2 and 3.1, run by our own code (runtime/nvn/vulkan/fsr2.c, fsr31.c) - the vendors'
-    // runtimes are Windows DLLs. They share one mode and sharpness.
+    // runtimes are Windows DLLs. They share one mode and sharpness. FSR 4, with its own, only when the player has a library
+    // for it (ODYSSEY_FSR4_LIB: fsr3_sdk.c); without one it isn't listed, and FSR 4 in the settings is drawn by 3.1.
     opt_section("Upscaling");
-    int backend = g_settings.temporal_backend == TEMPORAL_FSR2 ? TEMPORAL_FSR2 : TEMPORAL_FSR3;  // (FSR 4 from Windows' settings: 3.1)
+    bool fsr4 = vk_fsr4_available();
+    int backend = g_settings.temporal_backend == TEMPORAL_FSR2 ? TEMPORAL_FSR2 :
+                  g_settings.temporal_backend == TEMPORAL_FSR4 && fsr4 ? TEMPORAL_FSR4 : TEMPORAL_FSR3;
     bool temporal = !g_settings.temporal_off && g_settings.temporal_backend != TEMPORAL_DLSS && g_settings.temporal_backend != TEMPORAL_XESS;
-    {   // Off, AMD FSR 1 (spatial: settings upscaler), AMD FSR 2, AMD FSR 3.1 (temporal)
-        static const char *methods[] = {"Off", "AMD FSR 1", "AMD FSR 2", "AMD FSR 3.1"};
-        bool avail[] = {true, true, vk_fsr2_available(), vk_fsr31_any()};
-        int m = temporal ? (backend == TEMPORAL_FSR2 ? 2 : 3) : g_settings.upscaler == UPSCALE_FSR1 ? 1 : 0;
+    {   // Off, AMD FSR 1 (spatial: settings upscaler), AMD FSR 2, AMD FSR 3.1, AMD FSR 4 (temporal)
+        static const char *methods[] = {"Off", "AMD FSR 1", "AMD FSR 2", "AMD FSR 3.1", "AMD FSR 4 (Beta)"};
+        bool avail[] = {true, true, vk_fsr2_available(), vk_fsr31_any(), fsr4};
+        int m = temporal ? (backend == TEMPORAL_FSR2 ? 2 : backend == TEMPORAL_FSR4 ? 4 : 3) : g_settings.upscaler == UPSCALE_FSR1 ? 1 : 0;
         opt_next_dropdown();
-        if (opt_choice_avail("Upscale method", &m, methods, 4, 0,
+        if (opt_choice_avail("Upscale method", &m, methods, fsr4 ? 5 : 4, 0,
                              "How the picture is upscaled to the window. Off: the game renders plainly at the internal "
                              "resolution and is scaled with plain bilinear filtering. AMD FSR 1: edge-aware upscaling and "
                              "sharpening of each frame - set Internal resolution below your screen's (75% for example). AMD FSR 2 "
@@ -1899,8 +1902,9 @@ static void tab_graphics(void) {
             g_settings.temporal_off = m < 2, temporal = m >= 2;
             g_settings.upscaler = m == 1 ? UPSCALE_FSR1 : UPSCALE_BILINEAR;
             if (m >= 2) {
-                g_settings.temporal_backend = backend = m == 2 ? TEMPORAL_FSR2 : TEMPORAL_FSR3;
-                if (g_settings.fsr3_mode == DLSS_OFF) g_settings.fsr3_mode = DLSS_QUALITY;
+                g_settings.temporal_backend = backend = m == 2 ? TEMPORAL_FSR2 : m == 4 ? TEMPORAL_FSR4 : TEMPORAL_FSR3;
+                int *mode = m == 4 ? &g_settings.fsr4_mode : &g_settings.fsr3_mode;
+                if (*mode == DLSS_OFF) *mode = DLSS_QUALITY;
                 if (g_settings.res_mode == RES_Q75 || g_settings.res_mode == RES_Q50 || g_settings.res_mode == RES_Q25)
                     g_settings.res_mode = RES_DISPLAY;
             }
@@ -1908,16 +1912,18 @@ static void tab_graphics(void) {
     }
     if (temporal) {
         static const char *modes[] = {"Off", "Native AA", "Quality", "Balanced", "Performance"};
-        bool two = backend == TEMPORAL_FSR2;
+        bool two = backend == TEMPORAL_FSR2, four = backend == TEMPORAL_FSR4;
         opt_next_dropdown();
-        opt_choice(two ? "FSR 2 mode" : "FSR 3.1 mode", &g_settings.fsr3_mode, modes, DLSS_MODE_COUNT, DLSS_QUALITY,
+        opt_choice(two ? "FSR 2 mode" : four ? "FSR 4 mode" : "FSR 3.1 mode", four ? &g_settings.fsr4_mode : &g_settings.fsr3_mode, modes, DLSS_MODE_COUNT, DLSS_QUALITY,
                    "Native AA (100%), Quality (66.7% / 1.5x), Balanced (58.8% / 1.7x) and Performance (50% / 2x) per "
                    "axis. Changes during play.");
         temporal_fixed_res_note();
-        temporal_live_status_row(two ? (vk_fsr2_available() ? "FSR 2" : "Regular rendering") : vk_fsr31_any() ? "FSR 3.1" : "Regular rendering");
-        float strength = (float)g_settings.fsr3_sharpness;
+        temporal_live_status_row(two ? (vk_fsr2_available() ? "FSR 2" : "Regular rendering") : four ? "FSR 4 ML" :
+                                 vk_fsr31_any() ? "FSR 3.1" : "Regular rendering");
+        int *sharpness = four ? &g_settings.fsr4_sharpness : &g_settings.fsr3_sharpness;
+        float strength = (float)*sharpness;
         if (opt_slider("FSR sharpness", &strength, 0, 100, 10, 20, "%g%%", "Reconstruction sharpening (RCAS). 0% bypasses it."))
-            g_settings.fsr3_sharpness = (int)strength;
+            *sharpness = (int)strength;
     } else if (g_settings.upscaler == UPSCALE_FSR1) {
         float amount = (float)g_settings.fsr1_sharpness;
         if (opt_slider("Sharpness", &amount, 0, 100, 10, 90, "%g%%", "FSR 1 RCAS sharpening. 0% bypasses the pass."))
@@ -4046,7 +4052,6 @@ void menu_tabs_draw(float scale, ImFont *font, ImFont *font_big, bool, void (*pr
 // hardware's names, the upscaler and resolution, and Mario's position. Each part has its switch (Performance tab).
 #ifdef _WIN32  // (the temporal upscalers are Windows only)
 extern "C" bool vk_temporal_enabled(void);
-extern "C" bool vk_fsr4_available(void);
 #endif
 extern "C" float vk_display_frame_ms(void);
 #define PERF_COLS 18.6f  // the overlay's width in font heights
@@ -4158,9 +4163,7 @@ static void draw_performance(void) {
             int backend = g_settings.temporal_backend, mode = *settings_temporal_mode();
             const char *tech = "DLSS";
             if (backend == TEMPORAL_XESS) tech = "XeSS";
-#ifdef _WIN32
             else if (backend == TEMPORAL_FSR4) tech = vk_fsr4_available() ? "FSR 4" : "FSR 3.1";
-#endif
             else if (backend == TEMPORAL_FSR3) tech = "FSR 3.1";
             else if (backend == TEMPORAL_FSR2) tech = "FSR 2";
             if (mode < 0 || mode >= DLSS_MODE_COUNT) mode = 0;

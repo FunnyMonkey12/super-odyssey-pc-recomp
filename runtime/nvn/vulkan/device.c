@@ -3049,7 +3049,14 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
     static int async_forced = -1;
     if (async_forced < 0) async_forced = getenv("ODYSSEY_ASYNC_PRESENT") != NULL;
     // (not on a Steam Deck: acquire and present cost the render thread ~4.5 ms each there)
-    bool hdr_stats = !async_forced && g_vk.sc_hdr && !plat_is_steam_deck() && menu_stats_visible();
+    // - but for a picture to be saved, which present_full can't: with the counter on, a screenshot there never came
+    extern bool vk_stereo_window_split(void);
+    extern char g_window_shot_request[256];
+    static long shot_at = -1;
+    if (shot_at < 0) { const char *e = getenv("ODYSSEY_WINDOW_SHOT"); shot_at = e ? atol(e) : 0; }
+    bool shot_due = g_window_shot_request[0] || (shot_at && (long)total_frames + 1 >= shot_at);
+    bool hdr_stats = !async_forced && menu_stats_visible() &&
+                     ((g_vk.sc_hdr && !plat_is_steam_deck()) || ((g_vk.sc_hdr || vk_stereo_window_split()) && shot_due));
     if (async_present && !hdr_stats && !handed && !fd.game_w && !fd.skip && fd.placed && menu_overlay_lockfree() && !g_debug_frame) {
         int ai = 0;
         while (ai < ASYNC_IMGS - 1 && atomic_load(&async_busy[ai])) ai++;

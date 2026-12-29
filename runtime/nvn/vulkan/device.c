@@ -3423,6 +3423,10 @@ void ui_window_init(void) {
     vk_fsr3_init();  // (ODYSSEY_FSR4_LIB only)
 #endif
     create_swapchain();
+    // The ASTC decoder's pipeline before the first submission: it needs more shader memory per thread than anything
+    // before it, and made at the first texture while the presenter's thread submitted, NVIDIA's driver lost the device
+    // (write to address 0, RTX 4090: 10 of 11 starts; 0 made here)
+    if (!plat_configure_mode()) vk_astc_gpu_ready();
     vk_exec_init();
     vk_shaders_init();
     if (!plat_configure_mode()) {  // (the configuration program draws no game: nothing to warm up)

@@ -2826,6 +2826,10 @@ static void tab_system(float scale) {
                        "next time the game starts."))
             // (each profile's online mod keeps a server of its own: it is given the picked one again)
             g_settings.save_profile = v + 1, g_settings.smoo_server_used[0] = 0, settings_save();
+        opt_toggle("Own saves for mods", &g_settings.save_per_mods, false,
+                   "With mods on, the game uses saves of their own - one set for each combination of mods, begun as a copy "
+                   "of this profile's - so a modded game never touches your normal saves. With no mods on: the profile's "
+                   "own. Applies the next time the game starts.");
     }
 
     opt_section("Language");

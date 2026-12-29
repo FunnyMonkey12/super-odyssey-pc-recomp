@@ -407,6 +407,7 @@ int settings_pending_restarts(char *summary, size_t cap) {
     CHECK_PEND(b->amiibo != c->amiibo, "amiibo");
     CHECK_PEND(b->skip_intro != c->skip_intro, "Skip start-up screen");
     CHECK_PEND(b->save_profile != c->save_profile, "Save profile");
+    CHECK_PEND(b->save_per_mods != c->save_per_mods, "Own saves for mods");
     CHECK_PEND(b->switch2 != c->switch2, "Switch 2 controllers");
     CHECK_PEND(b->direct_controllers != c->direct_controllers, "Controllers without Steam Input");
     CHECK_PEND(b->warmup != c->warmup, "Warm-up at start");
@@ -761,6 +762,8 @@ void settings_load(void) {
         else if (!strcmp(key, "discord_presence")) g_settings.discord_presence = atoi(val) != 0;
         else if (!strcmp(key, "online")) g_settings.online = atoi(val) != 0;
         else if (!strcmp(key, "check_updates")) g_settings.check_updates = atoi(val) != 0;
+        else if (!strcmp(key, "save_per_mods")) g_settings.save_per_mods = atoi(val) != 0;
+        else if (!strcmp(key, "play_shows_page")) g_settings.play_shows_page = atoi(val) != 0;
         else if (!strcmp(key, "config_at_start")) g_settings.config_at_start = atoi(val) != 0;
         else if (!strcmp(key, "reduce_motion")) g_settings.reduce_motion = atoi(val) != 0;
         else if (!strcmp(key, "menu_dark")) g_settings.menu_dark = atoi(val) != 0;
@@ -970,14 +973,14 @@ void settings_save(void) {
     fprintf(f, "arrival_submit = %d\n", g_settings.arrival_submit);
     fprintf(f, "skip_intro = %d\n", g_settings.skip_intro);
     fprintf(f, "skip_arrivals = %d\n", g_settings.skip_arrivals);
-    fprintf(f, "save_profile = %d\n", g_settings.save_profile);
+    fprintf(f, "save_profile = %d\nsave_per_mods = %d\n", g_settings.save_profile, g_settings.save_per_mods);
     fprintf(f, "big_cache_cores = %d\n", g_settings.big_cache_cores);
     fprintf(f, "warmup = %s\n", warmups[g_settings.warmup >= 0 && g_settings.warmup < WARMUP_COUNT ? g_settings.warmup : 0]);
     fprintf(f, "mute_unfocused = %d\n", g_settings.mute_unfocused);
     fprintf(f, "discord_presence = %d\n", g_settings.discord_presence);
     fprintf(f, "online = %d\n", g_settings.online);
     fprintf(f, "check_updates = %d\n", g_settings.check_updates);
-    fprintf(f, "config_at_start = %d\n", g_settings.config_at_start);
+    fprintf(f, "config_at_start = %d\nplay_shows_page = %d\n", g_settings.config_at_start, g_settings.play_shows_page);
     fprintf(f, "reduce_motion = %d\n", g_settings.reduce_motion);
     fprintf(f, "menu_dark = %d\n", g_settings.menu_dark);
     fprintf(f, "menu_guide_button = %d\n", g_settings.menu_guide_button);
@@ -1116,7 +1119,7 @@ bool settings_restore_switch(char *backup, size_t backup_size) {
     KEEP(sherm_aim_x); KEEP(sherm_aim_y);
     KEEP(stick_camera_invert_x); KEEP(stick_camera_invert_y); KEEP(prompts); KEEP(language); KEEP(menu_language);
     KEEP(monitor); KEEP(volume); KEEP(volume_music); KEEP(volume_sfx); KEEP(mute_unfocused); KEEP(config_at_start); KEEP(reduce_motion); KEEP(menu_dark); KEEP(menu_guide_button); KEEP(check_updates); KEEP(discord_presence);
-    KEEP(online); KEEP(save_profile);
+    KEEP(online); KEEP(save_profile); KEEP(save_per_mods); KEEP(play_shows_page);
 #undef KEEP
     memcpy(g_settings.gpu, keep.gpu, sizeof keep.gpu);
     memcpy(g_settings.player_name, keep.player_name, sizeof keep.player_name);

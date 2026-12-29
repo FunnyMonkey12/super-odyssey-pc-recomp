@@ -57,6 +57,15 @@
   ],
   "settings": [
     {
+      "id": "page", "label": "Before the game", "group": "Mods",
+      "help": "Settings page: every start stops at the game's own page first, to switch mods on or off (Settings > Mods & Online), then Play.",
+      "choices": [
+        { "label": "Start right away", "set": { "play_shows_page": "0" } },
+        { "label": "Settings page", "set": { "play_shows_page": "1" } }
+      ],
+      "defaults": { "play_shows_page": "0" }
+    },
+    {
       "id": "window", "label": "Display mode", "group": "Display",
       "help": "A window, borderless full screen, or exclusive full screen.",
       "choices": [

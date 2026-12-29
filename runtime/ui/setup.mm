@@ -696,9 +696,11 @@ static void restart_after_prep(void) {
         if (SDL_Window *w = ui_window()) SDL_HideWindow(w);
 #ifdef _WIN32
         _putenv_s("ODYSSEY_NO_CONFIG", "1");
+    _putenv_s("ODYSSEY_PAGE_SHOWN", "1");
         _putenv_s("ODYSSEY_CONFIG", ""), _putenv_s("ODYSSEY_PREP_PAGE_TEST", "");  // (tests' switches: the page again)
 #else
         setenv("ODYSSEY_NO_CONFIG", "1", 1);
+    setenv("ODYSSEY_PAGE_SHOWN", "1", 1);
         unsetenv("ODYSSEY_CONFIG"), unsetenv("ODYSSEY_PREP_PAGE_TEST");
 #endif
         plat_exec(NULL);
@@ -1376,18 +1378,24 @@ bool config_run(void) {
     // --play (RecompLauncher starts the game so, and Steam launch options): no settings - but a full shader preparation
     // that is due runs here, on the page's progress card, then the game starts. It had a small window of its own
     // (vk_prepare_before_start), stuck at "0 / 0" while the shaders were read, which players took for an old version.
-    bool play_prep = false;
+    // "Before the game: Settings page" (play_shows_page, a launcher setting: #311): --play stops at the page all the same -
+    // once, not again when leaving it starts the program anew (ODYSSEY_PAGE_SHOWN).
+    bool play_prep = false, play_page = false;
 #ifndef __APPLE__
     if (getenv("ODYSSEY_PLAY")) {
         bool test = false;
         for (size_t i = 1; i < sizeof skip_vars / sizeof *skip_vars; i++) test |= getenv(skip_vars[i]) && *getenv(skip_vars[i]);
-        if (!test) { settings_load(); play_prep = vk_prepare_due(); }
+        if (!test) {
+            settings_load();
+            play_page = g_settings.play_shows_page && !getenv("ODYSSEY_PAGE_SHOWN");
+            play_prep = !play_page && vk_prepare_due();
+        }
         if (play_prep) LOG("[config] --play with a shader preparation due: it runs on the page, then the game\n");
     }
 #endif
     for (const char *v : skip_vars)
         if (const char *e = getenv(v); e && *e && !(v == skip_vars[0] && !strcmp(e, "0")) && !getenv("ODYSSEY_PREP_PAGE_TEST") &&
-                                       !(v == skip_vars[0] && play_prep)) {
+                                       !(v == skip_vars[0] && (play_prep || play_page))) {
             LOG("[config] page skipped: %s is set%s\n", v, v == skip_vars[0] ? " (or --play)" : "");
             return true;
         }
@@ -1418,7 +1426,7 @@ bool config_run(void) {
     // (an install set up from a game folder without MovieData, before setup asked for it - #124)
     g_videos_missing = setup_ready("extracted") && !is_dir("extracted/romfs/MovieData");
     if (g_videos_missing) LOG("[config] this install has no game videos (extracted/romfs/MovieData): they show black\n");
-    if (force ? atoi(force) == 0 : !g_settings.config_at_start && !prep_due && !g_crash_notice) {
+    if (force ? atoi(force) == 0 : !g_settings.config_at_start && !play_page && !prep_due && !g_crash_notice) {
         LOG("[config] page not shown (%s)\n", force ? "ODYSSEY_CONFIG=0" : "turned off, nothing to ask");
         return true;
     }
@@ -1427,9 +1435,9 @@ bool config_run(void) {
     // (only the settings' shader variants due - a few seconds, device.c VARIANTS_MARK: no question, made right away;
     // then the game, or back to this page when it is shown at every start)
     bool variants_only = prep_due && vk_prepare_variants_only();
-    if (prep_due && !g_settings.config_at_start && !variants_only) g_prep = PREP_ASK;  // (straight to the question)
+    if (prep_due && !g_settings.config_at_start && !play_page && !variants_only) g_prep = PREP_ASK;  // (straight to the question)
     if (play_prep) { g_prep_stay = false; prep_start(); }  // (--play: no question, compiled, then the game)
-    else if (variants_only) { g_prep_stay = g_settings.config_at_start; prep_start(); }
+    else if (variants_only) { g_prep_stay = g_settings.config_at_start || play_page; prep_start(); }
 #ifndef __APPLE__
     g_prep_due_home = prep_due;
 #endif

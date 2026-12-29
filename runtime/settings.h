@@ -233,6 +233,7 @@ typedef struct {
     bool arrival_submit;     // (settings.ini only) a frame with many passes handed to the GPU in parts (exec.c begin_pass)
     bool skip_intro;     // no Joy-Con tips screen timer before the title (runtime/hle/odyssey_120.c; read at start)
     bool big_cache_cores;  // Windows, a processor with a big L3 cache on some cores only: the game on those (platform/windows.c)
+    bool save_per_mods;  // each set of switched-on mods has saves of its own in the profile's folder (services/fs.c)
     int save_profile;    // 1-5: whose save files (services/fs.c; read at start). 1: save/, the others save/profile-<n>/
     bool skip_arrivals;  // the camera's flight over a kingdom left out, but on the first visit (runtime/hle/odyssey_arrival.c)
     int warmup;          // WARMUP_*: how long the start replays known pipelines (nvn/vulkan/exec.c vk_pipeline_prewarm)
@@ -244,6 +245,7 @@ typedef struct {
                          // (runtime/smoo_install.c, Settings > Online) or the player's in mods/ (runtime/mods.h
                          // MOD_CODE_NEEDS_ONLINE). Off by default: vanilla, as on a Switch with no connection and no
                          // code mod, whatever is in mods/. ODYSSEY_ONLINE=0/1 overrides it (the menu's Online page).
+    bool play_shows_page;  // --play (RecompLauncher) shows the configuration page first, for its Mods tab (#311)
     bool config_at_start;  // the configuration page before the game at every start (runtime/ui/setup.mm config_run)
     bool check_updates;  // look for a newer release at start (runtime/updater.c)
     char gpu[128];       // the graphics card by its Vulkan name, "" = automatic (nvn/vulkan/device.c; read at start;

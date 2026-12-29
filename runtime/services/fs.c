@@ -13,6 +13,7 @@
 #include "../ipc.h"
 #include "../mods.h"
 #include "../paths.h"
+#include "../romfs_build.h"
 #include "../romfs_read.h"
 #include "../settings.h"
 
@@ -979,6 +980,47 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
 // The save files' folder: save/, or another profile's, save/profile-<n>/ (Save profile, #312; inside save/, so that what
 // backs that folder up - the RecompLauncher, a player - has them all). Chosen at the first use and kept until the
 // game starts again: a profile picked while playing must not take the running game's next autosave.
+//
+// "Own saves for mods" (save_per_mods): with mods on, each set of them has a folder of its own in the profile's,
+// mods-<hash of the set>, begun as a copy of the profile's saves; mods.txt in it names them. With none on: the profile's.
+static const char *mods_save_dir(const char *base) {
+    static char dir[96];
+    uint32_t h = 2166136261u;
+    int on = 0;
+    for (int i = 0; i < mods_count(); i++) {
+        const ModInfo *m = mods_get(i);
+        if (!m->on) continue;
+        on++;
+        for (const char *q = m->id;; q++) { h = (h ^ (uint8_t)*q) * 16777619u; if (!*q) break; }
+    }
+    if (!on) return base;
+    snprintf(dir, sizeof dir, "%s/mods-%08x", base, h);
+    struct stat st;
+    if (!stat(dir, &st)) { LOG("[fs] this set of mods' own saves (%s)\n", dir); return dir; }
+    char tmp[112], from[128], to[144];  // (made beside it and renamed when whole)
+    snprintf(tmp, sizeof tmp, "%s.new", dir);
+    rm_rf(tmp, false);
+    mkdir(base, 0755);
+    if (mkdir(tmp, 0755)) { LOG("[fs] %s can't be made: the profile's saves\n", tmp); return base; }
+    static const char *const parts[] = {"save_0", "save_1", "sdcard"};
+    for (int i = 0; i < 3; i++) {
+        snprintf(from, sizeof from, "%s/%s", base, parts[i]);
+        snprintf(to, sizeof to, "%s/%s", tmp, parts[i]);
+        if (stat(from, &st)) continue;
+        if (romfs_copy_tree(from, to, NULL)) continue;
+        LOG("[fs] %s couldn't be copied: the profile's saves\n", from);
+        rm_rf(tmp, false);
+        return base;
+    }
+    snprintf(to, sizeof to, "%s/mods.txt", tmp);
+    FILE *f = fopen(to, "w");
+    for (int i = 0; f && i < mods_count(); i++) if (mods_get(i)->on) fprintf(f, "%s\n", mods_get(i)->name);
+    if (f) fclose(f);
+    if (rename(tmp, dir)) { LOG("[fs] %s can't be renamed: the profile's saves\n", tmp); return base; }
+    LOG("[fs] this set of mods' own saves, begun with the profile's (%s)\n", dir);
+    return dir;
+}
+
 const char *fs_save_dir(void) {
     static char profile[32];
     if (g_save_dir) return g_save_dir;
@@ -987,6 +1029,7 @@ const char *fs_save_dir(void) {
     if (n > 1) snprintf(profile, sizeof profile, "save/profile-%d", n);
     g_save_dir = e && *e ? e : n > 1 ? profile : "save";
     if (n > 1) LOG("[fs] save profile %d (%s)\n", n, g_save_dir);
+    if (g_settings.save_per_mods && !(e && *e)) g_save_dir = mods_save_dir(g_save_dir);
     return g_save_dir;
 }
 

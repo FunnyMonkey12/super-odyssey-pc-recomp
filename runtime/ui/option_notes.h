@@ -77,6 +77,7 @@ static const OptionNote k_option_notes[] = {
     {"Shadow quality", "Sharper, steadier shadow edges.", "Switch (the default). High or Ultra on a fast graphics card."},
     {"Shadow distance", "Extends how far from the camera sun shadows are rendered.", "Switch (the default). Raise Shadow quality alongside it."},
     {"Shadow edges", "Softens shadow map edges to hide stair-stepping.", "Switch (the default), or Soft for smoother shadows."},
+    {"Shadows on walls", "The dark strip under Mario at an edge.", "Off (the default). Switch: as on the Switch."},
     {"Bloom quality", "Smoother edges on the glow around bright sky and lights, and a smoother far horizon.",
      "Switch (the default, as on the Switch). High at high resolutions."},
     {"Ambient occlusion", "Soft shading in corners and under characters and objects (not on the Switch).",

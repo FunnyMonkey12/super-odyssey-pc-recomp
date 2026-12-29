@@ -60,6 +60,9 @@ typedef struct {
                             // game's blur keeps its shape at the larger size (translate.c). In the padding, as above.
     uint8_t soft_shadow;    // (fragment, GLSL) Shadow edges Soft: each 2D (array) shadow-map compare averaged over a
                             // small disc (translate.c softShadow). In the padding, as above.
+    uint8_t ground_shadow;  // (fragment, GLSL) Shadows on walls Off: the program that casts one object's shadow map onto
+                            // the scene in a box (box_shadow_program) leaves out surfaces the light only grazes
+                            // (translate.c shadowFacing). In the padding, as above.
 } ShaderKey;
 
 typedef struct {
@@ -104,6 +107,14 @@ typedef struct {
     uint32_t num_insts;
     char error[256];        // set when translation fails
 } ShaderInfo;
+
+// (fragment) The game's al::DepthShadowMapDirector::drawToMask: a box over the scene, whose pixels find their place in
+// the world from the linear depth (t0) and compare it with one object's own shadow map (t2)
+static inline bool box_shadow_program(const ShaderInfo *f) {
+    if (f->ntex != 3 || f->cbuf_mask != 0x1012 || !f->uses_discard || f->writes_depth || f->nimages) return false;
+    for (int i = 0; i < 3; i++) if (f->tex[i].type != TEXTYPE_2D || f->tex[i].shadow || f->tex[i].is_array) return false;
+    return true;
+}
 
 // Global memory (LDG/STG) is addressed through one buffer that wraps the guest heap.
 #define GMEM_BUFFER_INDEX 17

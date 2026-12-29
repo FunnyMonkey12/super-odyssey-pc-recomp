@@ -89,6 +89,7 @@ typedef struct {
     // GLSL (fields kept last: the MSL path's layout, including its out-of-range reg_used writes, is unchanged)
     bool bloom_prefilter;
     bool soft_shadow;   // (key->soft_shadow: 2D (array) shadow compares through softShadow)
+    bool ground_shadow; // (key->ground_shadow: a box shadow's strength times shadowFacing)
     bool glow_chain;    // (key->glow_chain: the glow chain drawn larger - its 2D reads through glowTap, #102)
     bool bloom_smooth;  // (the HDR composite, key->glow_comp: its 2D inputs read through bloomUp, steered per input)
     bool comp_hdr;      // (the same composite: its body a function, comp_, run by an HDR / grading main - see comp_main)
@@ -2681,6 +2682,48 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
             sp(&s, "layout(location = %d) out %s c%d;\n", rt, kind == 1 ? "ivec4" : kind == 2 ? "uvec4" : "vec4", rt);
         }
         if (c->omap_depth) info->writes_depth = true;
+        // (the constants shadowFacing reads, where the game's own code has them: else the program stays as it is)
+        static const char *const box[] = {"cb4[3][3]", "cb4[4][3]", "cb4[5][3]", "cb4[22][0]", "cb4[22][2]", "cb12[10][0]",
+                                          "cb12[10][1]", "cb12[10][2]", "cb12[10][3]", "texture(t0, ", "as_u(v0[1])", "as_u(v1[1])"};
+        if (c->ground_shadow && (!body.buf || (c->omap_target & 0xF) != 0xF)) c->ground_shadow = false;
+        for (size_t i = 0; c->ground_shadow && i < sizeof box / sizeof *box; i++) c->ground_shadow = strstr(body.buf, box[i]) != NULL;
+        if (c->ground_shadow) {
+            // Shadows on walls Off: the game casts Mario's (an enemy's, a coin's) shadow map straight down through a box,
+            // onto everything in it below him - at an edge also down the whole wall under his feet, a dark strip the
+            // light can't make (the Switch has it too; #203). Here: how far the surface faces the light, 0 for a wall to
+            // 1 from a slope of about 60 degrees, from the scene's depth around the pixel. Its four corners each give a
+            // direction and the most level one counts: grass blades and other rough ground keep their shadow whole,
+            // only a surface upright on all sides loses it. The light's direction: the map's depth axis (cb12[10]).
+            sp(&s, "vec3 shadowPos(vec2 uv, vec2 ray) {\n"
+                   "    float z = textureLod(t0, uv, 0.0).x * as_f(cb4[22][2]) + as_f(cb4[22][0]);\n"
+                   "    return -z * vec3(ray, 1.0);\n"
+                   "}\n"
+                   "float shadowFacing() {\n"
+                   "    vec3 w = vec3(as_f(cb12[10][0]), as_f(cb12[10][1]), as_f(cb12[10][2]));\n"
+                   "    vec3 l = w.x * vec3(as_f(cb4[3][0]), as_f(cb4[3][1]), as_f(cb4[3][2])) +\n"
+                   "             w.y * vec3(as_f(cb4[4][0]), as_f(cb4[4][1]), as_f(cb4[4][2])) +\n"
+                   "             w.z * vec3(as_f(cb4[5][0]), as_f(cb4[5][1]), as_f(cb4[5][2]));\n"
+                   "    vec2 size = vec2(textureSize(t0, 0)), uv = v0.xy, slope = vec2(dFdx(v1.x) / dFdx(v0.x), dFdy(v1.y) / dFdy(v0.y));\n"
+                   "    float px = max(1.0, floor(size.y / 150.0 + 0.5)), best = 0.0;\n"  // (wide enough for half-float depth)
+                   "    vec2 d = px / size;\n"
+                   "    vec3 p = shadowPos(uv, v1.xy), q[4];\n"
+                   "    bool ok[4], any_ = false;\n"
+                   "    for (int i = 0; i < 4; i++) {\n"
+                   "        vec2 o = i == 0 ? vec2(d.x, 0.0) : i == 1 ? vec2(0.0, d.y) : i == 2 ? vec2(-d.x, 0.0) : vec2(0.0, -d.y);\n"
+                   "        q[i] = shadowPos(uv + o, v1.xy + o * slope) - p;\n"
+                   "        ok[i] = abs(q[i].z) < 0.05 * abs(p.z);\n"  // (another object behind or before it)
+                   "    }\n"
+                   "    for (int i = 0; i < 4; i++) {\n"
+                   "        int j = (i + 1) & 3;\n"
+                   "        if (!ok[i] || !ok[j]) continue;\n"
+                   "        vec3 n = cross(q[i], q[j]);\n"
+                   "        if (dot(n, p) > 0.0) n = -n;\n"
+                   "        best = max(best, -dot(n, l) / max(length(n) * length(l), 1e-20));\n"
+                   "        any_ = true;\n"
+                   "    }\n"
+                   "    return any_ ? smoothstep(0.2, 0.5, best) : 1.0;\n"
+                   "}\n");
+        }
     } else {
         sp(&s, "layout(local_size_x_id = 0, local_size_y_id = 1, local_size_z_id = 2) in;\n");
         if (c->uses_shared) sp(&s, "shared uint smem[%d];\n", SMEM_WORDS);
@@ -2704,6 +2747,7 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         if (c->reg_used[i]) sp(&s, "  uint r%d = 0u;\n", i);
     for (int i = 0; i < 7; i++)
         if (c->pred_used[i]) sp(&s, "  bool p%d = false;\n", i);
+    if (c->ground_shadow && stage == STAGE_FRAGMENT) sp(&s, "  float facing_ = shadowFacing();\n");
     if (c->uses_cc) sp(&s, "  uint cc = 0u; bool ccz = false, ccs = false;\n");
     if (c->uses_local) sp(&s, "  uint lmem[%d]; for (int li_ = 0; li_ < %d; li_++) lmem[li_] = 0u;\n", LMEM_WORDS, LMEM_WORDS);
     if (dbg) sp(&s, maxwell_dbg_pc == 0xffffffffu ? "  float dbgv = 1.0f;\n" : "  float dbgv = -1.0f;\n");
@@ -2795,6 +2839,7 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         if (tint)
             sp(&s, "  if (ltint[0].w > 0.0f) { vec3 g = c0.rgb; float l = dot(g, vec3(0.299f, 0.587f, 0.114f));\n"
                    "    c0.rgb = mix(g, ltint[0].rgb * pow(l, ltint[1].w) + ltint[1].rgb * l, ltint[0].w); }\n");
+        if (c->ground_shadow) sp(&s, "  c0.rgb = mix(vec3(1.0f), c0.rgb, facing_);\n");  // (1: lit)
         // rt_kind 3: a target the hardware stores as 8-bit sRGB (the game's last copy into its window): dithered by +-1
         // step of the encoded value (triangular noise from two interleaved-gradient-noise values, fixed per pixel), so
         // smooth gradients don't round into visible steps ("banding"; vulkan/textures.c, exec.c draw_). Pure black and
@@ -2938,6 +2983,7 @@ ShaderInfo *maxwell_translate(const uint8_t *blob, size_t max_size, int stage, c
             c->bloom_smooth = key->glow_comp;
             c->glow_chain = key->glow_chain && !key->glow_comp;
             c->soft_shadow = key->soft_shadow != 0;
+            c->ground_shadow = key->ground_shadow != 0;
             {   // ODYSSEY_HDR_COMP=0 (tests): the composite as before, without the HDR / grading main
                 static int on = -1;
                 if (on < 0) { const char *e = getenv("ODYSSEY_HDR_COMP"); on = !e || atoi(e) != 0; }

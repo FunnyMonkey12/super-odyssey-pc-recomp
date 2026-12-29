@@ -904,3 +904,7 @@ Keeps finished frames in hand, so a single slow one doesn't show. ||| Guarda qua
 Automatic (the default). Off for the shortest delay. ||| Automático (padrão). Desligado para o menor atraso.
 Automatic ||| Automático
 Always ||| Sempre
+Shadows on walls ||| Sombras nas paredes
+On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| No Switch, a sombra sob o Mario também desce pela parede como uma faixa escura quando ele está numa beirada ou pendurado nela. Desativado: ela fica no chão. O mesmo vale para a sombra dos outros. Aplica-se na hora.
+The dark strip under Mario at an edge. ||| A faixa escura sob o Mario numa beirada.
+Off (the default). Switch: as on the Switch. ||| Desativado (padrão). Switch: como no Switch.

@@ -4892,7 +4892,7 @@ static uint64_t variant_code_hash(const uint8_t *code, size_t max, int stage) {
 static bool key_has_variant(const ShaderKey *k) {
     bool rt = false;
     for (int i = 0; i < 8; i++) rt |= k->rt_kind[i] >= 3;
-    return k->hud_filter || k->glow_comp || k->glow_chain || k->soft_shadow || rt;
+    return k->hud_filter || k->glow_comp || k->glow_chain || k->soft_shadow || k->ground_shadow || rt;
 }
 static void variant_append(const VariantRec *r);
 static void variant_record(const Prog *p) {
@@ -5883,7 +5883,7 @@ uint64_t prog_key_hash(const NvnProgram *np, const ShaderKey *vkey, const Shader
     h = hash_words(h, fkey->rt_kind, 8);
     // (and the fragment key's own switches: Shadow edges Soft is set on the fragment key alone - without these its
     // draws got the program without soft edges)
-    uint8_t fs_bits[4] = {fkey->hud_filter, fkey->glow_comp, fkey->glow_chain, fkey->soft_shadow};
+    uint8_t fs_bits[4] = {fkey->hud_filter, fkey->glow_comp, fkey->glow_chain, (uint8_t)(fkey->soft_shadow | fkey->ground_shadow << 1)};
     h = hash_words(h, fs_bits, sizeof fs_bits);
     h ^= h >> 32;
     return h ? h : 1;
@@ -7058,6 +7058,12 @@ static void pc_list_variants(const PcProg *pp, const ShaderKey *vkey, const Shad
         comp.vkey.glow_comp = comp.fkey.glow_comp = 1;
         variant_append(&comp);
         LOG("[variants] composite program in %s\n", file);
+    }
+    if (box_shadow_program(fi)) {
+        VariantRec ground = r;
+        ground.fkey.ground_shadow = 1;
+        variant_append(&ground);
+        LOG("[variants] box shadow program in %s\n", file);
     }
     bool shadow = false;
     for (int i = 0; i < fi->ntex && !shadow; i++) shadow = fi->tex[i].shadow;
@@ -11847,6 +11853,18 @@ static void draw_(CmdRec *r, bool indexed) {
                 LOG("[shadow] soft shadow edges for fs %llx (frame %llu)\n", (unsigned long long)ps->code[1],
                     (unsigned long long)renderer_present_count());
             }
+        }
+    }
+    // Shadows on walls Off (settings shadow_walls 0; ODYSSEY_SHADOW_WALLS=0/1, tests): Mario's shadow stays on the ground
+    // (translate.c shadowFacing). Until that version is built, the game's own is drawn.
+    {
+        static int env = -2;
+        if (env == -2) env = getenv("ODYSSEY_SHADOW_WALLS") ? atoi(getenv("ODYSSEY_SHADOW_WALLS")) : -1;
+        if (!(env >= 0 ? env != 0 : g_settings.shadow_walls) && pr && pr->fi && box_shadow_program(pr->fi)) {
+            fkey.ground_shadow = 1;
+            Prog *pg = get_program(st.program, &vkey, &fkey);
+            if (pg && atomic_load(&pg->state) == 1) pr = pg;
+            else fkey.ground_shadow = 0;
         }
     }
     int program_step = pr ? atomic_load(&pr->step) : PSTEP_DONE;

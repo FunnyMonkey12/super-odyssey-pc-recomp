@@ -858,3 +858,7 @@ Keeps finished frames in hand, so a single slow one doesn't show. ||| 끝낸 프
 Automatic (the default). Off for the shortest delay. ||| 자동(기본값). 지연을 가장 줄이려면 끔.
 Automatic ||| 자동
 Always ||| 항상
+Shadows on walls ||| 벽에 지는 그림자
+On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| Switch에서는 마리오가 가장자리에 서 있거나 매달려 있으면 발밑 그림자가 아래 벽을 따라 어두운 띠로 이어집니다. 끔: 그림자가 바닥에만 남습니다. 다른 캐릭터의 그림자도 같습니다. 바로 적용됩니다.
+The dark strip under Mario at an edge. ||| 가장자리에서 마리오 아래에 생기는 어두운 띠.
+Off (the default). Switch: as on the Switch. ||| 끔(기본값). Switch: Switch와 같게.

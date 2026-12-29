@@ -1989,6 +1989,11 @@ static void tab_graphics(void) {
                    "hides the shadow maps' stair steps. The softness stays the same at every Shadow quality. Costs a "
                    "little GPU time. Switch: as on the Switch. Changes at once (its shaders are made as they're first "
                    "drawn).", false);
+        static const char *sw[] = {"Off", "Switch"};
+        opt_choice("Shadows on walls", &g_settings.shadow_walls, sw, 2, 0,
+                   "On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he "
+                   "stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's "
+                   "shadow. Changes at once.", false);
         // (shown Switch / Off / High - the owner's order; stored as before: 0 Switch, 1 High, 2 Off)
         static const char *bq[] = {"Switch", "Off", "High"};
         static const int bq_value[] = {0, 2, 1};
@@ -2089,7 +2094,7 @@ static void draw_preset_strip(float scale) {
                 g_settings.game_dynres = false; g_settings.frame_rate = FPS_60;
                 g_settings.antialias = AA_OFF; g_settings.temporal_off = true;
                 g_settings.upscaler = UPSCALE_BILINEAR; g_settings.frame_gen = FG_OFF;
-                g_settings.shadow_quality = 0; g_settings.shadow_distance = 0; g_settings.shadow_soft = 0;
+                g_settings.shadow_quality = 0; g_settings.shadow_distance = 0; g_settings.shadow_soft = 0; g_settings.shadow_walls = 1;
                 g_settings.texture_detail = 0; g_settings.draw_distance = 0; g_settings.aniso = ANISO_GAME;
                 g_settings.bloom_quality = 0; g_settings.ambient_occlusion = 0; g_settings.hud_quality = 0;
                 g_settings.motion_blur = true; g_settings.deband = false;
@@ -2098,7 +2103,7 @@ static void draw_preset_strip(float scale) {
                 g_settings.game_dynres = false; g_settings.frame_rate = FPS_60;
                 g_settings.antialias = AA_SMAA; g_settings.temporal_off = true;
                 g_settings.upscaler = UPSCALE_BILINEAR; g_settings.frame_gen = FG_OFF;
-                g_settings.shadow_quality = 1; g_settings.shadow_soft = 1; g_settings.aniso = 16;
+                g_settings.shadow_quality = 1; g_settings.shadow_soft = 1; g_settings.shadow_walls = 0; g_settings.aniso = 16;
                 g_settings.bloom_quality = 1; g_settings.ambient_occlusion = 1; g_settings.draw_distance = 1;
                 g_settings.hud_quality = 1; g_settings.deband = true; g_settings.early_fences = 1;
                 g_settings.fast_arrival = true;

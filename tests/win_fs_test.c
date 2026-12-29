@@ -78,6 +78,9 @@ ModFile *mods_find(ModFile *v, int n, const char *rel) {
 }
 void mods_tally(int mod, int what) { (void)mod, (void)what; }
 void mods_files_free(ModFile *v, int n) { (void)v, (void)n; }
+int mods_count(void) { return 0; }
+const ModInfo *mods_get(int i) { (void)i; return NULL; }
+bool romfs_copy_tree(const char *s, const char *d, void (*p)(uint64_t, uint64_t)) { (void)s, (void)d, (void)p; return false; }
 
 uint8_t *yaz0_decode(const uint8_t *in, size_t n, size_t *out_n) {
     (void)in, (void)n;

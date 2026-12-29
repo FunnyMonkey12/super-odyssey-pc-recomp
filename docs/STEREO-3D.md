@@ -34,8 +34,8 @@ With a format the display doesn't take you see two pictures; nothing else change
 - **Swap eyes**: for a display that expects the eyes the other way round. If far things look nearer than near things,
   turn it on.
 
-While a 3D mode is on the temporal upscalers (DLSS, FSR 2/3/4, XeSS) are off - their history would mix the two eyes'
-pictures - and the plain upscaler, FSR 1 and SMAA / FXAA anti-aliasing stay. Frame rates above 60 work in 3D as in 2D
+The temporal upscalers (DLSS, FSR 2/3/4, XeSS) work in 3D too, with a history for each eye (so twice their graphics
+memory and time); frame generation is off in 3D. Frame rates above 60 work in 3D as in 2D
 (each visual frame is a pair of draws). The 30 / 40 / 45 FPS caps and scenes without extra-draw preparation (the painting
 warp, loading) show flat for the moment.
 

@@ -8,8 +8,10 @@
 // Permutation: full precision (no FP16), motion vectors at the render size and without the jitter, depth not
 // inverted, LDR color, auto exposure on.
 #include "fsr2.h"
+#include "dlss_probe.h"
 
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,7 +54,7 @@ static struct {
     VkSampler point, linear;
     VkDescriptorSetLayout set0;
     Pass pass[P_COUNT];
-    Img img[R_COUNT];
+    _Alignas(8) Img img[R_COUNT];  // (from here on: one eye's in stereo 3D, vk_fsr2_eye)
     uint32_t mw, mh, dw, dh;  // the images' max render and display sizes
     uint32_t frame;           // resource frame index (its parity picks the ping-pong images)
     bool first;
@@ -64,6 +66,11 @@ static struct {
         float viewSpaceToMetersFactor;
     } c;
 } f2;
+void vk_fsr2_eye(int eye) {
+    static void *other;
+    static int now;
+    vk_eye_swap(f2.img, sizeof f2 - offsetof(__typeof__(f2), img), eye, &other, &now);
+}
 
 // ------------------------------------------------------------------ shaders
 static char *read_text(const char *name) {

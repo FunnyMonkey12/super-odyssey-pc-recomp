@@ -44,7 +44,8 @@ typedef struct {
     uint8_t *bytes; uint32_t nbytes, bytes_cap;
     int32_t head[BUCKETS];
 } Frame;
-static Frame frames[2], *cur = &frames[0], *prev = &frames[1];
+// (stereo 3D: each eye's last frame; prev is the one's being drawn)
+static Frame frames[3], *cur = &frames[0], *last_of[2] = {&frames[1], &frames[2]}, *prev = &frames[1];
 // The draw being noted: its blocks as bound. Copied at once: the ones that say whether it moved, and the driver's (0),
 // whose bytes the renderer reuses for the next stage. The others follow in vk_om_draw, if they are wanted.
 static struct { VkDescriptorBufferInfo bi; const void *cpu; uint32_t blk; uint8_t slot; } pend[OM_BLOCKS];
@@ -120,7 +121,8 @@ static struct { VkBuffer buf; uint64_t off, src, frame, seq; uint32_t size, blk;
 
 bool vk_om_begin(const TexBackend *depth, const ShaderInfo *vs, uint64_t frame) {
     if (!enabled() || ab_off(frame) || !depth || !vk_dlss_scene_depth(depth, frame)) return false;
-    if (cur->frame != frame) frame_clear(cur, frame);
+    frame = vk_dlss_eye_frame(frame);
+    if (cur->frame != frame) frame_clear(cur, frame), prev = last_of[vk_dlss_eye()];
     if (vs->uses_gmem || vs->nimages) {
         skipped[vs->uses_gmem ? 0 : 1]++;
         return false;
@@ -515,7 +517,7 @@ OmDrawInfo *vk_om_draw(uint64_t vs_code, uint64_t iaddr, uint32_t count, uint32_
     }
     static uint32_t after;  // the last frame's draw after the last one paired: most frames draw the same things in the same order
     if (cur->ndraws == 1) after = 0;
-    if (prev->frame + 1 != cur->frame) return NULL;
+    if (prev->frame + vk_dlss_frame_step() != cur->frame) return NULL;
     Draw *p = after < prev->ndraws ? &prev->draws[after] : NULL;
     if (p && p->key == o->key && p->place == o->place && p->bound == o->bound && !p->used) {  // stands still
         p->used = true, after++;
@@ -533,7 +535,7 @@ OmDrawInfo *vk_om_draw(uint64_t vs_code, uint64_t iaddr, uint32_t count, uint32_
 }
 
 void vk_om_render(VkCommandBuffer cb, VkImageView depth, VkImageView motion, uint32_t w, uint32_t h, uint64_t frame, bool reset) {
-    if (!enabled() || cur->frame != frame || reset || prev->frame + 1 != frame || !init()) return;
+    if (!enabled() || cur->frame != frame || reset || prev->frame + vk_dlss_frame_step() != frame || !init()) return;
     static VkSpan *memo_c, *memo_p; static uint32_t cap_c, cap_p;
     if (memo_c) memset(memo_c, 0, cap_c * sizeof *memo_c);
     if (memo_p) memset(memo_p, 0, cap_p * sizeof *memo_p);
@@ -680,15 +682,16 @@ void vk_om_save(VkCommandBuffer cb, int what, VkImage img, uint32_t bpp, uint32_
 
 void vk_om_end_frame(uint64_t frame) {
     if (cur->frame != frame) return;
-    Frame *t = prev;
-    prev = cur, cur = t;
+    int e = vk_dlss_eye();
+    Frame *t = last_of[e];
+    prev = last_of[e] = cur, cur = t;
     frame_clear(cur, ~0ull);
     // (its draws are all unused as partners: a frame is only ever the last one of one frame)
 }
 
 void vk_om_reset(void) {
     frame_clear(cur, ~0ull);
-    frame_clear(prev, ~0ull - 1);
+    for (int e = 0; e < 2; e++) frame_clear(last_of[e], ~0ull - 7);
     memset(by_prog, 0, sizeof by_prog);
 }
 #endif

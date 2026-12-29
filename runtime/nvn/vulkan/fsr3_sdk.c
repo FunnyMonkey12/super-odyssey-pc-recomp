@@ -3,8 +3,10 @@
 // github.com/Astyyyyy/fsr4-vk: amd_fidelityfx_upscaler_vk.so): ODYSSEY_FSR4_LIB=<its path>. Not shipped, no FSR 3.1
 // (fsr31.c has it) and no frame generation from it.
 #include "fsr3_sdk.h"
+#include "dlss_probe.h"
 #if defined(_WIN32) || defined(__linux__)
 #include <math.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -33,12 +35,17 @@ static struct {
     PfnFfxQuery query;
     PfnFfxDispatch dispatch;
     PfnFfxConfigure configure;
-    ffxContext context;
     uint64_t version[2];
+    _Alignas(8) ffxContext context;  // (from here on: one eye's in stereo 3D, vk_fsr3_eye)
     bool ml, hdr;
     uint32_t w, h, ow, oh;  // (w / h: the largest render size the context takes - maxRenderSize; ow / oh: the output)
     uint32_t last_w, last_h;  // (the render size of the last frame dispatched)
 } fsr;
+void vk_fsr3_eye(int eye) {
+    static void *other;
+    static int now;
+    vk_eye_swap(&fsr.context, sizeof fsr - offsetof(__typeof__(fsr), context), eye, &other, &now);
+}
 static atomic_bool ready[2];
 
 bool vk_fsr3_available(void) { return atomic_load_explicit(&ready[0], memory_order_acquire); }
@@ -242,6 +249,7 @@ bool vk_fg_wanted(void) {
     // (not with the 90 / 120 FPS modes or 120 FPS interpolation: those make the extra frames themselves)
     bool want = e >= 0 ? e : g_settings.frame_gen == FG_FSR && !g_settings.temporal_off && settings_game_hz() == 60 &&
                              !g_settings.frame_interp;
+    if (g_settings.stereo_mode > STEREO_OFF && g_settings.stereo_mode < STEREO_COUNT) return false;  // (two pictures in one)
     return want && !fg.failed && fsr.loader && fsr.configure && g_vk.fgfam[0] != UINT32_MAX && g_vk.fgfam[1] != UINT32_MAX;
 }
 bool vk_fg_active(void) { return fg.sc_ctx != NULL; }

@@ -71,9 +71,6 @@ bool vk_fsr31_any(void) { return vk_fsr3_available() || fsr31_native(); }
 
 bool vk_temporal_enabled(void) {
     if (g_settings.temporal_off) return false;  // (the menu's Upscale method: Off - the default)
-    // (stereo 3D: the two eyes' pictures alternate frame by frame - a temporal upscaler's history would mix them. Off
-    // while a 3D mode is on; the plain upscaler and anti-aliasing stay.)
-    if (g_settings.stereo_mode > STEREO_OFF && g_settings.stereo_mode < STEREO_COUNT) return false;
     if (g_settings.temporal_backend == TEMPORAL_FSR3)
         return g_settings.fsr3_mode != DLSS_OFF && vk_fsr31_any();
     if (g_settings.temporal_backend == TEMPORAL_FSR4)
@@ -348,11 +345,22 @@ typedef struct {
 } NgxResource;
 
 typedef struct { VkImage image; VkImageView view; VmaAllocation memory; } DlssImage;
+// Stereo 3D (#366): the two eyes' pictures alternate, so each has a history of its own - here, in the upscaler (its
+// feature or context: vk_*_eye) and in object_motion.c. The rest is one frame's and shared. Frames are numbered by the
+// picture then (vk_dlss_eye_frame): the same eye's last one is vk_dlss_frame_step() back.
+typedef struct {
+    DlssCamera previous;
+    bool history;
+    VkImage previous_depth;
+    uint64_t last_eval, last_eval_ns;
+    NgxFeature *feature;
+} DlssEye;
+static DlssEye eyes[2], *eye = &eyes[0];
 static struct {
-    DlssCamera camera, scene, previous;
-    bool camera_ready, scene_ready, history;
-    VkImage source_depth, previous_depth, jitter_depth;
-    uint64_t frame, last_eval, last_eval_ns, eval_count, input_seq, output_seq;
+    DlssCamera camera, scene;
+    bool camera_ready, scene_ready;
+    VkImage source_depth, jitter_depth;
+    uint64_t frame, eval_count, input_seq, output_seq;
     DlssImage depth, motion, output;
     uint32_t w, h, ow, oh, target_w, target_h;
     uint64_t jitter_frame;
@@ -361,12 +369,31 @@ static struct {
     VkPipelineLayout motion_layout;
     VkPipeline motion_pipeline;
     NgxParameters *parameters;
-    NgxFeature *feature;
     int feature_mode, feature_preset, feature_backend;
-    bool feature_ml, feature_hdr;
+    bool feature_ml, feature_hdr, feature_stereo;
     _Atomic uint32_t live_w, live_h, live_ow, live_oh;
     _Atomic uint64_t live_ns;
 } dlss;
+
+extern int vk_stereo_mode(void), vk_stereo_eye(void);  // (exec.c)
+uint64_t vk_dlss_eye_frame(uint64_t frame) { return vk_stereo_mode() ? frame * 2 + (vk_stereo_eye() == 1) : frame; }
+uint64_t vk_dlss_frame_step(void) { return vk_stereo_mode() ? 2 : 1; }
+int vk_dlss_eye(void) { return vk_stereo_mode() && vk_stereo_eye() == 1; }
+
+static void use_eye(int e) {
+    eye = &eyes[e];
+    vk_fsr3_eye(e);
+    vk_xess_eye(e);
+    vk_fsr2_eye(e);
+    vk_fsr31_eye(e);
+}
+
+void vk_eye_swap(void *state, size_t size, int e, void **other, int *now) {
+    if (e == *now || (!*other && !(*other = calloc(1, size)))) return;
+    uint64_t *a = state, *b = *other;
+    for (size_t i = 0; i < size / 8; i++) { uint64_t t = a[i]; a[i] = b[i], b[i] = t; }
+    *now = e;
+}
 
 bool vk_temporal_active_info(uint32_t *in_w, uint32_t *in_h, uint32_t *out_w, uint32_t *out_h) {
     uint64_t last = atomic_load_explicit(&dlss.live_ns, memory_order_relaxed);
@@ -407,6 +434,7 @@ float vk_dlss_surface_lod_bias(const TexBackend *depth) {
 
 // The main scene is being drawn into this depth buffer, for a frame the upscaler will take
 bool vk_dlss_scene_depth(const TexBackend *depth, uint64_t frame) {
+    frame = vk_dlss_eye_frame(frame);
     return depth->image == dlss.source_depth && depth->width == dlss.w && depth->height == dlss.h && vk_temporal_enabled() &&
            !(dlss.scene_ready && dlss.frame == frame) &&
            temporal_dimensions_supported(depth->width, depth->height, dlss.target_w, dlss.target_h);
@@ -427,8 +455,8 @@ void vk_dlss_viewport_jitter(const TexBackend *depth, uint64_t frame, float offs
     if (nojit) return;
     double scale = fmin((double)depth->width / dlss.target_w, (double)depth->height / dlss.target_h);
     unsigned phases = (unsigned)ceil(8.0 / (scale * scale));
-    unsigned sample = (unsigned)(frame % phases) + 1;
-    dlss.jitter_frame = frame;
+    unsigned sample = (unsigned)(frame % phases) + 1;  // (stereo 3D: one step a pair, so each eye gets them all)
+    dlss.jitter_frame = vk_dlss_eye_frame(frame);
     dlss.jitter_depth = depth->image;
     offset[0] = dlss.jitter[0] = halton(sample, 2) - 0.5f;
     offset[1] = dlss.jitter[1] = halton(sample, 3) - 0.5f;
@@ -519,20 +547,26 @@ static void destroy_image(DlssImage *img) {
 static bool reset_output(void) {
     if (dlss.output_seq >= vk_pending_seq()) return false;
     if (dlss.output_seq) vk_wait_seq(dlss.output_seq);
-    vk_fsr3_release();
-    vk_xess_release();
-    vk_fsr2_release();
-    vk_fsr31_release();
-    if (dlss.feature) ngx.release(dlss.feature);
+    int now = (int)(eye - eyes);
+    for (int e = 0; e < 2; e++) {
+        use_eye(e);
+        vk_fsr3_release();
+        vk_xess_release();
+        vk_fsr2_release();
+        vk_fsr31_release();
+        if (eye->feature) ngx.release(eye->feature);
+        eye->feature = NULL;
+        eye->history = false;
+    }
+    use_eye(now);
     destroy_image(&dlss.output);
-    dlss.feature = NULL;
     dlss.ow = dlss.oh = 0;
-    dlss.history = false;
     dlss.output_seq = 0;
     return true;
 }
 
 void vk_dlss_capture_depth(const TexBackend *depth, uint64_t frame) {
+    frame = vk_dlss_eye_frame(frame);
     if (!vk_temporal_enabled() || !dlss.camera_ready || (dlss.scene_ready && dlss.frame == frame) ||
         depth->width < 640 || depth->height < 360 || depth->samples != 1 || depth->layers != 1) return;
     vk_end_pass();
@@ -580,7 +614,7 @@ static void view_projection(const DlssCamera *cam, double *out) {
 static bool reprojection(float out[16]) {
     double cur[16], prev[16], a[4][8];
     view_projection(&dlss.scene, cur);
-    view_projection(&dlss.previous, prev);
+    view_projection(&eye->previous, prev);
     for (int r = 0; r < 4; r++) for (int c = 0; c < 8; c++) {
         a[r][c] = c < 4 ? cur[r * 4 + c] : c - 4 == r;
         if (!isfinite(a[r][c])) return false;
@@ -723,9 +757,10 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
         dlss.feature_backend = g_settings.temporal_backend;
         dlss.feature_ml = g_settings.temporal_backend == TEMPORAL_FSR4 && vk_fsr4_available();
         dlss.feature_hdr = hdr;
+        dlss.feature_stereo = vk_stereo_mode() != 0;
     }
 #ifdef _WIN32
-    if (nvidia && !dlss.feature) {
+    if (nvidia && !eye->feature) {
         set_uint(p, "CreationNodeMask", 1);
         set_uint(p, "VisibilityNodeMask", 1);
         set_uint(p, "Width", dlss.w);
@@ -761,14 +796,14 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
             }
             if (state == 1) return VK_NULL_HANDLE;  // (making: this frame without DLSS)
             if (state == 3) { failed("feature creation", 0); return VK_NULL_HANDLE; }
-            dlss.feature = mk.feature;  // (made, for these sizes)
+            eye->feature = mk.feature;  // (made, for these sizes)
             mk.feature = NULL;
             atomic_store(&mk.state, 0);
             LOG("[dlss] feature made on its own thread in %.1f ms\n", mk.ms);
         } else {
             set_int(p, "DLSS.Feature.Create.Flags", (1 << 1) | (hdr ? ((1 << 0) | (1 << 6)) : 0));
-            unsigned r = ngx.create(cb, 1, p, &dlss.feature);
-            if (r != 1 || !dlss.feature) { failed("feature creation", r); return VK_NULL_HANDLE; }
+            unsigned r = ngx.create(cb, 1, p, &eye->feature);
+            if (r != 1 || !eye->feature) { failed("feature creation", r); return VK_NULL_HANDLE; }
         }
         dlss.ow = ow;
         dlss.oh = oh;
@@ -780,10 +815,10 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
 
     float matrix[16] = {0};
     uint64_t now = plat_now_ns();
-    double elapsed_ms = dlss.last_eval_ns ? (now - dlss.last_eval_ns) / 1e6 : 0;
-    bool reset = !dlss.history || dlss.last_eval + 1 != frame || dlss.source_depth != dlss.previous_depth || elapsed_ms > 100;
+    double elapsed_ms = eye->last_eval_ns ? (now - eye->last_eval_ns) / 1e6 : 0;
+    bool reset = !eye->history || eye->last_eval + vk_dlss_frame_step() != frame || dlss.source_depth != eye->previous_depth || elapsed_ms > 100;
     double direction = 0;
-    for (int i = 8; i < 11; i++) direction += (double)dlss.scene.view[i] * dlss.previous.view[i];
+    for (int i = 8; i < 11; i++) direction += (double)dlss.scene.view[i] * eye->previous.view[i];
     reset = reset || direction < 0.92 || !reprojection(matrix);
     static int history_trace = -1;
     static unsigned history_samples, history_resets, history_images, history_gaps;
@@ -791,8 +826,8 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
     if (history_trace) {
         history_samples++;
         history_resets += reset;
-        history_images += dlss.history && dlss.source_depth != dlss.previous_depth;
-        history_gaps += dlss.history && dlss.last_eval + 1 != frame;
+        history_images += eye->history && dlss.source_depth != eye->previous_depth;
+        history_gaps += eye->history && eye->last_eval + vk_dlss_frame_step() != frame;
         if (history_samples == 240) {
             LOG("[dlss-history] %u evaluations: %u resets, %u depth-image changes, %u frame gaps\n",
                 history_samples, history_resets, history_images, history_gaps);
@@ -865,7 +900,7 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
         set_uint(p, "DLSS.Render.Subrect.Dimensions.Width", dlss.w);
         set_uint(p, "DLSS.Render.Subrect.Dimensions.Height", dlss.h);
         set_int(p, "Reset", reset);
-        r = ngx.evaluate(cb, dlss.feature, p, NULL);
+        r = ngx.evaluate(cb, eye->feature, p, NULL);
     }
     dlss.input_seq = dlss.output_seq = vk_pending_seq();
     if (stamp >= 0) {
@@ -875,11 +910,11 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
     }
     vk_full_barrier(cb);
     if (r != 1) { if (nvidia) failed("evaluation", r); return VK_NULL_HANDLE; }
-    dlss.previous = dlss.scene;
-    dlss.previous_depth = dlss.source_depth;
-    dlss.history = true;
-    dlss.last_eval = frame;
-    dlss.last_eval_ns = now;
+    eye->previous = dlss.scene;
+    eye->previous_depth = dlss.source_depth;
+    eye->history = true;
+    eye->last_eval = frame;
+    eye->last_eval_ns = now;
     vk_om_end_frame(frame);
     atomic_store_explicit(&dlss.live_w, dlss.w, memory_order_relaxed);
     atomic_store_explicit(&dlss.live_h, dlss.h, memory_order_relaxed);
@@ -898,7 +933,7 @@ static VkImageView evaluate(VkCommandBuffer cb, const TexBackend *color, VkImage
         vk_fg_prepare(cb, &g);
     }
 #ifdef _WIN32
-    if (vk_sl_dlssg_available()) {  // (NVIDIA DLSS frame generation: this frame's depth, motion vectors and camera)
+    if (vk_sl_dlssg_available() && !vk_stereo_mode()) {  // (NVIDIA DLSS frame generation: this frame's depth, motion vectors and camera)
         const float *proj = dlss.scene.projection;
         SlFrame s = {.depth = {dlss.depth.image, dlss.depth.view, VK_FORMAT_D32_SFLOAT, dlss.w, dlss.h,
                                VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT},
@@ -930,7 +965,7 @@ static bool can_evaluate(const TexBackend *color, uint32_t ow, uint32_t oh, uint
         next_trace = frame + 240;
     }
     if (!vk_temporal_enabled() || !dlss.scene_ready || dlss.frame != frame ||
-        (dlss.history && dlss.last_eval == frame) || color->width != dlss.w || color->height != dlss.h ||
+        (eye->history && eye->last_eval == frame) || color->width != dlss.w || color->height != dlss.h ||
         !temporal_dimensions_supported(dlss.w, dlss.h, ow, oh)) return false;
     return true;
 }
@@ -939,13 +974,15 @@ static bool ensure_output(uint32_t ow, uint32_t oh, bool hdr) {
     return !dlss.ow || (dlss.ow == ow && dlss.oh == oh && dlss.feature_mode == temporal_mode() &&
                         dlss.feature_preset == g_settings.dlss_preset && dlss.feature_backend == g_settings.temporal_backend &&
                         dlss.feature_ml == (g_settings.temporal_backend == TEMPORAL_FSR4 && vk_fsr4_available()) &&
-                        dlss.feature_hdr == hdr) || reset_output();
+                        dlss.feature_hdr == hdr && dlss.feature_stereo == (vk_stereo_mode() != 0)) || reset_output();
 }
 
 VkImageView vk_dlss_upscale(VkCommandBuffer cb, const TexBackend *color, VkImageView view,
                             uint32_t ow, uint32_t oh, uint64_t frame) {
     dlss.target_w = ow;
     dlss.target_h = oh;
+    frame = vk_dlss_eye_frame(frame);
+    use_eye(vk_dlss_eye());
     if (!can_evaluate(color, ow, oh, frame)) return VK_NULL_HANDLE;
     VkFormat fmt = color->format;
     if (fmt == VK_FORMAT_R8G8B8A8_SRGB) fmt = VK_FORMAT_R8G8B8A8_UNORM;

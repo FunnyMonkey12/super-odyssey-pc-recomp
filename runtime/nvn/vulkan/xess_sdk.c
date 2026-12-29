@@ -1,6 +1,7 @@
 // Optional Intel XeSS Vulkan integration. Official MIT API headers are vendored;
 // Intel's unmodified signed runtime is staged separately with its licence.
 #include "xess_sdk.h"
+#include "dlss_probe.h"
 #ifdef _WIN32
 #include <stdatomic.h>
 #include <stdlib.h>
@@ -26,16 +27,21 @@ static struct {
     __typeof__(&xessVKExecute) execute;
     __typeof__(&xessDestroyContext) destroy;
     __typeof__(&xessSetLoggingCallback) logging;
-    xess_context_handle_t context;
     VkPhysicalDeviceMutableDescriptorTypeFeaturesEXT mutable;
+    VkDescriptorSetLayout convert_set;
+    VkPipelineLayout convert_layout;
+    VkPipeline convert_pipeline;
+    _Alignas(8) xess_context_handle_t context;  // (from here on: one eye's in stereo 3D, vk_xess_eye)
     uint32_t w, h, ow, oh;
     int mode;
     bool hdr;
     struct { VkImage image; VkImageView view; VmaAllocation memory; } linear, resolved;
-    VkDescriptorSetLayout convert_set;
-    VkPipelineLayout convert_layout;
-    VkPipeline convert_pipeline;
 } xs;
+void vk_xess_eye(int eye) {
+    static void *other;
+    static int now;
+    vk_eye_swap(&xs.context, sizeof xs - offsetof(__typeof__(xs), context), eye, &other, &now);
+}
 static atomic_bool ready;
 
 bool vk_xess_available(void) { return atomic_load_explicit(&ready, memory_order_relaxed); }

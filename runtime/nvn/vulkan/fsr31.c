@@ -9,10 +9,12 @@
 // Permutation: motion vectors at the render size and without the jitter, depth not inverted, auto exposure on; half
 // floats where the GPU has them; the HDR colour path built when HDR output is on.
 #include "fsr2.h"
+#include "dlss_probe.h"
 
 #include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,7 +56,7 @@ typedef struct { _Atomic int state; Pass pass[P_COUNT]; } Variant;  // state: 0 
 static struct {
     VkSampler point, linear;
     Variant v[2];  // (LDR, HDR colour)
-    Img img[R_COUNT];
+    _Alignas(8) Img img[R_COUNT];  // (from here on: one eye's in stereo 3D, vk_fsr31_eye)
     uint32_t mw, mh, dw, dh;  // the images' max render and display sizes
     uint32_t frame;           // (its parity picks the ping-pong images)
     bool first, hdr;
@@ -67,6 +69,11 @@ static struct {
         float pad[3];
     } c;
 } f3;
+void vk_fsr31_eye(int eye) {
+    static void *other;
+    static int now;
+    vk_eye_swap(f3.img, sizeof f3 - offsetof(__typeof__(f3), img), eye, &other, &now);
+}
 _Static_assert(sizeof f3.c == 160, "cbFSR3UPSCALER_t");
 
 // ------------------------------------------------------------------ shaders

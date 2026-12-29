@@ -1486,8 +1486,8 @@ static void tab_display(void) {
                            "half the window, for 3D TVs, projectors and viewers that take those formats (choose the matching "
                            "input on the display). Side by side, full width: nothing is squeezed, for a window or screen "
                            "twice as wide (3D glasses at 3840x1080). LeiaSR: woven for an Acer SpatialLabs or Samsung Odyssey 3D screen by its own "
-                           "runtime's eye tracking (its software must be running; borderless or windowed mode). Temporal "
-                           "upscalers (DLSS / FSR / XeSS) are off while 3D is on. Changes at once.");
+                           "runtime's eye tracking (its software must be running; borderless or windowed mode). Frame "
+                           "generation is off while 3D is on. Changes at once.");
         const char *st = vk_leiasr_status();
         if (g_settings.stereo_mode == STEREO_LEIASR && st && *st) d += std::string("\n\n") + tr("LeiaSR: ") + st;
 #ifdef __linux__

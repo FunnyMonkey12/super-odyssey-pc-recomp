@@ -13,9 +13,11 @@ void vk_xess_enable_features(VkPhysicalDeviceFeatures2 *features, VkPhysicalDevi
 void vk_xess_device_created(void);
 bool vk_xess_available(void);
 void vk_xess_release(void); // caller waits for the last dispatch's submission
+void vk_xess_eye(int eye);  // (stereo 3D: the history of eye 0 or 1 from here on)
 bool vk_xess_dispatch(VkCommandBuffer cb, const XessFrame *frame);
 #else  // (Intel's runtime is a Windows DLL)
 static inline bool vk_xess_available(void) { return false; }
 static inline void vk_xess_release(void) {}
+static inline void vk_xess_eye(int eye) { (void)eye; }
 static inline bool vk_xess_dispatch(VkCommandBuffer cb, const XessFrame *f) { (void)cb, (void)f; return false; }
 #endif

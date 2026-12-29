@@ -1,18 +1,29 @@
 // AMD's official Vulkan runtime, loaded optionally. SDK headers: third_party/fsr3_sdk.
+// Linux: AMD ships no runtime there. A library with the same API can stand in for FSR 4 (fsr4-vk,
+// github.com/Astyyyyy/fsr4-vk: amd_fidelityfx_upscaler_vk.so): ODYSSEY_FSR4_LIB=<its path>. Not shipped, no FSR 3.1
+// (fsr31.c has it) and no frame generation from it.
 #include "fsr3_sdk.h"
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
 #include <math.h>
 #include <stdio.h>
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <dlfcn.h>
+typedef void *HMODULE;
+#define __declspec(x)  // (ffx_api.h)
+#endif
 #include "../../../third_party/fsr3_sdk/api/include/vk/ffx_api_vk.h"
 #include "../../../third_party/fsr3_sdk/upscalers/include/ffx_upscale.h"
+#ifdef _WIN32
 #include "../../../third_party/fsr3_sdk/framegeneration/include/ffx_framegeneration.h"
 typedef struct VkQueueInfoFFXAPI VkQueueInfoFFXAPI;  // (the SDK header names it the C++ way)
 #include "../../../third_party/fsr3_sdk/framegeneration/include/vk/ffx_api_framegeneration_vk.h"
+#endif
 #include "../../settings.h"
 
 static struct {
@@ -34,6 +45,14 @@ bool vk_fsr3_available(void) { return atomic_load_explicit(&ready[0], memory_ord
 bool vk_fsr4_available(void) { return atomic_load_explicit(&ready[1], memory_order_acquire); }
 
 void vk_fsr3_init(void) {
+#ifndef _WIN32
+    const char *lib = getenv("ODYSSEY_FSR4_LIB");
+    if (!lib || !*lib) return;
+    if (!g_vk.descriptor_buffer) { LOG("[fsr4] %s: this driver has no VK_EXT_descriptor_buffer\n", lib); return; }
+    fsr.loader = fsr.runtime = dlopen(lib, RTLD_NOW | RTLD_LOCAL);
+    if (!fsr.loader) { LOG("[fsr4] %s\n", dlerror()); return; }
+#define GetProcAddress dlsym
+#else
     wchar_t path[2048];
     DWORD len = GetModuleFileNameW(NULL, path, sizeof path / sizeof *path);
     if (!len || len >= sizeof path / sizeof *path) return;
@@ -45,6 +64,7 @@ void vk_fsr3_init(void) {
     wcscpy(name + 1, L"amd_fidelityfx_loader_vk.dll");
     fsr.loader = LoadLibraryExW(path, NULL, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!fsr.loader) { LOG("[fsr3] AMD Vulkan loader unavailable\n"); return; }
+#endif
     fsr.create = (void *)GetProcAddress(fsr.loader, "ffxCreateContext");
     fsr.destroy = (void *)GetProcAddress(fsr.loader, "ffxDestroyContext");
     fsr.query = (void *)GetProcAddress(fsr.loader, "ffxQuery");
@@ -138,6 +158,12 @@ bool vk_fsr3_dispatch(VkCommandBuffer cb, const Fsr3Frame *f) {
     if (!fsr.context) {
         struct ffxCreateBackendVKDesc backend = {.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK,
             .deviceContext = {g_vk.dev, g_vk.phys, vkGetDeviceProcAddr}};
+#ifndef _WIN32
+        // (fsr4-vk is written to the SDK before 2.4.0, which had another type number for the same description: both)
+        struct ffxCreateBackendVKDesc_DEPRECATED before = {.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK_DEPRECATED,
+            .vkDevice = g_vk.dev, .vkPhysicalDevice = g_vk.phys, .vkDeviceProcAddr = vkGetDeviceProcAddr};
+        backend.header.pNext = &before.header;
+#endif
         struct ffxOverrideVersion version = {.header = {FFX_API_DESC_TYPE_OVERRIDE_VERSION, &backend.header}, .versionId = fsr.version[ml]};
         struct ffxCreateContextDescUpscaleVersion api = {.header = {FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE_VERSION, &version.header}, .version = FFX_UPSCALER_VERSION};
         struct ffxCreateContextDescUpscale desc = {.header = {FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE, ml ? &api.header : &version.header},
@@ -186,6 +212,7 @@ bool vk_fsr3_dispatch(VkCommandBuffer cb, const Fsr3Frame *f) {
     return true;
 }
 
+#ifdef _WIN32
 // ================================================================== frame generation
 // AMD's frame generation swapchain (amd_fidelityfx_framegeneration_vk.dll, next to the loader): it owns the real
 // swapchain and a presenter of its own (threads, and the queues device.c set aside: g_vk.fgq), and puts a generated
@@ -362,4 +389,5 @@ VkResult vk_fg_present(VkQueue q, const VkPresentInfoKHR *pi) {
     }
     return r;
 }
+#endif
 #endif

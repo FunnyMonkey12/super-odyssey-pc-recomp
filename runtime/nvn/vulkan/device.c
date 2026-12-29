@@ -786,6 +786,27 @@ static void create_device(void) {
             }
         }
     }
+#ifdef __linux__
+    // A FSR 4 library (ODYSSEY_FSR4_LIB: fsr3_sdk.c) binds its resources through descriptor buffers and uses linear
+    // derivatives in compute shaders; nothing here does. Only asked for when there is one.
+    VkPhysicalDeviceDescriptorBufferFeaturesEXT dbf = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT};
+    VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR csd = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR};
+    if (getenv("ODYSSEY_FSR4_LIB") && *getenv("ODYSSEY_FSR4_LIB") && g_vk.vk13) {
+        bool db = has_ext(ep, ne, VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME);
+        bool sd = has_ext(ep, ne, VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME);
+        if (sd) dbf.pNext = &csd;
+        VkPhysicalDeviceFeatures2 f2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &dbf};
+        if (db) vkGetPhysicalDeviceFeatures2(g_vk.phys, &f2);
+        dbf.pNext = csd.pNext = NULL;
+        dbf.descriptorBufferCaptureReplay = VK_FALSE;
+        g_vk.descriptor_buffer = db && dbf.descriptorBuffer && n_ext + 2 < SDL_arraysize(ext);
+        if (g_vk.descriptor_buffer) ext[n_ext++] = VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME;
+        if (g_vk.descriptor_buffer && sd && csd.computeDerivativeGroupLinear)
+            ext[n_ext++] = VK_KHR_COMPUTE_SHADER_DERIVATIVES_EXTENSION_NAME;
+        else csd.computeDerivativeGroupLinear = VK_FALSE;
+    }
+#endif
     bool has_hdr_meta = false;
     if (g_vk.colorspace_ext && has_ext(ep, ne, VK_EXT_HDR_METADATA_EXTENSION_NAME)) {
         ext[n_ext++] = VK_EXT_HDR_METADATA_EXTENSION_NAME;
@@ -930,6 +951,15 @@ static void create_device(void) {
     }
     g_vk.half_floats = f12.shaderFloat16 && b->shaderInt16;
     if (g_vk.placed_heap) { placed.pNext = f.pNext; f.pNext = &placed; }
+#ifdef __linux__
+    if (g_vk.descriptor_buffer) {
+        f12.bufferDeviceAddress = have12.bufferDeviceAddress;
+        f12.runtimeDescriptorArray = have12.runtimeDescriptorArray;
+        dbf.pNext = f.pNext;
+        f.pNext = &dbf;
+        if (csd.computeDerivativeGroupLinear) { csd.pNext = f.pNext; f.pNext = &csd; }
+    }
+#endif
     if (g_pw_enabled) { pidf.presentId = VK_TRUE, pwf.presentWait = VK_TRUE, pwf.pNext = f.pNext; f.pNext = &pidf; }
     if (antilag_ext) f.pNext = vk_antilag_features(f.pNext);
     if (g_vk.dyn_blend && !h->independentBlend) g_vk.dyn_blend = false;
@@ -3315,6 +3345,9 @@ void ui_window_init(void) {
             vk_fsr3_init();
         else pthread_detach(fsr_probe);
     }
+#endif
+#ifdef __linux__
+    vk_fsr3_init();  // (ODYSSEY_FSR4_LIB only)
 #endif
     create_swapchain();
     vk_exec_init();

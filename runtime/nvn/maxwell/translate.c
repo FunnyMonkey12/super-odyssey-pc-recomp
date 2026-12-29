@@ -2439,26 +2439,28 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
     }
     if (c->glow_chain) {
         // (#102) The glow chain drawn larger than the game's: a read of a texture rs.xy times the game's size covers
-        // the area of one game texel - a box rs wide around the point, at the level asked for, from bilinear taps on
-        // texel pairs - instead of one bilinear tap, whose spacing was the game's texels: its blur keeps its shape and
-        // reach, now computed per output pixel. rs <= 1 (not enlarged): one tap as the game's.
-        sp(&s, "vec2 glowPair(float p, float lo, float hi) {\n"
-               "    float a = clamp(min(hi, p + 1.0) - max(lo, p), 0.0, 1.0);\n"
-               "    float b = clamp(min(hi, p + 2.0) - max(lo, p + 1.0), 0.0, 1.0);\n"
+        // what the game's bilinear tap covers in its own small image - a tent, one game texel to each side of the point,
+        // from bilinear taps on texel pairs, at the level asked for: its blur keeps its shape and reach, now computed per
+        // output pixel. (A box one game texel wide, as before, has hard edges: around a speck smaller than a texel each
+        // of the blur's taps drew a square, and sparks had a blocky square halo where the Switch's is round.)
+        // rs <= 1 (not enlarged): one tap as the game's.
+        sp(&s, "vec2 glowPair(float p, float c, float k) {\n"
+               "    float a = max(1.0 - abs(p + 0.5 - c) / k, 0.0);\n"
+               "    float b = max(1.0 - abs(p + 1.5 - c) / k, 0.0);\n"
                "    return vec2(p + 0.5 + b / max(a + b, 1e-6), a + b);\n"
                "}\n"
                "vec4 glowTap(sampler2D src, vec2 uv, float lod, vec4 rs) {\n"
                "    vec2 k = rs.xy;\n"
                "    if (all(lessThanEqual(k, vec2(1.01)))) return textureLod(src, uv, lod);\n"
                "    vec2 size = vec2(textureSize(src, int(lod)));\n"
-               "    vec2 lo = uv * size - 0.5 * k, hi = lo + k;\n"
-               "    ivec2 first = ivec2(floor(lo)), end = ivec2(ceil(hi));\n"
+               "    vec2 c = uv * size;\n"
+               "    ivec2 first = ivec2(floor(c - k)), end = ivec2(ceil(c + k));\n"
                "    vec4 color = vec4(0.0);\n"
                "    float wsum = 0.0;\n"
                "    for (int y = first.y; y < end.y; y += 2) {\n"
-               "        vec2 ty = glowPair(float(y), lo.y, hi.y);\n"
+               "        vec2 ty = glowPair(float(y), c.y, k.y);\n"
                "        for (int x = first.x; x < end.x; x += 2) {\n"
-               "            vec2 tx = glowPair(float(x), lo.x, hi.x);\n"
+               "            vec2 tx = glowPair(float(x), c.x, k.x);\n"
                "            float w = tx.y * ty.y;\n"
                "            if (w > 0.0) { color += textureLod(src, vec2(tx.x, ty.x) / size, lod) * w; wsum += w; }\n"
                "        }\n"

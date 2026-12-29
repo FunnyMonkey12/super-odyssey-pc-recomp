@@ -2984,7 +2984,13 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
         }
     }
     extern bool g_debug_frame;
-    if (async_present && !handed && !fd.game_w && !fd.skip && fd.placed && menu_overlay_lockfree() && !g_debug_frame) {
+    // (HDR with the FPS counter or the overlay shown: present_fast can't add them, so the presenter took the render lock
+    // and drew the composed picture into the window a second time, at its full size (present_full). Drawn once then, the
+    // direct way. ODYSSEY_ASYNC_PRESENT=1: the presenter thread all the same.)
+    static int async_forced = -1;
+    if (async_forced < 0) async_forced = getenv("ODYSSEY_ASYNC_PRESENT") != NULL;
+    bool hdr_stats = !async_forced && g_vk.sc_hdr && menu_stats_visible();
+    if (async_present && !hdr_stats && !handed && !fd.game_w && !fd.skip && fd.placed && menu_overlay_lockfree() && !g_debug_frame) {
         static TexBackend aw[4];  // (four: the presenter may still be copying an earlier one)
         static int ai;
         TexBackend *w = &aw[ai = (ai + 1) % 4];

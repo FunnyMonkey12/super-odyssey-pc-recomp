@@ -173,6 +173,8 @@ typedef struct {
     int stick_deadzone_l, stick_deadzone_r;
     int stick_range_l, stick_range_r;
     int motion_gyro_sens;      // percent, 25..400: the gyro's turn rates as the game gets them (aiming with motion)
+    bool direct_controllers;  // started from Steam: controllers read directly, not through Steam Input (#261, #262:
+                              // hle/input.c input_direct_prepare); read at start
     bool dsu;            // motion from a DSU (cemuhook) server instead of the controller's own (#156: hle/dsu.c)
     char dsu_host[64];   // its address (default 127.0.0.1)
     int dsu_port, dsu_slot;  // its port (26760) and the controller slot read (0-3)

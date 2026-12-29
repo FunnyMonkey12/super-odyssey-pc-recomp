@@ -34,6 +34,7 @@
 #include "i18n.h"
 #include "backdrop.h"
 extern bool ui_text_busy(void);
+extern "C" void input_direct_prepare(void);  // runtime/hle/input.c: before SDL's gamepads start
 extern "C" void menu_sync_configure_window(void *win);
 
 #ifdef __APPLE__
@@ -1445,6 +1446,7 @@ bool config_run(void) {
     int result = 0;
     {   // controllers: SDL sends their buttons only for opened ones - the game's input (input.c) opens them later, so the
         // page answered only mouse and keyboard (owner 2026-11-16). input.c finds them open and takes them over.
+        input_direct_prepare();
         SDL_InitSubSystem(SDL_INIT_GAMEPAD);
         switch2_start();  // (Switch 2 controllers over Bluetooth: runtime/switch2.h)
         int n = 0;
@@ -1898,6 +1900,7 @@ extern "C" void configure_run(void) {
     menu_setup_mode(true);
     if (getenv("ODYSSEY_MENU_TAB")) g_tab_request_ext = atoi(getenv("ODYSSEY_MENU_TAB"));
     {   // controllers, as config_run
+        input_direct_prepare();
         SDL_InitSubSystem(SDL_INIT_GAMEPAD);
         int n = 0;
         SDL_JoystickID *ids = SDL_GetGamepads(&n);

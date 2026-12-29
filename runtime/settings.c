@@ -408,6 +408,7 @@ int settings_pending_restarts(char *summary, size_t cap) {
     CHECK_PEND(b->skip_intro != c->skip_intro, "Skip start-up screen");
     CHECK_PEND(b->save_profile != c->save_profile, "Save profile");
     CHECK_PEND(b->switch2 != c->switch2, "Switch 2 controllers");
+    CHECK_PEND(b->direct_controllers != c->direct_controllers, "Controllers without Steam Input");
     CHECK_PEND(b->warmup != c->warmup, "Warm-up at start");
 #undef CHECK_PEND
     return count;
@@ -576,6 +577,7 @@ void settings_load(void) {
         }
         else if (!strcmp(key, "motion_shake_pad")) { int v = atoi(val); g_settings.motion_shake_pad = v >= -1 && v < 64 ? v : -1; }
         else if (!strcmp(key, "shake_homing")) g_settings.shake_homing = atoi(val) != 0;
+        else if (!strcmp(key, "direct_controllers")) g_settings.direct_controllers = atoi(val) != 0;
         else if (!strcmp(key, "dsu")) g_settings.dsu = atoi(val) != 0;
         else if (!strcmp(key, "dsu_host")) snprintf(g_settings.dsu_host, sizeof g_settings.dsu_host, "%s", *val ? val : "127.0.0.1");
         else if (!strcmp(key, "dsu_port")) { int v = atoi(val); g_settings.dsu_port = v > 0 && v < 65536 ? v : 26760; }
@@ -852,6 +854,7 @@ void settings_save(void) {
     fprintf(f, "vibration_strength = %d\n", g_settings.rumble_strength);
     fprintf(f, "renhdrum = %d\n", g_settings.renhdrum);
     fprintf(f, "switch2 = %d\n", g_settings.switch2);
+    fprintf(f, "direct_controllers = %d\n", g_settings.direct_controllers);
     fprintf(f, "motion = %d\n", g_settings.motion);
     fprintf(f, "motion_invert_x = %d\n", g_settings.motion_invert_x);
     fprintf(f, "motion_invert_y = %d\n", g_settings.motion_invert_y);
@@ -1104,7 +1107,7 @@ bool settings_restore_switch(char *backup, size_t backup_size) {
     KEEP(up_pad); KEEP(up_key); KEEP(down_pad); KEEP(down_key); KEEP(controller_style);
     KEEP(ride_pad); KEEP(ride_key); KEEP(replay_pad); KEEP(replay_key);
     KEEP(walk_pad); KEEP(walk_key); KEEP(walk_mode); KEEP(walk_speed);
-    KEEP(mouse_no_recenter); KEEP(mouse_smoothing); KEEP(rumble); KEEP(rumble_strength); KEEP(renhdrum); KEEP(switch2);
+    KEEP(mouse_no_recenter); KEEP(mouse_smoothing); KEEP(rumble); KEEP(rumble_strength); KEEP(renhdrum); KEEP(switch2); KEEP(direct_controllers);
     KEEP(stick_deadzone_l); KEEP(stick_deadzone_r); KEEP(stick_range_l); KEEP(stick_range_r); KEEP(motion_gyro_sens);
     KEEP(shake_homing); KEEP(dsu); KEEP(dsu_port); KEEP(dsu_slot);
     memcpy(g_settings.dsu_host, keep.dsu_host, sizeof keep.dsu_host);

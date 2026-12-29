@@ -3300,6 +3300,11 @@ static void tab_about(void) {
                    "Companion - instead of the controller: for controllers whose motion the game can't read itself, such "
                    "as with Steam Input on. When the server stops sending, the controller's own sensors are used again.");
     }
+    if (!plat_is_steam_deck())
+        opt_toggle("Controllers without Steam Input", &g_settings.direct_controllers, false,
+                   "For the game started from Steam: Steam then puts a stand-in controller without a gyro in place of the "
+                   "real one. On: the game reads every controller itself, with its gyro and haptics - the new Steam "
+                   "Controller too - and Steam's button layouts don't apply. Applies at the next start.");
     {   // the virtual amiibo (runtime/hle/nfp.c, #48)
         static const char *names[32];
         int n = nfp_figure_count() < 32 ? nfp_figure_count() : 32;

@@ -3302,6 +3302,7 @@ void ui_window_init(void) {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     settings_load();
     if (!plat_configure_mode()) updater_auto_check();  // (in the background; the menu's Updates page shows it)
+    { extern void input_direct_prepare(void); input_direct_prepare(); }
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) FATAL("SDL_Init: %s\n", SDL_GetError());
     int win_w = 1280, win_h = plat_configure_mode() ? 800 : 720;
     if (getenv("ODYSSEY_WINDOW")) sscanf(getenv("ODYSSEY_WINDOW"), "%dx%d", &win_w, &win_h);
@@ -3900,6 +3901,8 @@ int ui_run(void) {
         extern void input_deck_poll(void);
         input_deck_poll();
 #endif
+        extern void input_direct_poll(void);
+        input_direct_poll();
         menu_apply_window_requests(window);
         extern void input_mouse_window(SDL_Window *w);
         input_mouse_window(window);  // (the mouse camera: the pointer held while the game has it)

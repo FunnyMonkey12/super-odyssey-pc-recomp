@@ -1192,6 +1192,40 @@ void input_cappy_motion(SDL_Gamepad *p) {
     if (p) LOG("[cappy] motion: %s%s\n", g ? "gyro" : a ? "accelerometer" : "none on this controller", lg ? ", both Joy-Cons" : "");
 }
 
+// "Controllers without Steam Input" (#261, #262; settings.ini direct_controllers, ODYSSEY_DIRECT_CONTROLLERS): Steam
+// starts a game with the real controllers hidden from SDL (SDL_GAMECONTROLLER_IGNORE_DEVICES) and pads of its own in
+// their place, which have no gyro and take no grip haptics. Turned round here: SDL opens the real ones - it has a driver
+// for the Steam Controller (2026) since 3.4 - and leaves Steam's alone. Before SDL's gamepads start (SDL_Init); not on
+// a Steam Deck, whose own controls stay with Steam (deck_select above).
+static bool direct_on;
+void input_direct_prepare(void) {
+    static bool done;
+    if (done) return;
+    done = true;
+    const char *e = getenv("ODYSSEY_DIRECT_CONTROLLERS");
+    if (!(e && *e ? atoi(e) != 0 : g_settings.direct_controllers) || plat_is_steam_deck()) return;
+    const char *ignored = getenv("SDL_GAMECONTROLLER_IGNORE_DEVICES"), *virt = getenv("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD");
+    if (!ignored && !virt) return;  // (not started by Steam, or Steam Input off for the game)
+    direct_on = true;
+    SDL_setenv_unsafe("SDL_GAMECONTROLLER_ALLOW_STEAM_VIRTUAL_GAMEPAD", "0", 1);
+    SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, "", SDL_HINT_OVERRIDE);
+    SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "", SDL_HINT_OVERRIDE);
+    LOG("[input] controllers read directly, not through Steam Input (Steam hid: %s)\n", ignored ? ignored : "none");
+}
+
+// Steam still talks to the Steam Controller (2026) and may switch its sensors off: on again when none came for a second
+static uint64_t sensor_event_ns;
+void input_direct_poll(void) {
+    static uint64_t next;
+    uint64_t now = plat_now_ns();
+    if (!direct_on || now < next) return;
+    next = now + 1000000000ull;
+    if (!pad || !g_settings.motion || motion_src_id != SDL_GetGamepadID(pad) || now - sensor_event_ns < 1000000000ull ||
+        SDL_GetGamepadVendor(pad) != 0x28de || !SDL_GamepadHasSensor(pad, SDL_SENSOR_GYRO)) return;
+    static const SDL_SensorType both[2] = {SDL_SENSOR_ACCEL, SDL_SENSOR_GYRO};
+    for (int i = 0; i < 2; i++) SDL_SetGamepadSensorEnabled(pad, both[i], false), SDL_SetGamepadSensorEnabled(pad, both[i], true);
+}
+
 static void motion_open(void) {
     if (motion_src_id == DSU_JOYSTICK_ID) return;  // don't clobber an active DSU motion stream on pad events (#156)
     bool a = false, g = false;
@@ -1275,6 +1309,7 @@ static void motion_event(const SDL_GamepadSensorEvent *e) {
     bool dsu = e->which == DSU_JOYSTICK_ID, left = e->sensor == SDL_SENSOR_ACCEL_L || e->sensor == SDL_SENSOR_GYRO_L;
     bool cappy = !dsu && e->which && e->which == input_cappy_id() && e->which != motion_src_id;
     if (!cappy && ((!pad && !dsu) || !motion_src_id || motion_src_id != e->which)) return;
+    if (!dsu) sensor_event_ns = plat_now_ns();
     int sensor = e->sensor == SDL_SENSOR_ACCEL_L ? SDL_SENSOR_ACCEL : e->sensor == SDL_SENSOR_GYRO_L ? SDL_SENSOR_GYRO : e->sensor;
     const float G = SDL_STANDARD_GRAVITY, TURN = 6.28318531f;
     pthread_mutex_lock(&motion_lock);

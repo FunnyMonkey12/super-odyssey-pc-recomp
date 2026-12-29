@@ -44,10 +44,12 @@ and NVN graphics are reimplemented on Vulkan.
 - **Image options**: DLSS / DLAA, FSR 1 / 2 / 3.1 / 4 (FSR 4 on RX 9000 only), XeSS, FSR and DLSS frame generation
   (beta), Reflex; HUD at full resolution after upscaling; FXAA / SMAA; 2x / 4x shadows, shadow quality and distance;
   texture detail and 16x AF; bloom, motion blur, smooth gradients, ambient occlusion, native HDR with grading, field of
-  view, sharper HUD, Snapshot Mode at full rate / Clean Snapshot Mode, Docked / Handheld mode, dynamic resolution.
+  view, shadows on walls off, sharper HUD, Snapshot Mode at full rate / Clean Snapshot Mode, Docked / Handheld mode, dynamic resolution.
 - **Stereoscopic 3D** (Display, off by default): the scene drawn from two cameras every frame, side by side or over /
   under for 3D TVs and projectors, or woven for Acer SpatialLabs and Samsung Odyssey 3D screens through their LeiaSR
   runtime (Windows; Linux x86-64 with Leia's runtime, not yet tried on a 3D screen there), with auto convergence ([docs/STEREO-3D.md](docs/STEREO-3D.md)).
+- **Hide stutters** (Performance, automatic by default): the game keeps one to three finished frames in hand, so a single
+  slow one doesn't show, for as many frames of input delay.
 - **Weak-PC ready**: shaders prepared before first play and re-prepared automatically after updates; an unseen effect
   builds once and is kept. First start on integrated graphics or a discrete card with <=2.5 GB VRAM picks the **low-end
   preset** (50% internal resolution, dynamic resolution, gradients off) and Low memory under 12 GB RAM. The menu has
@@ -62,7 +64,7 @@ and NVN graphics are reimplemented on Vulkan.
 - **A settings UI drawn by the game**: **Options > PC Settings** in the game's own menus has every setting with
   the game's own layout, cursor, sounds and prompts; the **F1 / F8** menu adds tabs, presets, search (Ctrl+F), live
   picture, descriptions, recommendations and dark mode, by controller, mouse or keyboard.
-- **Extras**: built-in updates, RomFS mods, optional [SMOO-Plus](docs/smoo-plus.md) online multiplayer (off by
+- **Extras**: built-in updates, RomFS mods (with saves of their own if you like), recordings to replay and compare FPS with, optional [SMOO-Plus](docs/smoo-plus.md) online multiplayer (off by
   default), 5.1 surround, performance overlay, Discord activity (off), readable crash reports with matching signatures,
   Action Guide in your browser, Brazilian Portuguese translation installer and RecompLauncher support.
 

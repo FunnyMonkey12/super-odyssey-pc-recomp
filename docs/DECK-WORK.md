@@ -300,6 +300,30 @@ threads (`record_thread`), which loses the GPU on AMD, cause unknown.
 | The game's own work in the frames after an arrival: thousands of display lists and models set up | 25-33 ms for 3-5 frames, `rq_idle 13-22` | spread over hundreds of the game's functions, none over 5 %: nothing to replace. The Deck's hardware picks its clock itself (amd-pstate-epp), so the game can't ask for more in advance |
 | Unknown: the render thread standing still once | 44 ms in `c7_800` (frame 3829), 30 ms in `c2_handheld`, 60 ms in `e5_first` (frame 5804), everything measured at 0 | rare, not repeatable, cause open. Not the SD card (cold runs don't have more of them) and not the memory trim. Two kingdoms in turn, 17 arrivals, 24,600 frames (`f3_city`): none. The log's new line `[hitch] ... this thread ran ... ms, was ready but had no processor ..., waited ...` (Linux) tells the next time which it was |
 
+### 1.7.0 (2026-12-29)
+
+**The frame reserve** ("Hide stutters", `frame_reserve` off / auto / always; `ODYSSEY_FRAME_RESERVE=<ms>`): a long frame can't
+always be made short (the game's own work after an arrival, the save), but it can be covered. Finished frames wait in hand
+before they are shown: one of 60 normally, three while loading and for 12 s after a scene starts, two for 10 s after a late
+frame. The cost is that much input delay. Off with the menu open, 3D, frame generation, Reflex / Anti-Lag and VRR pacing.
+Pictures that stay late by half a refresh move the timeline once (`renderer_present_lag`, `[late]` in the log).
+Measured on the Deck (Docked, 100 %, `ODYSSEY_LOG_SHOWN=1`): four kingdoms 17 held pictures with it off, 5 with it on; the
+tour of 17 kingdoms at 60 FPS with single held pictures only, about one per 40 s or fewer. Textures are read ahead only in a
+frame's spare time once a scene is shown (`ODYSSEY_PREFETCH_SPARE=0`: as before).
+
+**Device lost at the start, NVIDIA on Windows**: the ASTC decoder's compute pipeline was made while the presenter's thread
+submitted. Now it is made right after the swapchain. 5 of 5 starts failed before, 0 of 45 after.
+
+**The strip under a ledge** (#203's video): the game casts one object's shadow map straight down through a box
+(`al::DepthShadowMapDirector::drawToMask`), onto everything below, so also down a wall. The Switch has it too (compared in an
+emulator at the same spot). `shadow_walls = 0` (default) leaves out surfaces the light only grazes (translate.c
+`shadowFacing`, shader variant `ground_shadow`); the dotted Mario behind a wall is the game's own and stays. #203's main
+fault (shadows gone at some camera angles, RX 7800 XT) can't be reproduced here and stays open.
+
+**Asked for, not in it**: #249 / #333 (randomizer) and #320 (co-op) are programs that run inside the game; only the pinned
+SMOO-Plus builds can. #278 is another console's program. #277 waits for its reporter. #393 and #385 are crashes in the
+game's own code, not found yet.
+
 ## Pull requests (all read completely; 359, 360, 362, 363 merged 2026-12-23)
 
 | PR | What | Verdict | Tested |

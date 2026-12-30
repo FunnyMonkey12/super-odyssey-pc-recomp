@@ -57,9 +57,13 @@ struct OdysseyPoseFrame {
     uint64_t span_lo[(MAX_SAMPLES + 1) * MAX_SLOTS], span_hi[(MAX_SAMPLES + 1) * MAX_SLOTS];
     unsigned rigid_cap, rigid_count;  // (cap: a power of two, open addressing by hash)
     Rigid *rigid;
+    // (A bit per hash in the tables, asked first: in New Donk City a draw looks up some 9,000 blocks and finds 20, and
+    // the tables are too big for each miss to go there.)
+    uint64_t rigid_bits[1024], effect_bits[16];
     unsigned effect_cap, effect_count;  // (the same, by address)
     Effect *effects;
 };
+#define RIGID_BIT(hash) ((unsigned)((hash) >> 40) & 65535)  // (not the bits that place it in the table)
 static uint64_t rigid_hash(const void *m) {
     const uint64_t *w = m;
     uint64_t h = 0x9e3779b97f4a7c15ull;
@@ -318,6 +322,7 @@ static void rigid_add(OdysseyPoseFrame *frame, const Pose *pose, float back) {
                 r.val[row * 4 + col] = cur[col * 4 + row] + back * (prev[col * 4 + row] - cur[col * 4 + row]);
             }
         r.hash = rigid_hash(r.key);
+        frame->rigid_bits[RIGID_BIT(r.hash) >> 6] |= 1ull << (RIGID_BIT(r.hash) & 63);
         unsigned at = (unsigned)r.hash & (frame->rigid_cap - 1);
         while (frame->rigid[at].hash && (frame->rigid[at].hash != r.hash || memcmp(frame->rigid[at].key, r.key, 48)))
             at = (at + 1) & (frame->rigid_cap - 1);
@@ -415,6 +420,7 @@ static bool effect_moved(const Emitter *e) {  // (as blend_moved, by the transla
     return jump <= 60.0f * 60.0f || (e->stepped && change <= 0.25f * jump);
 }
 
+static unsigned effect_bit(uint64_t address) { return (unsigned)((address >> 4) * 0x9E3779B97F4A7C15ull >> 54); }
 static unsigned effect_slot(uint64_t address, unsigned cap) { return (unsigned)(((address >> 4) * 0x9E3779B97F4A7C15ull) >> 40) & (cap - 1); }
 static void effects_add(OdysseyPoseFrame *frame, float back) {
     if (emitter_tick != previous_tick || !emitter_count) return;
@@ -429,6 +435,7 @@ static void effects_add(OdysseyPoseFrame *frame, float back) {
         while (frame->effects[at].address && frame->effects[at].address != e->block) at = (at + 1) & (cap - 1);
         if (!frame->effects[at].address) frame->effect_count++;
         frame->effects[at].address = e->block;
+        frame->effect_bits[effect_bit(e->block) >> 6] |= 1ull << (effect_bit(e->block) & 63);
         for (unsigned j = 0; j < EFFECT_FLOATS; j++) frame->effects[at].val[j] = e->now[j] + back * (e->was[j] - e->now[j]);
     }
 }
@@ -692,6 +699,7 @@ const float *odyssey_pose_render_rigid(const void *block, uint64_t size) {
     if (!render_frame || !render_frame->rigid_count || size < 48) return NULL;
     log_rigid_asks++;
     uint64_t h = rigid_hash(block);
+    if (!(render_frame->rigid_bits[RIGID_BIT(h) >> 6] >> (RIGID_BIT(h) & 63) & 1)) return NULL;
     const Rigid *t = render_frame->rigid;
     unsigned mask = render_frame->rigid_cap - 1;
     for (unsigned at = (unsigned)h & mask; t[at].hash; at = (at + 1) & mask)
@@ -701,6 +709,8 @@ const float *odyssey_pose_render_rigid(const void *block, uint64_t size) {
 
 const void *odyssey_pose_render_effect(uint64_t address, uint64_t size) {
     if (!render_frame || !render_frame->effect_count || size <= EFFECT_MATRICES || size > EFFECT_BLOCK) return NULL;
+    unsigned bit = effect_bit(address);
+    if (!(render_frame->effect_bits[bit >> 6] >> (bit & 63) & 1)) return NULL;
     const Effect *t = render_frame->effects;
     unsigned mask = render_frame->effect_cap - 1;
     for (unsigned at = effect_slot(address, mask + 1); t[at].address; at = (at + 1) & mask) {

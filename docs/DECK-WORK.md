@@ -310,7 +310,10 @@ Pictures that stay late by half a refresh move the timeline once (`renderer_pres
 Measured on the Deck (Docked, 100 %, `ODYSSEY_LOG_SHOWN=1`): four kingdoms 17 held pictures with it off, 5 with it on; the
 tour of 17 kingdoms at 60 FPS with single held pictures only, about one per 40 s or fewer; the same tour with the final build (`final_0..2`): 2 held pictures outside the first 12 s after an
 arrival. The step from three frames in hand to one, 12 s after a scene starts, is a 50 ms `[hitch]` line with `vsync 48`: the
-game waits while the pictures in hand go out, nothing shows. Textures are read ahead only in a
+game waits while the pictures in hand go out, nothing shows. Windows (RTX 4090, New Donk City, 33 s, vsync, nothing else
+running, in turns with 1.6.0): 1.7.0 8 runs, no held picture after the first second; 1.6.0 8 runs, 10 held in two of them.
+Earlier runs froze for 135-146 ms (render and presenter threads both standing, twice, with other games running) and once for
+138 ms (present to shown 123 ms): not seen again in those 16 runs, cause open. Textures are read ahead only in a
 frame's spare time once a scene is shown (`ODYSSEY_PREFETCH_SPARE=0`: as before).
 
 **Device lost at the start, NVIDIA on Windows**: the ASTC decoder's compute pipeline was made while the presenter's thread

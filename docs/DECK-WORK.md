@@ -308,7 +308,9 @@ before they are shown: one of 60 normally, three while loading and for 12 s afte
 frame. The cost is that much input delay. Off with the menu open, 3D, frame generation, Reflex / Anti-Lag and VRR pacing.
 Pictures that stay late by half a refresh move the timeline once (`renderer_present_lag`, `[late]` in the log).
 Measured on the Deck (Docked, 100 %, `ODYSSEY_LOG_SHOWN=1`): four kingdoms 17 held pictures with it off, 5 with it on; the
-tour of 17 kingdoms at 60 FPS with single held pictures only, about one per 40 s or fewer. Textures are read ahead only in a
+tour of 17 kingdoms at 60 FPS with single held pictures only, about one per 40 s or fewer; the same tour with the final build (`final_0..2`): 2 held pictures outside the first 12 s after an
+arrival. The step from three frames in hand to one, 12 s after a scene starts, is a 50 ms `[hitch]` line with `vsync 48`: the
+game waits while the pictures in hand go out, nothing shows. Textures are read ahead only in a
 frame's spare time once a scene is shown (`ODYSSEY_PREFETCH_SPARE=0`: as before).
 
 **Device lost at the start, NVIDIA on Windows**: the ASTC decoder's compute pipeline was made while the presenter's thread

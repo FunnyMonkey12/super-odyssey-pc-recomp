@@ -219,5 +219,6 @@
     },
     "notes": "Linux / Steam Deck (experimental): a Vulkan 1.3 driver, fuse3 if needed."
   },
-  "exit_codes": { "0": "ok" }
+  "exit_codes": { "0": "ok" },
+  "handles_discord_presence": true
 }

@@ -8,6 +8,9 @@
 #include <stdarg.h>
 #include <pthread.h>
 #include <stdatomic.h>
+#if defined(__x86_64__) || defined(_M_X64)
+#include <xmmintrin.h>  // _mm_sfence
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <dirent.h>
@@ -1509,6 +1512,18 @@ static void dq_run(DqHdr *h) {
     }
 }
 
+// What the calls above wrote must have left this core before dq_r says so and another thread submits it. RADV writes its
+// command buffers and upload buffers through a write-combined mapping, and x86 doesn't order such writes with an ordinary
+// store: the last ones can wait in the core's buffers while this thread spins, and the GPU runs what that memory held
+// before. (Measured on a Ryzen 7 5700X3D + RX 7900 XT with a marker written to such memory just before dq_r: missing in
+// 5,099 of 6.6 million syncs, up to 8.7 us; with this in none of 6.7 million. mkw-recomp found the same bug in its recorder
+// thread, there with GPU resets: github.com/adriadam10/mkw-recomp/pull/281.) ARM's release store waits for them.
+static inline void dq_flush_writes(void) {
+#if defined(__x86_64__) || defined(_M_X64)
+    _mm_sfence();
+#endif
+}
+
 static void *dq_main(void *arg) {
     (void)arg;
     plat_thread_guest_priority(true);
@@ -1549,8 +1564,9 @@ static void *dq_main(void *arg) {
             DqHdr *h = (DqHdr *)(dq_ring + r % DQ_RING);
             if (h->op != DQ_SKIP) dq_run(h);
             r += h->size;
-            if ((++batch_n & 63) == 0) atomic_store_explicit(&dq_r, r, memory_order_release);
+            if ((++batch_n & 63) == 0) { dq_flush_writes(); atomic_store_explicit(&dq_r, r, memory_order_release); }
         }
+        dq_flush_writes();
         atomic_store_explicit(&dq_r, r, memory_order_release);
     }
     return NULL;

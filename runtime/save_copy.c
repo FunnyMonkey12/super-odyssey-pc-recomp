@@ -54,25 +54,28 @@ static bool own_file(const char *p) {
     return false;
 }
 
-// Every file under src: copied to dst, or (dst NULL) made one of its own
+// Every file under src: copied to dst, up to the first that can't be; or (dst NULL) made one of its own, going on after
+// one that can't be
 static bool walk(const char *src, const char *dst, int depth) {
     DIR *d = depth < 32 ? opendir(src) : NULL;
     if (!d) return false;
     bool ok = !dst || !mkdir(dst, 0755) || errno == EEXIST;
-    for (struct dirent *e; ok && (errno = 0, e = readdir(d));) {
+    for (struct dirent *e; (ok || !dst) && (errno = 0, e = readdir(d));) {
         if (e->d_name[0] == '.') continue;  // (".", "..", and hidden files such as .DS_Store aren't the game's)
         char from[2048], to[2048];
         struct stat st;
-        ok = snprintf(from, sizeof from, "%s/%s", src, e->d_name) < (int)sizeof from &&
-             (!dst || snprintf(to, sizeof to, "%s/%s", dst, e->d_name) < (int)sizeof to);
-        if (!ok) break;
-        if (stat(from, &st)) {
-            if (!dst && errno == ENOENT) continue;  // (a temporary name, listed before own_file renamed it)
+        if (snprintf(from, sizeof from, "%s/%s", src, e->d_name) >= (int)sizeof from ||
+            (dst && snprintf(to, sizeof to, "%s/%s", dst, e->d_name) >= (int)sizeof to)) {
             ok = false;
-        } else if (S_ISDIR(st.st_mode)) ok = walk(from, dst ? to : NULL, depth + 1);
-        else if (S_ISREG(st.st_mode)) ok = dst ? copy_file(from, to) : own_file(from);
+        } else if (stat(from, &st)) {
+            if (dst || errno != ENOENT) ok = false;  // (else a temporary name, listed before own_file renamed it)
+        } else if (S_ISDIR(st.st_mode)) {
+            if (!walk(from, dst ? to : NULL, depth + 1)) ok = false;
+        } else if (S_ISREG(st.st_mode)) {
+            if (!(dst ? copy_file(from, to) : own_file(from))) ok = false;
+        }
     }
-    if (errno && ok) ok = false;  // (the folder couldn't be read to its end)
+    if (errno) ok = false;  // (the folder couldn't be read to its end)
     closedir(d);
     return ok;
 }

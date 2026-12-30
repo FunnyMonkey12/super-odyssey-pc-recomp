@@ -984,7 +984,8 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
 // "Own saves for mods" (save_per_mods): with mods on, each set of them has a folder of its own in the profile's,
 // mods-<hash of the set>, begun as a copy of the profile's saves; mods.txt in it names them. With none on: the profile's.
 // 1.7.0 began it with hard links, one file under both names: what the game wrote for the mods was in the profile's saves
-// too. Such a folder's files are given copies of their own before the game has them.
+// too. Such a folder's files are given copies of their own before the game has them. One that can't be copied stays shared
+// until a later start can: the folder is used all the same, for what was played since may be in its other files.
 static const char *mods_save_dir(const char *base) {
     static char dir[96];
     uint32_t h = 2166136261u;
@@ -999,10 +1000,7 @@ static const char *mods_save_dir(const char *base) {
     snprintf(dir, sizeof dir, "%s/mods-%08x", base, h);
     struct stat st;
     if (!stat(dir, &st)) {
-        if (!save_own_files(dir)) {
-            LOG("[fs] %s shares files with other saves and they couldn't be copied: the profile's saves\n", dir);
-            return base;
-        }
+        if (!save_own_files(dir)) LOG("[fs] %s still shares files with other saves: they couldn't be copied, the next start tries again\n", dir);
         LOG("[fs] this set of mods' own saves (%s)\n", dir);
         return dir;
     }

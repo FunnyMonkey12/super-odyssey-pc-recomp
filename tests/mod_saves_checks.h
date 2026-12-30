@@ -29,8 +29,8 @@ static bool hard_link(const char *from, const char *to) {
 #endif
 }
 
-// The game's own way to a save file: the file system for part i, OpenFile(read/write), Write at 0
-static bool guest_writes(Service *fsp, int part, const char *name, const char *text) {
+// The game's own way to a save file: the file system for part i, OpenFile(read/write), then Write or Read at 0
+static bool guest_file(Service *fsp, int part, const char *name, bool write, char *data, size_t n) {
     Call c;
     if (part == 2) call_init(&c, 18);              // OpenSdCardFileSystem
     else call_init(&c, 51), c.raw[0x20] = (uint8_t)part;  // OpenSaveDataFileSystem, attribute.type
@@ -44,15 +44,22 @@ static bool guest_writes(Service *fsp, int part, const char *name, const char *t
     bool ok = c.resp.result == 0 && c.resp.nobjects == 1;
     if (ok) {
         Service *file = c.resp.objects[0];
-        call_init(&c, 1);
-        in32(&c, 0), in32(&c, 0), in64(&c, 0), in64(&c, (int64_t)strlen(text));
-        buf(&c, (void *)text, strlen(text), false);
+        call_init(&c, write ? 1 : 0);
+        in32(&c, 0), in32(&c, 0), in64(&c, 0), in64(&c, (int64_t)n);
+        buf(&c, data, n, !write);
         call_run(&c, file);
         ok = c.resp.result == 0;
         file->on_close(file);
     }
     fs->on_close(fs);
     return ok;
+}
+static bool guest_writes(Service *fsp, int part, const char *name, const char *text) {
+    return guest_file(fsp, part, name, true, (char *)text, strlen(text));
+}
+static bool guest_reads(Service *fsp, int part, const char *name, const char *text) {
+    char got[64] = {0};
+    return guest_file(fsp, part, name, false, got, sizeof got - 1) && !strcmp(got, text);
 }
 
 // Every part's two files under dir say text (the second one is in a folder of the part's)
@@ -102,7 +109,7 @@ static void clear_saves(const char *dir) {
 
 static void mod_saves_checks(Service *fsp) {
     static char mods[300];
-    char p[340], q[340];
+    char p[340], q[340], o[340];
     mkdir("save", 0755);
     for (int profile = 1; profile <= 3; profile += 2) {
         const char *base = profile == 1 ? "save" : "save/profile-3";
@@ -135,17 +142,26 @@ static void mod_saves_checks(Service *fsp) {
         check(has_text(q, "NORMAL"), "no mods on: a linked file is left as it is");
         put_text(p, "normal");
 
-        // ---- one of them can't be copied (a folder has the temporary name): nothing goes into the shared files as the mods'
+        // ---- one of them can't be copied (a folder has the temporary name), beside one that isn't linked any more and has
+        // newer progress
         g_test_mods = 1;
+        unlink(q), put_text(q, "newer!");
         snprintf(p, sizeof p, "%s/save_1/a.bin.own", mods), mkdir(p, 0755);
         test_fs_reset();
-        check(!strcmp(fs_save_dir(), base), "a linked file that can't be copied: the profile's saves, as for a failed copy");
-        check(all_say(base, "normal") && all_say(mods, "normal"), "and every file is still whole");
+        check(!strcmp(fs_save_dir(), mods), "a linked file that can't be copied: the mods' saves all the same");
+        check(guest_reads(fsp, 0, "/a.bin", "newer!"), "the game gets the newer progress in a file of its own");
+        check(all_say(base, "normal"), "the profile's saves are unchanged");
+        snprintf(o, sizeof o, "%s/save_1/a.bin", mods);
+        check(has_text(o, "normal"), "the file that couldn't be copied is still whole");
+        check(guest_writes(fsp, 0, "/sub/b.bin", "modded") && guest_writes(fsp, 1, "/sub/b.bin", "modded") &&
+              guest_writes(fsp, 2, "/a.bin", "modded") && guest_writes(fsp, 2, "/sub/b.bin", "modded") && all_say(base, "normal"),
+              "the other linked files have copies of their own");
         rmdir(p);
 
         put_text(p, "half");  // (a copy an earlier start didn't finish)
         test_fs_reset();
-        check(!strcmp(fs_save_dir(), mods) && all_say(mods, "normal"), "linked before: the mods' saves, with what was in them");
+        check(!strcmp(fs_save_dir(), mods) && has_text(o, "normal") && has_text(q, "newer!"),
+              "the next start: the mods' saves, with what was in them");
         check(access(p, 0) != 0, "no temporary file is left");
         check(write_all(fsp, "modded") && all_say(mods, "modded"), "the game writes to them");
         check(all_say(base, "normal"), "linked before: the profile's saves are unchanged");

@@ -13778,6 +13778,8 @@ static void ImGui::NavUpdateWindowing()
             g.NavWindowingTimer = g.NavWindowingHighlightAlpha = 0.0f;
             g.NavWindowingAccumDeltaPos = g.NavWindowingAccumDeltaSize = ImVec2(0.0f, 0.0f);
             g.NavWindowingToggleLayer = start_windowing_with_gamepad ? true : false; // Gamepad starts toggling layer
+            if (start_windowing_with_gamepad)
+                g.NavWindowingToggleKey = ImGuiKey_NavGamepadMenu; // (port, #383: a keyboard key while the button is held asked for ImGuiKey_None below and asserted)
             g.NavInputSource = start_windowing_with_keyboard ? ImGuiInputSource_Keyboard : ImGuiInputSource_Gamepad;
             if (g.NavWindow == NULL)
                 just_started_windowing_from_null_focus = true;

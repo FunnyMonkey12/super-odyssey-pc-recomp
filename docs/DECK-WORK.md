@@ -325,6 +325,17 @@ emulator at the same spot). `shadow_walls = 0` (default) leaves out surfaces the
 `shadowFacing`, shader variant `ground_shadow`); the dotted Mario behind a wall is the game's own and stays. #203's main
 fault (shadows gone at some camera angles, RX 7800 XT) can't be reproduced here and stays open.
 
+**Found in the players' logs on 2026-12-30, for 1.8.0**:
+- **#383** the menu stops the game: X / Square held on a controller, then a key on the keyboard (ImGui 1.91.9 asks for a
+  toggle key it never set). Fixed: `NavUpdateWindowing` sets the pad button as that key.
+- **#297** FSR frame generation "0% with frame generation" at 4K, FSR 4 Native AA, `game_dynres = 1`: with Native AA the upscaler takes
+  only a scene of the full size (`temporal_dimensions_supported`), so it stops whenever the game lowers its resolution, and frame
+  generation, which gets its depth and motion from it, with it. The context is made anew on each return (his frames there: up to 94 ms).
+  Reproduced without frame generation (`dyn1` / `dyn0`, Radeon integrated, 1440p, FSR 3.1 Native AA, Sand): on, 1 frame upscaled in the
+  run; off, over 1,440. To do: the upscaler fed with the lowered scene, the output size kept. Not looked at: the Quality modes.
+- **#203** the RX 7800 XT's driver refuses shader libraries (`pipeline library (part 0x2 / 0x4) failed: -1`, the log stops
+  counting at 10) in both of the player's logs, in none of the two other AMD logs looked at. Asked for a run with `ODYSSEY_NO_GPL=1`.
+
 **Asked for, not in it**: #249 / #333 (randomizer) and #320 (co-op) are programs that run inside the game; only the pinned
 SMOO-Plus builds can. #278 is another console's program. #277 waits for its reporter. #393 and #385 are crashes in the
 game's own code, not found yet.

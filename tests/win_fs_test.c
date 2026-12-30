@@ -78,9 +78,12 @@ ModFile *mods_find(ModFile *v, int n, const char *rel) {
 }
 void mods_tally(int mod, int what) { (void)mod, (void)what; }
 void mods_files_free(ModFile *v, int n) { (void)v, (void)n; }
-int mods_count(void) { return 0; }
-const ModInfo *mods_get(int i) { (void)i; return NULL; }
-bool romfs_copy_tree(const char *s, const char *d, void (*p)(uint64_t, uint64_t)) { (void)s, (void)d, (void)p; return false; }
+static int g_test_mods;  // (how many mods are on: mod_saves_checks.h)
+int mods_count(void) { return g_test_mods; }
+const ModInfo *mods_get(int i) {
+    static const ModInfo mod = {.id = "Made up/romfs", .name = "Made up", .on = true};
+    return i < g_test_mods ? &mod : NULL;
+}
 
 uint8_t *yaz0_decode(const uint8_t *in, size_t n, size_t *out_n) {
     (void)in, (void)n;
@@ -205,6 +208,8 @@ static bool temp_dir(char *out, size_t n) {
 static bool fd_closed(int fd) { return fd < 0 || _get_osfhandle(fd) == -1; }
 
 static bool exists(const char *p) { return _access(p, 0) == 0; }
+
+#include "mod_saves_checks.h"
 
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -389,6 +394,13 @@ int main(void) {
 
     snprintf(host, sizeof host, "%s/sdcard", root);
     _rmdir(host);
+
+    // ---- "Own saves for mods"
+    char cwd[512];
+    _putenv_s("ODYSSEY_SAVE_DIR", "");
+    if (!_getcwd(cwd, sizeof cwd) || _chdir(root)) return 2;
+    mod_saves_checks(fsp);
+    if (_chdir(cwd)) return 2;
     _rmdir(root);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

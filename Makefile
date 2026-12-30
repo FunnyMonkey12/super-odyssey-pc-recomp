@@ -461,10 +461,11 @@ test-fs-hostfs:
 else
 FS_HOSTFS_TEST := $(B)/test_fs_hostfs
 $(FS_HOSTFS_TEST): tests/fs_hostfs_test.c runtime/services/fs.c runtime/ipc.c runtime/ipc.h runtime/kernel.h \
+		tests/mod_saves_checks.h runtime/save_copy.c runtime/save_copy.h \
 		runtime/hle.h runtime/rt.h runtime/cpu.h runtime/platform.h runtime/mods.h runtime/paths.h runtime/romfs_read.h
 	@mkdir -p $(dir $@)
 	$(CC) -O2 -g -fno-strict-aliasing -Wall -Wno-unused-function -Wno-format -Iruntime -Iruntime/nvn $(OSFLAGS) \
-		-o $@ tests/fs_hostfs_test.c runtime/services/fs.c runtime/ipc.c -lpthread
+		-o $@ tests/fs_hostfs_test.c runtime/services/fs.c runtime/save_copy.c runtime/ipc.c -lpthread
 
 test-fs-hostfs: $(FS_HOSTFS_TEST)
 	$(FS_HOSTFS_TEST)
@@ -565,10 +566,11 @@ $(WIN_BSD_TEST): tests/win_bsd_reboot_test.c tests/bsd_test_stubs.c runtime/serv
 
 WIN_FS_TEST := $(B)/win_fs_test.exe
 $(WIN_FS_TEST): tests/win_fs_test.c runtime/services/fs.c runtime/ipc.c runtime/ipc.h runtime/kernel.h runtime/hle.h \
+		tests/mod_saves_checks.h runtime/save_copy.c runtime/save_copy.h \
 		runtime/rt.h runtime/cpu.h runtime/platform.h runtime/mods.h runtime/paths.h runtime/romfs_read.h
 	@mkdir -p $(dir $@)
 	$(WIN_CC) -O2 -g -fno-strict-aliasing -Wall -Wno-unused-function -Wno-format -Iruntime -Iruntime/nvn \
-		-o $@ tests/win_fs_test.c runtime/services/fs.c runtime/ipc.c $(WIN_TEST_LIBS)
+		-o $@ tests/win_fs_test.c runtime/services/fs.c runtime/save_copy.c runtime/ipc.c $(WIN_TEST_LIBS)
 
 WIN_WINE_TEST := $(B)/win_wine_test.exe
 $(WIN_WINE_TEST): tests/win_wine_test.c

@@ -39,6 +39,11 @@
       { "path": "{local}/super-odyssey-pc-recomp/save", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main" },
       { "path": "{data}/save" }
     ],
+    "mods": [
+      { "path": "{install}/mods", "if": "{install}/extracted/exefs/main" },
+      { "path": "{local}/super-odyssey-pc-recomp/mods", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main" },
+      { "path": "{data}/mods" }
+    ],
     "logs": [
       { "path": "{install}", "if": "{install}/SuperOdysseyRecomp.exe" },
       { "path": "{install}", "if": "{install}/extracted/exefs/main" },
@@ -46,6 +51,9 @@
       { "path": "{data}" }
     ]
   },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" }
+  ],
   "config": [
     {
       "format": "ini",

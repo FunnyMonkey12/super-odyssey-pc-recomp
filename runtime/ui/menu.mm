@@ -2933,7 +2933,9 @@ static void tab_system(float scale) {
         case UPD_READY: snprintf(value, sizeof value, tr_fmt("%s installed"), s.latest); what = value; break;
         case UPD_FAILED: what = "Didn't work"; snprintf(desc, sizeof desc, "%s", s.error); break;
         }
-        if (s.state == UPD_UNCONFIGURED || s.state == UPD_CHECKING || s.state == UPD_DOWNLOADING) opt_disable_next();
+        bool launcher = updater_by_launcher();
+        if (launcher) what = "RecompLauncher", snprintf(desc, sizeof desc, "RecompLauncher brings new versions of the game.");
+        if (launcher || s.state == UPD_UNCONFIGURED || s.state == UPD_CHECKING || s.state == UPD_DOWNLOADING) opt_disable_next();
         if (opt_action("Check for updates", what, desc) && (s.state == UPD_IDLE || s.state == UPD_LATEST || s.state == UPD_FAILED))
             updater_check();
         if (s.can_install && (s.state == UPD_AVAILABLE || s.state == UPD_FAILED)) {
@@ -2949,7 +2951,7 @@ static void tab_system(float scale) {
             char repo[600];
             snprintf(repo, sizeof repo, "https://github.com/%s", updater_repo());
             if (opt_action("Project page", "", "Opens the project's GitHub page in your browser.")) SDL_OpenURL(repo);
-            if (opt_toggle("Check at start", &g_settings.check_updates, true,
+            if (!launcher && opt_toggle("Check at start", &g_settings.check_updates, true,
                            "Looks for a new release each time the game starts (in the background; only GitHub is contacted, "
                            "and nothing about you or your game is sent)."))
                 settings_save();

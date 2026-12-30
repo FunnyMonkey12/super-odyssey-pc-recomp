@@ -196,6 +196,7 @@ This version ||| Esta versão
 The version of Super Odyssey PC Recomp you're running. ||| A versão do Super Odyssey PC Recomp que você está executando.
 Check for updates ||| Procurar atualizações
 Looks for a newer release on the project's GitHub page. ||| Procura uma versão mais nova na página do projeto no GitHub.
+RecompLauncher brings new versions of the game. ||| O RecompLauncher traz as versões novas do jogo.
 Check now ||| Procurar agora
 Project page ||| Página do projeto
 Opens the project's GitHub page in your browser. ||| Abre a página do projeto no GitHub no seu navegador.

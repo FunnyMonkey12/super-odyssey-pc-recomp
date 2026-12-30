@@ -196,6 +196,7 @@ This version ||| 현재 버전
 The version of Super Odyssey PC Recomp you're running. ||| 실행 중인 Super Odyssey PC Recomp의 버전입니다.
 Check for updates ||| 업데이트 확인
 Looks for a newer release on the project's GitHub page. ||| 프로젝트의 GitHub 페이지에서 새 릴리스를 찾습니다.
+RecompLauncher brings new versions of the game. ||| 게임의 새 버전은 RecompLauncher가 설치합니다.
 Check now ||| 지금 확인
 Project page ||| 프로젝트 페이지
 Opens the project's GitHub page in your browser. ||| 브라우저에서 프로젝트의 GitHub 페이지를 엽니다.

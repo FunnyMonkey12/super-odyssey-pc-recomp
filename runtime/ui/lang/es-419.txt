@@ -504,6 +504,7 @@ Moving the mouse turns the camera. While you play, the pointer stays in the wind
 Leaves out the wait on the Joy-Con instructions screen before the title screen. Applies at the next start. The game's own tips while playing ("You can also shake the controller", the Joy-Con videos) stay, as on the Switch. ||| Omite la espera en la pantalla inicial de instrucciones de los Joy-Con antes del título. Se aplica al próximo inicio. Los consejos durante el juego se conservan.
 The version of Super Odyssey PC Recomp you're running. ||| La versión de Super Odyssey PC Recomp que estás usando.
 Looks for a newer release on the project's GitHub page. ||| Busca una versión más nueva en la página de GitHub del proyecto.
+RecompLauncher brings new versions of the game. ||| RecompLauncher trae las versiones nuevas del juego.
 Opens the project's GitHub page in your browser. ||| Abre la página de GitHub del proyecto en tu navegador.
 Looks for a new release each time the game starts (in the background; only GitHub is contacted, and nothing about you or your game is sent). ||| Busca una nueva versión en cada inicio (en segundo plano; solo contacta a GitHub sin enviar datos tuyos ni de tu juego).
 Closes Super Odyssey PC Recomp after confirmation. ||| Cierra Super Odyssey PC Recomp tras confirmar.

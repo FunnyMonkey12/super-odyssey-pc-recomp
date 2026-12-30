@@ -196,6 +196,7 @@ This version ||| 当前版本
 The version of Super Odyssey PC Recomp you're running. ||| 您正在运行的 Super Odyssey PC Recomp 版本。
 Check for updates ||| 检查更新
 Looks for a newer release on the project's GitHub page. ||| 在项目的 GitHub 页面上查找更新的版本。
+RecompLauncher brings new versions of the game. ||| 游戏的新版本由 RecompLauncher 提供。
 Check now ||| 立即检查
 Project page ||| 项目主页
 Opens the project's GitHub page in your browser. ||| 在浏览器中打开项目的 GitHub 页面。

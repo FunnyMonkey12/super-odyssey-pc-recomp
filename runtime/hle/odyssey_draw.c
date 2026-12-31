@@ -7,7 +7,8 @@
 //     or a ClippingFarArea's own) handed to every view's al::FrustumRadar - the far limit of every actor's clipping;
 //   - al::ModelLodCtrl::update: the camera distance the level of detail is chosen by (model, shadow and material
 //     levels), divided by the factor: the detailed models reach that much farther;
-//   - al::FarDistanceDitherAnimator::update: the distance its object fades out at.
+//   - al::FarDistanceDitherAnimator::update: the distance its object fades out at;
+//   - al::ActorDitherAnimator's far fade (dither_update below, no change to the game's code).
 // The camera's own far plane is left as it is. Read every game frame: a change applies at once.
 // Not 1:1 with the Switch above 1: actors farther away keep moving (they are frozen while clipped on the Switch), and
 // the CPU and GPU do more.
@@ -139,7 +140,7 @@ void odyssey_far_anim_apply(void) {
 // Characters near the camera (Graphics: "Characters fade near the camera", #372). An actor with a
 // al::ActorDitherAnimator (its InitDitherAnim file) dissolves by its distance: near ones when the byte at +0x29
 // (IsValidNearClip) is set, over the distances at +0x2c .. +0x38 (150 to 75 by default, 50 to 25 while the camera is the
-// player's), far ones before they are clipped. Off: the near part is left out for the game's characters - the far part,
+// player's), far ones before they are clipped (below). Off: the near part is left out for the game's characters - the far part,
 // Mario (who fades too, or he would fill the picture against a wall) and the map's own parts stay as they are. A
 // character: an actor whose class has "Npc" or "CapMan" / "BandMan" in its name (TalkNpc is most of them, New Donk
 // City's citizens among them), read from the RTTI both builds of the game keep. ODYSSEY_NPC_FADE=0/1; ODYSSEY_LOG_NPC_FADE=1.
@@ -159,19 +160,43 @@ static bool is_character(uint64_t actor) {
     }
     return was & 1;
 }
+// The far part and the draw distance: the fade ends at the game's own far clipping distance (alActorFunction::
+// getFarClipDistance: the scene's al::ClippingFarAreaObserver, 7000 by default) and starts 500 before it, whatever
+// "Draw distance" is. Above 1 the actor then went on to its new clipping distance as an invisible model: shadows without
+// anything to cast them in New Donk City (its citizens, power lines, traffic lights). The fade goes by the distance of the
+// actor's al::ClippingActorInfo (the animator's +0x60) minus its radius (+0x10), so for the length of the call the
+// animator gets a copy of it whose radius is larger by what the draw distance adds. (Not the observer's own distance
+// scaled for the call: actors of other threads and the clipping read that meanwhile.) An info with a box (+0x20 .. +0x37)
+// goes by its radius too then. The fields are the same in 1.0.0 and 1.4.1. ODYSSEY_FAR_FADE=0: as it was.
+static float far_clip_distance(uint64_t actor) {
+    uint64_t scene = actor ? *(uint64_t *)(uintptr_t)(actor + 0xf8) : 0;           // al::LiveActor::getSceneInfo
+    uint64_t director = scene ? *(uint64_t *)(uintptr_t)(scene + 0x10) : 0;        // al::ClippingDirector
+    uint64_t observer = director ? *(uint64_t *)(uintptr_t)(director + 0x10) : 0;  // al::ClippingFarAreaObserver
+    return observer ? *(float *)(uintptr_t)(observer + 0x20) : 0.0f;
+}
 static void dither_update(Cpu *c) {
-    static int env = -2;
-    if (env == -2) { const char *e = getenv("ODYSSEY_NPC_FADE"); env = e && *e ? atoi(e) != 0 : -1; }
-    uint64_t self = c->x[0];
-    uint8_t *near_on = (uint8_t *)(uintptr_t)(self + 0x29);
-    if ((env >= 0 ? env : g_settings.npc_fade) || !*near_on || !is_character(*(uint64_t *)(uintptr_t)(self + 0x10))) {
-        original_dither_update(c);
-        return;
+    static int env = -2, far_fade = 1;
+    if (env == -2) {
+        const char *f = getenv("ODYSSEY_FAR_FADE");
+        far_fade = !f || atoi(f) != 0;
+        const char *e = getenv("ODYSSEY_NPC_FADE");
+        env = e && *e ? atoi(e) != 0 : -1;
     }
-    uint8_t was = *near_on;
-    *near_on = 0;
+    uint64_t self = c->x[0], actor = *(uint64_t *)(uintptr_t)(self + 0x10);
+    uint8_t *near_on = (uint8_t *)(uintptr_t)(self + 0x29), near_was = *near_on;
+    if (near_was && !(env >= 0 ? env : g_settings.npc_fade) && is_character(actor)) *near_on = 0;
+    uint64_t *info = (uint64_t *)(uintptr_t)(self + 0x60), info_was = *info;
+    float k = far_fade && info_was && *(uint8_t *)(uintptr_t)(self + 0x28) ? odyssey_draw_distance() : 1.0f;
+    _Alignas(16) uint8_t copy[0x70];  // (its whole size)
+    if (k != 1.0f) {
+        memcpy(copy, (const void *)(uintptr_t)info_was, sizeof copy);
+        *(float *)(copy + 0x10) += (k - 1.0f) * far_clip_distance(actor);
+        *(float *)(copy + 0x20) = 1.0f, *(float *)(copy + 0x2c) = -1.0f;  // (min x > max x: no box)
+        *info = (uint64_t)(uintptr_t)copy;
+    }
     original_dither_update(c);
-    *near_on = was;
+    *info = info_was;
+    *near_on = near_was;
 }
 void odyssey_near_fade_install(uint64_t update) {
     if ((original_dither_update = dispatch_lookup(update)))

@@ -24,6 +24,7 @@
 #include "vk.h"
 #include "dlss_probe.h"
 #include "gtao.h"
+#include "shadow_fit.h"
 #include "object_motion.h"
 #include "../output_scale.h"
 // (the preparation's threads: every core but one, up to this - ODYSSEY_PREP_THREADS=<n> for measurements)
@@ -8948,16 +8949,17 @@ static void dlss_probe_scene(ShaderInfo *fs, bool final) {
         const char *probe = getenv("ODYSSEY_DLSS_PROBE");
         enabled = probe && !strcmp(probe, "1");
     }
-    bool upscale = false, occlusion = false;
+    bool upscale = false, occlusion = false, fit = false;
 #ifndef __APPLE__  // (the temporal upscalers: every Vulkan build)
     upscale = vk_temporal_enabled();
     occlusion = vk_gtao_enabled();
+    fit = vk_shadow_fit_enabled() && !g_interp_replaying;
 #endif
     extern int vk_stereo_mode(void), vk_stereo_eye(void);
     bool stereo = vk_stereo_mode() && vk_stereo_eye() != 1;  // (the scene's depth, for the convergence: once a pair)
-    if (!enabled && !upscale && !occlusion && !stereo) return;
+    if (!enabled && !upscale && !occlusion && !stereo && !fit) return;
     uint64_t frame = renderer_present_count();
-    if (!upscale && !occlusion && !stereo && frame < next_frame) return;
+    if (!upscale && !occlusion && !stereo && !fit && frame < next_frame) return;
     NvnTexture *target = st.rt.color[0];
     if (final && (target->width < 640 || target->height < 360)) return;
     unsigned k = final ? 1 : 3;  // (the scene: 3x the glow target's size, or the composite's own)
@@ -8981,6 +8983,7 @@ static void dlss_probe_scene(ShaderInfo *fs, bool final) {
 #ifndef __APPLE__  // (the temporal upscalers: every Vulkan build)
     // (ambient occlusion first: the upscalers' depth copy below is unaffected, their colour input comes later)
     if (stereo) stereo_depth_sample(depth, frame);
+    if (fit) vk_shadow_fit_measure(depth_t, frame);
     // (an in-between frame too; and both eyes of a stereo 3D frame: two scenes within one window frame)
     if (occlusion) vk_gtao_apply(color_t, depth_t, (frame * 2 + g_interp_replaying) * 2 + (vk_stereo_eye() == 1));
     if (upscale) vk_dlss_capture_depth(depth, frame);
@@ -11124,10 +11127,10 @@ static void stage_set(Prog *p, VkDescriptorSetLayout layout, uint32_t set, int s
             // (Shadow edges Soft: .w how much finer the disc is than the map's texels, which a longer Shadow distance lays
             // over more ground: translate.c softShadow. ODYSSEY_SOFT_DISTANCE=0: as wide in texels at every distance)
             if (sg && p->fkey.soft_shadow) {
-                extern float odyssey_shadow_distance(void);
+                extern float odyssey_shadow_reach(void);
                 static int by_dist = -1;
                 if (by_dist < 0) { const char *e = getenv("ODYSSEY_SOFT_DISTANCE"); by_dist = !e || atoi(e) != 0; }
-                fv = by_dist ? 1.0f / odyssey_shadow_distance() : 1.0f;
+                fv = by_dist ? 1.0f / odyssey_shadow_reach() : 1.0f;
             }
             for (int t = 0; t < si->ntex && t < 64; t++) {
                 // (the HDR composite: Bloom quality on its glow inputs only - the others read as the game reads them)

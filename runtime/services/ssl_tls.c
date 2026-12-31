@@ -320,7 +320,9 @@ static const SslTlsBackend g_backend = {
 #include <winsock2.h>
 #include <windows.h>
 #include <schannel.h>
+#define Service win32_ntsecapi_Service
 #include <security.h>
+#undef Service
 #include <wincrypt.h>
 
 struct SslTlsConn {

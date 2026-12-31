@@ -967,7 +967,7 @@ static void init(void) {
     // all 11,172: the atlas stays small). Malgun Gothic on Windows; Steam's Go Noto Kurrent on a Steam Deck / Linux.
     static ImVector<ImWchar> xranges;
     static char xfont[600];
-    if (const char *all = (strcmp(i18n_lang(), "pt-BR") && strcmp(i18n_lang(), "es-419") && strcmp(i18n_lang(), "es")) ? i18n_all_text() : NULL) {  // (Portuguese & Spanish: Latin-1, already in the fonts)
+    if (const char *all = (strcmp(i18n_lang(), "pt-BR") && strcmp(i18n_lang(), "es-419") && strcmp(i18n_lang(), "es") && strcmp(i18n_lang(), "de")) ? i18n_all_text() : NULL) {  // (Portuguese, Spanish & German: Latin-1, already in the fonts)
         ImFontGlyphRangesBuilder b;
         b.AddRanges(io.Fonts->GetGlyphRangesDefault());
         b.AddText(all);
@@ -2948,7 +2948,7 @@ static void tab_system(float scale) {
         opt_next_dropdown();
         if (opt_choice_resolved("Menu language", &g_settings.menu_language, MENU_LANG_AUTO, vals, names, MENU_LANG_COUNT - 1,
                                 now, "This menu's own language and the configuration screen's. Translations are available for "
-                                     "Korean, Brazilian Portuguese, Chinese (Simplified) and Spanish; others "
+                                     "German, Korean, Brazilian Portuguese, Chinese (Simplified) and Spanish; others "
                                      "show in English. Applies the next time the game starts."))
             settings_save();
     }

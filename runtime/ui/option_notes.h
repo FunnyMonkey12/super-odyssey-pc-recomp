@@ -190,6 +190,8 @@ static const OptionNote k_option_notes[] = {
     {"Skip the start-up controller screen", "", "On (the default)."},
     {"Save profile", "", "1 (the default)."},
     {"Skip arrival flights", "", "Off (the default), or on once you know the kingdoms."},
+    {"OpenPak online", "Connects to OpenPak for Luigi's Balloon World and online leaderboards.",
+     "Off (the default). On if you want opt-in Switch online play via openpak.org."},
 };
 
 static inline const OptionNote *option_note(const char *label) {

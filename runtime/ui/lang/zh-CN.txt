@@ -687,3 +687,11 @@ Shadows on walls ||| 墙面上的阴影
 On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| 在 Switch 上，马力欧站在边缘或悬挂时，脚下的阴影会沿着下方的墙面延伸成一条暗带。关：阴影只留在地面上。其他角色的阴影也一样。立即生效。
 The dark strip under Mario at an edge. ||| 马力欧在边缘时下方的暗带。
 Off (the default). Switch: as on the Switch. ||| 关（默认）。Switch：与 Switch 相同。
+
+OpenPak online ||| OpenPak 联机
+OpenPak account ||| OpenPak 账号
+Sign in to OpenPak ||| 登录 OpenPak
+Sign out of OpenPak ||| 退出 OpenPak
+Cancel OpenPak sign-in ||| 取消登录 OpenPak
+Connects to OpenPak for Luigi's Balloon World and online leaderboards. ||| 连接到 OpenPak 以使用路易吉气球世界与在线排行榜。
+Off (the default). On if you want opt-in Switch online play via openpak.org. ||| 关（默认）。如需通过 openpak.org 启用可选在线功能则开启。

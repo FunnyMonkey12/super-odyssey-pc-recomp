@@ -33,6 +33,10 @@
 
 #include "../hle.h"
 #include "../ipc.h"
+#ifndef BSD_TEST_NO_HOST_NETDB
+#include "../openpak.h"
+#include "../settings.h"
+#endif
 
 #ifndef _WIN32
 #include <arpa/inet.h>
@@ -310,6 +314,21 @@ static int service_port(const char *service) {
     return se ? (int)ntohs((uint16_t)se->s_port) : 0;
 }
 
+#if !TEST_SHIM
+static bool try_openpak_redirect(const char *name, Lookup *l) {
+    if (!settings_openpak() || !name || !name[0]) return false;
+    uint8_t ip[4];
+    kernel_ungated_begin();
+    bool ok = openpak_redirect_host(name, ip);
+    kernel_ungated_end();
+    if (!ok) return false;
+    snprintf(l->name, sizeof l->name, "%s", name);
+    memcpy(l->addr[0], ip, 4);
+    l->naddr = 1;
+    return true;
+}
+#endif
+
 // GetHostByNameRequest (2, 10) / GetHostByAddrRequest (3, 11): the name (or the address) in -> (h_errno, errno, size)
 // with the serialized hostent into the output buffer. Ryujinx: a name over 255 bytes is HOST_NOT_FOUND; a host found
 // without an IPv4 address is NO_DATA (its h_errno; the errno stays what it started as).
@@ -321,11 +340,18 @@ static void do_hostent(IpcReq *req, IpcResp *resp, bool by_addr) {
     memset(&l, 0, sizeof l);
     struct addrinfo *ai = NULL;
     int rc = 0;
+    bool redirected = false;
     if (!by_addr) {
         read_string(in, l.name, sizeof l.name);
         if (strlen(l.name) > 255) {  // (the buffer can't hold one: HOST_NOT_FOUND, as Ryujinx)
             h = H_HOST_NOT_FOUND;
-        } else
+        }
+#if !TEST_SHIM
+        else if (try_openpak_redirect(l.name, &l)) {
+            redirected = true;
+        }
+#endif
+        else
             rc = host_lookup(l.name, NULL, AF_INET, 0, 0, &ai);
     } else {
         uint32_t alen = req->data_size >= 4 ? IN(uint32_t, 0) : 0;
@@ -357,7 +383,7 @@ static void do_hostent(IpcReq *req, IpcResp *resp, bool by_addr) {
         if (rc) {
             host_gai_to_hostent_error(rc, &h, &errnum);
         } else {
-            lookup_fill(&l, ai);
+            if (!redirected) lookup_fill(&l, ai);
             if (!l.naddr) {
                 h = H_NO_DATA;  // (no IPv4 address, as Ryujinx's NoAddress)
             } else {
@@ -449,15 +475,21 @@ static void do_addr_info(IpcReq *req, IpcResp *resp) {
     if (strlen(node) > 255) {  // (Ryujinx: the name check before the lookup)
         errnum = GAI_NODATA;
     } else {
-        int rc = host_lookup(node, service, family, socktype, flags & AI_NUMERICHOST, &ai);
+        Lookup l;
+        memset(&l, 0, sizeof l);
+        bool redirected = false;
+#if !TEST_SHIM
+        if (!(flags & AI_NUMERICHOST) && try_openpak_redirect(node, &l)) redirected = true;
+#endif
+        int rc = redirected ? 0 : host_lookup(node, service, family, socktype, flags & AI_NUMERICHOST, &ai);
         if (rc) {
             ret = host_gai_to_gai(rc);
             errnum = rc == EAI_SYSTEM ? GAI_SYSTEM : GAI_ADDRESS_FAMILY;
         } else {
-            Lookup l;
-            memset(&l, 0, sizeof l);
-            snprintf(l.name, sizeof l.name, "%s", node);
-            lookup_fill(&l, ai);
+            if (!redirected) {
+                snprintf(l.name, sizeof l.name, "%s", node);
+                lookup_fill(&l, ai);
+            }
             bool canon = l.canon[0] != 0;
             if (!l.naddr) {
                 ret = GAI_NODATA;  // (Ryujinx: NoData)

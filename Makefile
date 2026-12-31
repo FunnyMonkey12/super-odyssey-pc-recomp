@@ -129,7 +129,7 @@ FFMPEG   := $(or $(DEPS),/opt/homebrew/opt/ffmpeg)
 EXE      := $(B)/SuperOdysseyRecomp
 DEPINC   := -I$(SDL)/include -I$(FFMPEG)/include
 LDFLAGS  := -L$(SDL)/lib -lSDL3 -Wl,-rpath,$(SDL)/lib -L$(FFMPEG)/lib -lavformat -lavcodec -lavutil -lswscale -Wl,-rpath,$(FFMPEG)/lib \
-            -framework CoreFoundation -framework Foundation -framework Metal -framework MetalFX -framework QuartzCore -framework AppKit -framework ImageIO -framework CoreGraphics -framework UniformTypeIdentifiers
+            -framework CoreFoundation -framework Foundation -framework Security -framework Metal -framework MetalFX -framework QuartzCore -framework AppKit -framework ImageIO -framework CoreGraphics -framework UniformTypeIdentifiers
 BACKEND_SRC := $(wildcard runtime/nvn/*.m)
 BACKEND_OBJ := $(patsubst runtime/%.m,$(B)/rt/%.o,$(BACKEND_SRC))
 IMGUI_OBJ += $(B)/imgui/imgui_impl_metal.o
@@ -163,7 +163,7 @@ OSFLAGS  := -D_FILE_OFFSET_BITS=64 -D_POSIX_THREAD_SAFE_FUNCTIONS -D_CRT_RAND_S 
 GENARCH  ?= -march=x86-64-v3  # AVX2 + FMA for the lifted FP/SIMD code (simd.h); override for older CPUs
 GENFLAGS += -D_FILE_OFFSET_BITS=64 $(GENARCH)
 LDFLAGS  := -fuse-ld=lld -Wl,--stack,16777216 $(if $(DEPS),-L$(DEPS)/lib) -lSDL3 -lavformat -lavcodec -lavutil -lswscale \
-            -lvulkan-1 -lwinmm -lole32 -lruntimeobject -lshell32 -lcomdlg32 -luuid -lshaderc_shared -l:libzstd.a -lpdh -lbcrypt -lwinhttp -lwintrust -lcrypt32 -lws2_32 \
+            -lvulkan-1 -lwinmm -lole32 -lruntimeobject -lshell32 -lcomdlg32 -luuid -lshaderc_shared -l:libzstd.a -lpdh -lbcrypt -lwinhttp -lwintrust -lcrypt32 -lsecur32 -lws2_32 \
             -lwinpthread -ld3d11 -ldxgi -ldxguid \
             $(if $(CONSOLE),,-Wl$(comma)--subsystem$(comma)windows)  # no console window (log -> SuperOdysseyRecomp.log); CONSOLE=1: one
 BACKEND_SRC := $(wildcard runtime/nvn/vulkan/*.c) $(wildcard runtime/nvn/vulkan/*.cpp)
@@ -448,6 +448,20 @@ $(SSL_TRACE_TEST): tests/ssl_trace_test.c runtime/services/ssl.c runtime/ipc.c r
 .PHONY: test-ssl-trace
 test-ssl-trace: $(SSL_TRACE_TEST)
 	$(SSL_TRACE_TEST)
+
+# OpenPak Recomp API client + nsd:u FQDN expansion (runtime/openpak.c, runtime/services/nsd.c): offline checks of
+# RFC 7636 PKCE S256, /endpoints JSON parsing & Switch host redirection (nncs2 -> nat), /tls-pins SPKI pin matching,
+# and nsd:u "%" -> "lp1" expansion. No game files, no network.
+OPENPAK_TEST := $(B)/test_openpak$(if $(filter windows,$(PLATFORM)),.exe)
+$(OPENPAK_TEST): tests/openpak_test.c runtime/openpak.c runtime/openpak.h runtime/nxcrypto.c runtime/nxcrypto.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -fno-strict-aliasing -Wall -Wno-unused-function -Wno-format -Iruntime -Iruntime/nvn $(OSFLAGS) \
+		-o $@ tests/openpak_test.c runtime/openpak.c runtime/nxcrypto.c \
+		$(if $(filter windows,$(PLATFORM)),-lbcrypt -lwinhttp -lshell32 -lws2_32,) -lpthread
+
+.PHONY: test-openpak
+test-openpak: $(OPENPAK_TEST)
+	$(OPENPAK_TEST)
 
 # The host-folder filesystem (runtime/services/fs.c: fsp-srv's IFile / IDirectory on the SD card and save data):
 # tests/fs_hostfs_test.c drives service_lookup's fsp-srv entry on a temporary folder - an object's last guest reference

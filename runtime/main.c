@@ -503,6 +503,14 @@ int main(int argc, char **argv) {
     // Extended memory (#279, rt.h HEAP_MAX): the guest window grows before anything of the game is in it - after the
     // configuration page, so turning it on there applies to this start. Kept for the whole process (reboots too).
     { extern void settings_load(void); settings_load(); }
+    {
+        extern void openpak_init(const char *data_root);
+        extern void openpak_shutdown(void);
+        extern void ssl_tls_init(void);
+        openpak_init(rt_data_root());
+        ssl_tls_init();
+        atexit(openpak_shutdown);
+    }
 #ifdef _WIN32
     plat_big_cache_cores(g_settings.big_cache_cores);
 #endif

@@ -862,3 +862,11 @@ Shadows on walls ||| 벽에 지는 그림자
 On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| Switch에서는 마리오가 가장자리에 서 있거나 매달려 있으면 발밑 그림자가 아래 벽을 따라 어두운 띠로 이어집니다. 끔: 그림자가 바닥에만 남습니다. 다른 캐릭터의 그림자도 같습니다. 바로 적용됩니다.
 The dark strip under Mario at an edge. ||| 가장자리에서 마리오 아래에 생기는 어두운 띠.
 Off (the default). Switch: as on the Switch. ||| 끔(기본값). Switch: Switch와 같게.
+
+OpenPak online ||| OpenPak 온라인
+OpenPak account ||| OpenPak 계정
+Sign in to OpenPak ||| OpenPak 로그인
+Sign out of OpenPak ||| OpenPak 로그아웃
+Cancel OpenPak sign-in ||| OpenPak 로그인 취소
+Connects to OpenPak for Luigi's Balloon World and online leaderboards. ||| 루이지의 풍선 월드를 비롯한 온라인 순위표를 위해 OpenPak에 연결합니다.
+Off (the default). On if you want opt-in Switch online play via openpak.org. ||| 끄기(기본값). openpak.org를 통해 선택적으로 온라인 기능을 이용하려면 켜기.

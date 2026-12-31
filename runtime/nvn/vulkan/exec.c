@@ -11121,6 +11121,14 @@ static void stage_set(Prog *p, VkDescriptorSetLayout layout, uint32_t set, int s
             // (a layout's draw at HUD quality High: .z the enlargement's strength instead - its variant's hudSample)
             float bq = sg ? bloom_high() : 0.0f, fv = sg ? farview_mode(bq) : 0.0f;
             if (sg && p->fkey.hud_filter) bq = g_hud_draw_filter;
+            // (Shadow edges Soft: .w how much finer the disc is than the map's texels, which a longer Shadow distance lays
+            // over more ground: translate.c softShadow. ODYSSEY_SOFT_DISTANCE=0: as wide in texels at every distance)
+            if (sg && p->fkey.soft_shadow) {
+                extern float odyssey_shadow_distance(void);
+                static int by_dist = -1;
+                if (by_dist < 0) { const char *e = getenv("ODYSSEY_SOFT_DISTANCE"); by_dist = !e || atoi(e) != 0; }
+                fv = by_dist ? 1.0f / odyssey_shadow_distance() : 1.0f;
+            }
             for (int t = 0; t < si->ntex && t < 64; t++) {
                 // (the HDR composite: Bloom quality on its glow inputs only - the others read as the game reads them)
                 float z = sg && p->fkey.glow_comp ? ((g_glow_inputs >> t) & 1 ? bq : 0.0f) : bq;

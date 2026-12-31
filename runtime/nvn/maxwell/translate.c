@@ -2406,7 +2406,8 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         // Shadow edges Soft: one shadow-map compare becomes the average of 8 (each itself the hardware's 2x2 compare)
         // on a disc 4 game texels across - times the map's own enlargement (Shadow quality: rs.x), so the softness
         // is the same in the world at every quality - turned per pixel to break up the pattern. Edges fade over a
-        // few texels instead of stepping.
+        // few texels instead of stepping. With a longer Shadow distance each texel covers that much more ground: rs.w
+        // (exec.c stage_set) is one over it, or everything thin - lamp posts, benches - was averaged away far off.
         {   // ODYSSEY_SOFT_RADIUS=<game texels> (tests): the disc's radius
             const char *e = getenv("ODYSSEY_SOFT_RADIUS");
             sp(&s, "const float SOFT_R = %.3f;\n", e ? (float)atof(e) : 2.0f);
@@ -2417,7 +2418,7 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
                "float softRot() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853; }\n"
                "float softShadow(sampler2DShadow src, vec3 p, vec4 rs) {\n"
                "    vec2 texel = 1.0 / vec2(textureSize(src, 0));\n"
-               "    float r = SOFT_R * max(rs.x, 1.0), a = softRot(), cs = cos(a), sn = sin(a);\n"
+               "    float r = SOFT_R * max(rs.x * rs.w, 1.0), a = softRot(), cs = cos(a), sn = sin(a);\n"
                "    float sum = 0.0;\n"
                "    for (int i = 0; i < 8; i++) {\n"
                "        vec2 o = SOFT_DISC[i];\n"
@@ -2428,7 +2429,7 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
                "}\n"
                "float softShadowA(sampler2DArrayShadow src, vec4 p, vec4 rs) {\n"
                "    vec2 texel = 1.0 / vec2(textureSize(src, 0).xy);\n"
-               "    float r = SOFT_R * max(rs.x, 1.0), a = softRot(), cs = cos(a), sn = sin(a);\n"
+               "    float r = SOFT_R * max(rs.x * rs.w, 1.0), a = softRot(), cs = cos(a), sn = sin(a);\n"
                "    float sum = 0.0;\n"
                "    for (int i = 0; i < 8; i++) {\n"
                "        vec2 o = SOFT_DISC[i];\n"

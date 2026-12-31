@@ -30,6 +30,7 @@ extern "C" const char *dualsense_haptics_status(void); // (hle/dualsense_haptics
 #include "imgui_internal.h"  // (NavCursorVisible)
 #include "osk.h"
 #include "../game_font.h"
+#include "../openpak.h"
 #include "theme.h"
 #include "ui_anim.h"
 #include "i18n.h"
@@ -2606,6 +2607,58 @@ static void online_section(void) {
     if (name_pending) opt_next_restart();
     opt_text("Player name", g_settings.player_name, sizeof g_settings.player_name, "Link", name_desc);
     online_server_rows();
+
+    // ---- OpenPak online (opt-in Switch online replacement for Luigi's Balloon World & leaderboards)
+    const char *op_env = getenv("ODYSSEY_OPENPAK");
+    bool op_pending = !g_setup.load() && !(op_env && *op_env) && g_settings.openpak != settings_openpak();
+    char op_desc[1100];
+    snprintf(op_desc, sizeof op_desc, "%s%s%s",
+             tr("Optional, opt-in connection to OpenPak (openpak.org) for Luigi's Balloon World and online "
+                "leaderboards, shared with CFW Switch consoles and Harbor. Off by default. Uses browser OAuth 2.0 "
+                "PKCE sign-in (no passwords entered in-game) and SPKI certificate pinning. Applies the next time the "
+                "game starts."),
+             op_env && *op_env ? tr("\n\nODYSSEY_OPENPAK is set in this session's environment: this run goes by it.") : "",
+             op_pending ? tr("\n\nRestart the game to apply.") : "");
+    opt_section(op_pending ? "OpenPak - restart the game to apply" : "OpenPak");
+    if (op_pending) opt_next_restart();
+    if (opt_toggle("OpenPak online", &g_settings.openpak, false, op_desc)) {
+        if (g_settings.openpak) openpak_init(rt_data_root());
+    }
+    OpenPakStatus op_st;
+    openpak_status(&op_st);
+    char op_val[128], op_acct_desc[600];
+    if (op_st.state == OPENPAK_SIGNING_IN) {
+        snprintf(op_val, sizeof op_val, "%s", tr("Waiting for browser..."));
+        snprintf(op_acct_desc, sizeof op_acct_desc, "%s",
+                 tr("Complete sign-in in the browser tab that opened, or select Cancel sign-in."));
+    } else if (op_st.state == OPENPAK_SIGNED_IN) {
+        if (op_st.handle[0]) snprintf(op_val, sizeof op_val, "@%s", op_st.handle);
+        else snprintf(op_val, sizeof op_val, "%s", tr("Signed in"));
+        snprintf(op_acct_desc, sizeof op_acct_desc, "%s",
+                 tr("Signed in to OpenPak (recomp-smo). Your OAuth tokens are stored locally in openpak.json."));
+    } else if (op_st.state == OPENPAK_ERROR) {
+        snprintf(op_val, sizeof op_val, "%s", tr("Sign-in failed"));
+        snprintf(op_acct_desc, sizeof op_acct_desc, "%s", op_st.error[0] ? op_st.error : tr("Sign-in did not complete."));
+    } else {
+        snprintf(op_val, sizeof op_val, "%s", tr("Not signed in"));
+        snprintf(op_acct_desc, sizeof op_acct_desc, "%s",
+                 tr("Sign in with an OpenPak account in your browser to use Luigi's Balloon World and leaderboards."));
+    }
+    opt_disable_next();
+    opt_action("OpenPak account", op_val, op_acct_desc);
+    if (op_st.state == OPENPAK_SIGNING_IN) {
+        if (opt_action("Cancel OpenPak sign-in", "", tr("Stops waiting for the browser sign-in callback.")))
+            openpak_login_cancel();
+    } else if (op_st.state == OPENPAK_SIGNED_IN) {
+        if (opt_action("Sign out of OpenPak", "",
+                       tr("Revokes your session token and removes openpak.json from your data folder.")))
+            openpak_logout(rt_data_root());
+    } else {
+        if (!g_settings.openpak) opt_disable_next();
+        if (opt_action("Sign in to OpenPak", "",
+                       tr("Opens openpak.org in your default browser to authorize this port via OAuth 2.0 PKCE.")))
+            openpak_login_start(rt_data_root());
+    }
 }
 
 // Mods (runtime/mods.h): the folders in mods/ with game files, each on or off (applies the next time the game starts);

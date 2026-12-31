@@ -50,6 +50,7 @@ Settings g_settings = {
     .movie_audio = true,
     .discord_presence = false,  // (off until the player turns it on - owner 2026-11-17)
     .online = false,            // (vanilla: no network and no code mod until a player turns Online multiplayer (SMOO-Plus) on)
+    .openpak = false,           // (off by default: opt-in OpenPak online for Luigi's Balloon World & leaderboards)
     .show_fps = false,
     .overlay_size = 1, .overlay_opacity = 80,
     .overlay_corner = OVERLAY_BOTTOM_LEFT,  // (owner 2026-11-20: the performance overlay bottom left by default)
@@ -246,6 +247,14 @@ bool settings_online(void) {
     }
     return g_online_latched != 0;
 }
+static int g_openpak_latched = -1;
+bool settings_openpak(void) {
+    if (g_openpak_latched < 0) {
+        const char *e = getenv("ODYSSEY_OPENPAK");
+        g_openpak_latched = e && *e ? atoi(e) != 0 : g_settings.openpak;
+    }
+    return g_openpak_latched != 0;
+}
 static int g_handheld_latched = -1;
 bool settings_handheld(void) {
     if (g_handheld_latched < 0) {
@@ -354,6 +363,7 @@ void settings_reset_latched(void) {
     g_aniso_start = -1;
     g_game_dynres_latched = -1;
     g_online_latched = -1;
+    g_openpak_latched = -1;
     g_handheld_latched = -1;
     g_player_name_read = false;
     g_boot_captured = false;
@@ -404,6 +414,7 @@ int settings_pending_restarts(char *summary, size_t cap) {
     CHECK_PEND(b->language != c->language, "Language");
     CHECK_PEND(b->menu_language != c->menu_language, "Menu language");
     CHECK_PEND(b->online != c->online, "Online multiplayer");
+    CHECK_PEND(b->openpak != c->openpak, "OpenPak online");
     CHECK_PEND(strcmp(b->player_name, c->player_name) != 0, "Player name");
     CHECK_PEND(b->amiibo != c->amiibo, "amiibo");
     CHECK_PEND(b->skip_intro != c->skip_intro, "Skip start-up screen");
@@ -766,6 +777,7 @@ void settings_load(void) {
         else if (!strcmp(key, "mute_unfocused")) g_settings.mute_unfocused = atoi(val) != 0;
         else if (!strcmp(key, "discord_presence")) g_settings.discord_presence = atoi(val) != 0;
         else if (!strcmp(key, "online")) g_settings.online = atoi(val) != 0;
+        else if (!strcmp(key, "openpak")) g_settings.openpak = atoi(val) != 0;
         else if (!strcmp(key, "check_updates")) g_settings.check_updates = atoi(val) != 0;
         else if (!strcmp(key, "save_per_mods")) g_settings.save_per_mods = atoi(val) != 0;
         else if (!strcmp(key, "play_shows_page")) g_settings.play_shows_page = atoi(val) != 0;
@@ -987,6 +999,7 @@ void settings_save(void) {
     fprintf(f, "mute_unfocused = %d\n", g_settings.mute_unfocused);
     fprintf(f, "discord_presence = %d\n", g_settings.discord_presence);
     fprintf(f, "online = %d\n", g_settings.online);
+    fprintf(f, "openpak = %d\n", g_settings.openpak);
     fprintf(f, "check_updates = %d\n", g_settings.check_updates);
     fprintf(f, "config_at_start = %d\nplay_shows_page = %d\n", g_settings.config_at_start, g_settings.play_shows_page);
     fprintf(f, "reduce_motion = %d\n", g_settings.reduce_motion);
@@ -1127,7 +1140,7 @@ bool settings_restore_switch(char *backup, size_t backup_size) {
     KEEP(sherm_aim_x); KEEP(sherm_aim_y);
     KEEP(stick_camera_invert_x); KEEP(stick_camera_invert_y); KEEP(prompts); KEEP(language); KEEP(menu_language);
     KEEP(monitor); KEEP(volume); KEEP(volume_music); KEEP(volume_sfx); KEEP(mute_unfocused); KEEP(config_at_start); KEEP(reduce_motion); KEEP(menu_dark); KEEP(menu_guide_button); KEEP(check_updates); KEEP(discord_presence);
-    KEEP(online); KEEP(save_profile); KEEP(save_per_mods); KEEP(play_shows_page);
+    KEEP(online); KEEP(openpak); KEEP(save_profile); KEEP(save_per_mods); KEEP(play_shows_page);
 #undef KEEP
     memcpy(g_settings.gpu, keep.gpu, sizeof keep.gpu);
     memcpy(g_settings.player_name, keep.player_name, sizeof keep.player_name);

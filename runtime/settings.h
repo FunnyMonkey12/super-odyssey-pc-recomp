@@ -249,6 +249,9 @@ typedef struct {
                          // (runtime/smoo_install.c, Settings > Online) or the player's in mods/ (runtime/mods.h
                          // MOD_CODE_NEEDS_ONLINE). Off by default: vanilla, as on a Switch with no connection and no
                          // code mod, whatever is in mods/. ODYSSEY_ONLINE=0/1 overrides it (the menu's Online page).
+    bool openpak;        // "OpenPak online": optional, opt-in Switch online replacement for Luigi's Balloon World and
+                         // leaderboards (runtime/openpak.c, services/acc.c, services/nsd.c, services/sfdnsres.c,
+                         // services/ssl_tls.c). Off by default; ODYSSEY_OPENPAK=0/1 overrides it.
     bool play_shows_page;  // --play (RecompLauncher) shows the configuration page first, for its Mods tab (#311)
     bool config_at_start;  // the configuration page before the game at every start (runtime/ui/setup.mm config_run)
     bool check_updates;  // look for a newer release at start (runtime/updater.c)
@@ -334,6 +337,8 @@ const char *settings_low_end_note(void);
 bool settings_handheld(void);
 bool settings_online(void);  // the setting `online` (Online multiplayer (SMOO-Plus): the network and the code mods), or
                              // ODYSSEY_ONLINE=0 / 1 (vanilla: false)
+bool settings_openpak(void); // the setting `openpak` (OpenPak online: Luigi's Balloon World & leaderboards), or
+                             // ODYSSEY_OPENPAK=0 / 1 (default: false)
 // The account nickname (services/acc.c; a code mod's server shows it): ODYSSEY_PLAYER_NAME, else the setting
 // `player_name`, else "Link"; at most 32 bytes of UTF-8 (a character is never split)
 const char *settings_player_name(void);

@@ -22,6 +22,16 @@
 #include "../hle.h"
 #include "../ipc.h"
 #include "../nxcrypto.h"
+#include "ssl_tls.h"
+
+// Optional real TLS backend (runtime/services/ssl_tls.c), registered when OpenPak online is enabled.
+static const SslTlsBackend *g_tls_backend;
+void ssl_register_tls_backend(const SslTlsBackend *backend) { g_tls_backend = backend; }
+
+// Switch nn::ssl result codes used when real TLS is active.
+#define SSL_RES_WOULD_BLOCK MAKE_RESULT(123, 204)
+#define SSL_RES_CONN_CLOSED MAKE_RESULT(123, 206)
+#define SSL_RES_IO_ERROR    MAKE_RESULT(123, 207)
 
 // The trace stub's answer to every command that would need a TLS connection: it never opens one. Module 123 is the ssl
 // module's result module on the console (Switchbrew's result modules); description 1 is this stub's own and is NOT a
@@ -115,6 +125,7 @@ typedef struct {
     char host[0x100];         // SetHostName's string - the point of the trace
     uint8_t alpn[0x100];      // SetNextAlpnProto's {u8 size, bytes} list, as the guest sent it
     uint32_t alpn_size;
+    SslTlsConn *tls;          // active OS-native TLS handle when g_tls_backend != NULL
 } SslConnection;
 
 static void context_handler(Service *s, IpcReq *req, IpcResp *resp);
@@ -135,6 +146,10 @@ static void connection_close(Service *s) {
     SslConnection *k = s->state;
     if (!k) return;
     s->state = NULL;
+    if (k->tls && g_tls_backend) {
+        g_tls_backend->close(k->tls, !k->option[0], k->fd);
+        k->tls = NULL;
+    }
     LOG("[ssl] connection#%u closed (fd %d)\n", k->id, k->fd);
     free(k);
 }
@@ -441,41 +456,115 @@ static void connection_handler(Service *s, IpcReq *req, IpcResp *resp) {
         LOG("[ssl] connection#%u GetIoMode -> %u\n", k->id, k->io_mode);
         break;
     case 8:    // DoHandshake  (libnx sslConnectionDoHandshake)
-        LOG("[ssl] connection#%u DoHandshake host \"%s\" -> %#x (trace stub: no connection)\n", k->id, k->host,
-            SSL_TRACE_NO_CONNECTION);
+    case 9: {  // DoHandshakeGetServerCert: -> u32 size, u32 total certs, plus an out buffer
+        if (g_tls_backend && !ssl_trace()) {
+            if (!k->tls) {
+                bool verify = (k->verify_option & 1) != 0 && !k->option[2];
+                kernel_ungated_begin();
+                k->tls = g_tls_backend->handshake(k->fd, k->host, k->alpn, k->alpn_size, verify);
+                kernel_ungated_end();
+            }
+            if (!k->tls) {
+                resp->result = SSL_RES_IO_ERROR;
+                break;
+            }
+            if (req->cmd == 9) {
+                OUT(uint32_t, 0) = 0;
+                OUT(uint32_t, 4) = 0;
+                resp_size(resp, 8);
+            }
+            break;
+        }
+        if (req->cmd == 8) {
+            LOG("[ssl] connection#%u DoHandshake host \"%s\" -> %#x (trace stub: no connection)\n", k->id, k->host,
+                SSL_TRACE_NO_CONNECTION);
+        } else {
+            LOG("[ssl] connection#%u DoHandshakeGetServerCert host \"%s\", buffer %llu bytes -> %#x (trace stub: no "
+                "connection)\n",
+                k->id, k->host, (unsigned long long)(out_buf(req, 0) ? out_buf(req, 0)->size : 0), SSL_TRACE_NO_CONNECTION);
+        }
         resp->result = SSL_TRACE_NO_CONNECTION;
         break;
-    case 9:    // DoHandshakeGetServerCert: -> u32 size, u32 total certs, plus an out buffer
-        LOG("[ssl] connection#%u DoHandshakeGetServerCert host \"%s\", buffer %llu bytes -> %#x (trace stub: no "
-            "connection)\n",
-            k->id, k->host, (unsigned long long)(out_buf(req, 0) ? out_buf(req, 0)->size : 0), SSL_TRACE_NO_CONNECTION);
-        resp->result = SSL_TRACE_NO_CONNECTION;
-        break;
-    case 10:  // Read: an out buffer -> u32 size  (libnx sslConnectionRead). Data is never logged, only its size.
+    }
+    case 10: { // Read: an out buffer -> u32 size  (libnx sslConnectionRead). Data is never logged, only its size.
+        if (g_tls_backend && !ssl_trace()) {
+            IpcBuf *b = out_buf(req, 0);
+            if (!k->tls || !b || !b->size) { resp->result = SSL_RES_IO_ERROR; break; }
+            kernel_ungated_begin();
+            int n = g_tls_backend->read(k->tls, (uint8_t *)(uintptr_t)b->addr, (size_t)b->size);
+            kernel_ungated_end();
+            if (n >= 0) {
+                OUT(uint32_t, 0) = (uint32_t)n;
+                resp_size(resp, 4);
+            } else {
+                resp->result = n == -2 ? SSL_RES_WOULD_BLOCK : SSL_RES_IO_ERROR;
+            }
+            break;
+        }
         LOG("[ssl] connection#%u Read %llu bytes -> %#x (trace stub: no connection)\n", k->id,
             (unsigned long long)(out_buf(req, 0) ? out_buf(req, 0)->size : 0), SSL_TRACE_NO_CONNECTION);
         resp->result = SSL_TRACE_NO_CONNECTION;
         break;
-    case 11:  // Write: an in buffer -> u32 size  (libnx sslConnectionWrite). Data is never logged, only its size.
+    }
+    case 11: { // Write: an in buffer -> u32 size  (libnx sslConnectionWrite). Data is never logged, only its size.
+        if (g_tls_backend && !ssl_trace()) {
+            IpcBuf *b = in_buf(req, 0);
+            if (!k->tls || !b) { resp->result = SSL_RES_IO_ERROR; break; }
+            if (!b->size) { OUT(uint32_t, 0) = 0; resp_size(resp, 4); break; }
+            kernel_ungated_begin();
+            int n = g_tls_backend->write(k->tls, (const uint8_t *)(uintptr_t)b->addr, (size_t)b->size);
+            kernel_ungated_end();
+            if (n >= 0) {
+                OUT(uint32_t, 0) = (uint32_t)n;
+                resp_size(resp, 4);
+            } else {
+                resp->result = n == -2 ? SSL_RES_WOULD_BLOCK : SSL_RES_IO_ERROR;
+            }
+            break;
+        }
         LOG("[ssl] connection#%u Write %llu bytes -> %#x (trace stub: no connection)\n", k->id,
             (unsigned long long)(in_buf(req, 0) ? in_buf(req, 0)->size : 0), SSL_TRACE_NO_CONNECTION);
         resp->result = SSL_TRACE_NO_CONNECTION;
         break;
+    }
     case 12:  // Pending -> s32  (libnx sslConnectionPending)
-        OUT(int32_t, 0) = 0;
+        OUT(int32_t, 0) = (g_tls_backend && !ssl_trace() && k->tls) ? g_tls_backend->pending(k->tls) : 0;
         resp_size(resp, 4);
-        LOG("[ssl] connection#%u Pending -> 0\n", k->id);
+        if (ssl_trace()) LOG("[ssl] connection#%u Pending -> %d\n", k->id, OUT(int32_t, 0));
         break;
-    case 13:  // Peek: an out buffer -> u32 size  (libnx sslConnectionPeek). No data, only its size.
+    case 13: { // Peek: an out buffer -> u32 size  (libnx sslConnectionPeek). No data, only its size.
+        if (g_tls_backend && !ssl_trace()) {
+            IpcBuf *b = out_buf(req, 0);
+            if (!k->tls || !b || !b->size) { resp->result = SSL_RES_IO_ERROR; break; }
+            kernel_ungated_begin();
+            int n = g_tls_backend->peek(k->tls, (uint8_t *)(uintptr_t)b->addr, (size_t)b->size);
+            kernel_ungated_end();
+            if (n >= 0) {
+                OUT(uint32_t, 0) = (uint32_t)n;
+                resp_size(resp, 4);
+            } else {
+                resp->result = n == -2 ? SSL_RES_WOULD_BLOCK : SSL_RES_IO_ERROR;
+            }
+            break;
+        }
         LOG("[ssl] connection#%u Peek %llu bytes -> %#x (trace stub: no connection)\n", k->id,
             (unsigned long long)(out_buf(req, 0) ? out_buf(req, 0)->size : 0), SSL_TRACE_NO_CONNECTION);
         resp->result = SSL_TRACE_NO_CONNECTION;
         break;
-    case 14:  // Poll: (u32 events, u32 timeout ms) -> u32 events  (libnx sslConnectionPoll): nothing ever happens
-        OUT(uint32_t, 0) = 0;
+    }
+    case 14: { // Poll: (u32 events, u32 timeout ms) -> u32 events  (libnx sslConnectionPoll)
+        uint32_t ev = arg_u32(req, 0), tmo = arg_u32(req, 4);
+        uint32_t rev = 0;
+        if (g_tls_backend && !ssl_trace() && k->tls) {
+            kernel_ungated_begin();
+            rev = g_tls_backend->poll(k->tls, ev, tmo);
+            kernel_ungated_end();
+        }
+        OUT(uint32_t, 0) = rev;
         resp_size(resp, 4);
-        LOG("[ssl] connection#%u Poll events %#x timeout %u ms -> none\n", k->id, arg_u32(req, 0), arg_u32(req, 4));
+        if (ssl_trace()) LOG("[ssl] connection#%u Poll events %#x timeout %u ms -> none\n", k->id, ev, tmo);
         break;
+    }
     case 15:  // GetVerifyCertError  (libnx sslConnectionGetVerifyCertError): no error to report
         LOG("[ssl] connection#%u GetVerifyCertError -> ok (none)\n", k->id);
         break;
@@ -602,7 +691,7 @@ static void connection_handler(Service *s, IpcReq *req, IpcResp *resp) {
 
 // ------------------------------------------------------------------ the service
 SERVICE("ssl", ssl_handler) {
-    if (!ssl_trace()) {  // off: exactly the generic stub's answer and log line
+    if (!ssl_trace() && !g_tls_backend) {  // off: exactly the generic stub's answer and log line
         ipc_stub_handler(s, req, resp);
         return;
     }

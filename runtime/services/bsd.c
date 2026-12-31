@@ -351,6 +351,14 @@ bool bsd_offline(uint64_t *connects) {
     return !linked;
 }
 
+intptr_t bsd_host_fd(int32_t guest_fd) {
+    lock_take();
+    BsdSock *s = sock_at(guest_fd);
+    intptr_t h = (s && !s->closed && s->host != BSD_NO_SOCKET) ? (intptr_t)s->host : (intptr_t)-1;
+    lock_drop();
+    return h;
+}
+
 // (before the guest hears of it: what it does as connected comes after)
 static void sock_linked(BsdSock *s, bool linked) {
     lock_take();
@@ -394,6 +402,30 @@ static BsdSock *sock_take(int fd) {
 static void sock_free(BsdSock *s) {
     if (s->host != BSD_NO_SOCKET) bsd_host_close(s->host);
     free(s);
+}
+
+void bsd_close_fd(int32_t guest_fd) {
+    bsd_socket_t h = BSD_NO_SOCKET;
+    lock_take();
+    BsdSock *s = sock_at(guest_fd);
+    if (!s) {
+        lock_drop();
+        return;
+    }
+    bsd_fds[guest_fd] = NULL;
+    if (--s->refs > 0) {
+        lock_drop();
+        return;
+    }
+    s->closed = true;
+    if (s->busy > 0) {
+        h = s->host;
+        lock_drop();
+        if (h != BSD_NO_SOCKET) bsd_host_shutdown(h, 2);
+        return;
+    }
+    lock_drop();
+    sock_free(s);
 }
 
 // The end of a thread's use: a socket whose last fd went while it was in here is freed now.

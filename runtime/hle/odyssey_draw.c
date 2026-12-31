@@ -48,21 +48,33 @@ float odyssey_shadow_distance(void) {
 }
 
 // al::ShadowDirector::update, before al::DepthShadowDrawer::setNearFar (tools/odyssey_patches.py SHADOW_SITES): s3, the
-// far end of the sun's shadow map, times the factor; s0-s2 are the cascades' split distances (left as they are).
+// far end of the sun's shadow map, times the factor; s0-s2 are the cascades' split distances (left as they are). s10 and
+// s9 are the distances the shadows fade out between when the picture is lit (al::DepthShadowParam's FarFadeStart and
+// FarFadeEnd, New Donk City by day: 6000 and 8000), stored right after the call: times the factor too, or the map reached
+// farther than any shadow was seen. ODYSSEY_SHADOW_FADE=0: those two as they were.
 // ODYSSEY_LOG_SHADOW_FAR=1 logs them when they change.
 #include <string.h>
 static float sreg(Cpu *c, int n) { float f; memcpy(&f, &c->v[n], 4); return f; }
 void odyssey_shadow_far(Cpu *c) {
     float f = odyssey_shadow_distance(), v[4] = {sreg(c, 0), sreg(c, 1), sreg(c, 2), sreg(c, 3)};
-    static int lg = -1;
-    static float last[4];
-    if (lg < 0) lg = getenv("ODYSSEY_LOG_SHADOW_FAR") != NULL;
-    if (lg && memcmp(v, last, sizeof v)) {
-        memcpy(last, v, sizeof v);
-        LOG("[shadow] splits %.0f %.0f %.0f, far %.0f -> %.0f (x%g)\n", v[0], v[1], v[2], v[3], v[3] * f, f);
+    float fade[2] = {sreg(c, 10), sreg(c, 9)};
+    static int lg = -1, fade_on = 1;
+    static float last[6];
+    if (lg < 0) {
+        const char *e = getenv("ODYSSEY_SHADOW_FADE");
+        fade_on = !e || atoi(e) != 0;
+        lg = getenv("ODYSSEY_LOG_SHADOW_FAR") != NULL;
     }
-    v[3] *= f;
+    float k = fade_on ? f : 1.0f, now[6] = {v[0], v[1], v[2], v[3], fade[0], fade[1]};
+    if (lg && memcmp(now, last, sizeof now)) {
+        memcpy(last, now, sizeof now);
+        LOG("[shadow] splits %.0f %.0f %.0f, far %.0f -> %.0f, fade %.0f .. %.0f -> %.0f .. %.0f (x%g)\n", v[0], v[1], v[2],
+            v[3], v[3] * f, fade[0], fade[1], fade[0] * k, fade[1] * k, f);
+    }
+    v[3] *= f, fade[0] *= k, fade[1] *= k;
     memcpy(&c->v[3], &v[3], 4);  // (s3: an argument; its upper lanes aren't read)
+    memcpy(&c->v[10], &fade[0], 4);
+    memcpy(&c->v[9], &fade[1], 4);
 }
 
 // Field of view (Display: "Field of view", 70-150%): al::CameraPoseUpdater::update, the scene projection's vertical

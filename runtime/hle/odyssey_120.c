@@ -1638,6 +1638,10 @@ void odyssey_native_120_boot(void) {
         extern void odyssey_block_shadow_install(uint64_t base, bool v141);
         odyssey_block_shadow_install(main->base, v141);
     }
+    {   // Mario's shadow on the ground, from high up (odyssey_draw.c)
+        extern void odyssey_drop_length_install(uint64_t base, bool v141);
+        odyssey_drop_length_install(main->base, v141);
+    }
     {   // the first-person view at Mario's facing (subjective_start)
         uint64_t st = main->base + (v141 ? 0x6e95b0 : 0x97be9c);
         subjective_flag_off = v141 ? 0x188 : 0x180;

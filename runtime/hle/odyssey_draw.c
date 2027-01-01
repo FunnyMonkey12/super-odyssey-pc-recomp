@@ -365,6 +365,48 @@ void odyssey_self_shadow_install(uint64_t base, bool v141) {
     }
 }
 
+// Mario's shadow on the ground below him, in the air: the game casts it straight down, as far as he is high and at most
+// 40 m (PlayerConst's ShadowDropLengthMax). Falling from higher up it was there all at once. With a longer Shadow distance
+// it reaches 10 m farther and fades in over those, by the map's own fade towards its far end (al::DepthShadowMapInfo's
+// bottom gradation: +0x14 the length, +0x78 on, +0x7c how long), which the game leaves off while he is in the air.
+// PlayerActorHakoniwa::updateModelShadowDropLength; its fields are the same in 1.0.0 and 1.4.1. ODYSSEY_HIGH_SHADOW=0: as before.
+static GuestFn original_drop_length;
+static struct { uint64_t name, find; bool v141; } drop_length_fn;
+static void drop_length(Cpu *c) {
+    static const float FADE = 1000;
+    static struct { uint64_t info; float length, fade; uint8_t on; } game;  // (what the game had set, where it was changed)
+    uint64_t player = c->x[0], model = *(uint64_t *)(uintptr_t)(*(uint64_t *)(uintptr_t)(*(uint64_t *)(uintptr_t)(player + 0x158) + 0x10) + 0x98);
+    uint64_t constants = *(uint64_t *)(uintptr_t)(player + 0x130), shadows = *(uint64_t *)(uintptr_t)(model + 0xd0);
+    uint64_t maps = shadows ? *(uint64_t *)(uintptr_t)(shadows + 8) : 0, info = 0;
+    if (maps) {
+        guest_call(c, drop_length_fn.name);
+        c->x[1] = c->x[0], c->x[0] = maps;
+        guest_call(c, drop_length_fn.find);
+        info = c->x[0];
+    }
+    float *length = (float *)(uintptr_t)(info + 0x14), *fade = (float *)(uintptr_t)(info + 0x7c);
+    uint8_t *on = (uint8_t *)(uintptr_t)(info + 0x78);
+    if (info && game.info == info) *length = game.length, *fade = game.fade, *on = game.on;
+    game.info = 0;
+    c->x[0] = player;
+    original_drop_length(c);
+    if (!info || odyssey_shadow_distance() <= 1.0f) return;
+    int slot = (drop_length_fn.v141 ? 0x110 : 0x108) + (*(uint8_t *)(uintptr_t)(player + 0x2d0) ? 8 : 0);  // (the longest it may be)
+    c->x[0] = constants;
+    guest_call(c, *(uint64_t *)(uintptr_t)(*(uint64_t *)(uintptr_t)constants + slot));
+    if (*length < sreg(c, 0) || *on) return;
+    game.info = info, game.length = *length, game.fade = *fade, game.on = *on;
+    *length += FADE, *fade = FADE, *on = 1;
+}
+void odyssey_drop_length_install(uint64_t base, bool v141) {
+    const char *e = getenv("ODYSSEY_HIGH_SHADOW");
+    uint64_t at = base + (v141 ? 0x3bfe00 : 0x41d4e8);
+    // PlayerFunction::getPlayerDepthGroundShadowName, al::DepthShadowMapCtrl::tryFindDepthShadowMapInfo
+    drop_length_fn.name = base + (v141 ? 0x3ea590 : 0x447ed0), drop_length_fn.find = base + (v141 ? 0x7963e0 : 0xa175f0), drop_length_fn.v141 = v141;
+    if ((!e || atoi(e)) && (original_drop_length = dispatch_lookup(at)))
+        hle_override(at, drop_length, "Odyssey Mario's shadow on the ground: fades in from high up");
+}
+
 // New Donk City's traffic lights with a block on them (CityBlockQuestion): the block hangs 3 m above the ground, its
 // shadow box starts 2.7 m below it, and it is left out as soon as a ball of 1.5 m around it is out of the picture - its
 // shadow was gone from the ground with it, well inside the picture when looking down. BlockQuestion::init does make that

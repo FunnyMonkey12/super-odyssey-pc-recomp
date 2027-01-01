@@ -7,5 +7,5 @@
 bool vk_shadow_fit_enabled(void);
 void vk_shadow_fit_projection(const float projection[16]);   // this frame's camera (render thread)
 void vk_shadow_fit_measure(NvnTexture *depth, uint64_t frame);  // the scene's depth, once it is complete (render thread)
-bool vk_shadow_fit_range(float limit, float *near, float *far);  // the last answer (game thread); limit: the farthest that counts
+bool vk_shadow_fit_range(float limit, float *near, float *far, bool *zoomed);  // the last answer (game thread); limit: the farthest that counts; zoomed: just now
 #endif

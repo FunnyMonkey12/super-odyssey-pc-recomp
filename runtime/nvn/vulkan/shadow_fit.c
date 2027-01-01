@@ -17,7 +17,7 @@
 #include "../../settings.h"
 
 enum { SLOTS = 4, STEP = 8, BINS = 64, GAP = 12, FRESH = 12 };  // (GAP: to 8 times the distance; FRESH: frames an answer holds)
-static float p10, p11;
+static float p5, p10, p11;
 static VkDescriptorSetLayout set_layout;
 static VkPipelineLayout layout;
 static VkPipeline pipe;
@@ -27,7 +27,7 @@ static VmaAllocation res_mem;
 static uint32_t *res;  // (per slot: pixels by distance, four steps to its double)
 static struct { uint64_t seq, frame; bool pending; } slot[SLOTS];
 static _Atomic uint64_t answer = 0;  // (nearest << 32 | farthest, whole game units)
-static _Atomic uint64_t answer_frame;
+static _Atomic uint64_t answer_frame, zoom_frame;  // (zoom_frame: the last one that was zoomed in or out)
 static _Atomic uint32_t limit_units = 0;
 
 static const char fit_cs[] =
@@ -49,7 +49,7 @@ bool vk_shadow_fit_enabled(void) {
     return on && !failed && g_settings.shadow_distance > 0 && !g_settings.stereo_mode;
 }
 
-void vk_shadow_fit_projection(const float p[16]) { p10 = p[10], p11 = p[11]; }
+void vk_shadow_fit_projection(const float p[16]) { p5 = p[5], p10 = p[10], p11 = p[11]; }
 
 static bool prepare(void) {
     if (pipe) return true;
@@ -85,6 +85,8 @@ void vk_shadow_fit_measure(NvnTexture *depth, uint64_t frame) {
     float limit = (float)atomic_load(&limit_units);
     if (frame == last || !(fabsf(p11) > 1e-6f) || limit <= 0) return;
     last = frame;
+    static float zoom;  // (in steps of a hundredth)
+    if (fabsf(p5 - zoom) > 0.01f * fabsf(zoom)) zoom = p5, atomic_store(&zoom_frame, frame);
     uint64_t done = vk_completed_seq();
     int at = -1;
     for (int i = 0; i < SLOTS; i++) {
@@ -150,12 +152,13 @@ void vk_shadow_fit_measure(NvnTexture *depth, uint64_t frame) {
     slot[at].seq = vk_pending_seq(), slot[at].frame = frame, slot[at].pending = true;
 }
 
-bool vk_shadow_fit_range(float limit, float *near, float *far) {
+bool vk_shadow_fit_range(float limit, float *near, float *far, bool *zoomed) {
     extern uint64_t renderer_present_count(void);
     atomic_store(&limit_units, (uint32_t)limit);
     uint64_t v = atomic_load(&answer), f = atomic_load(&answer_frame);
     if (!vk_shadow_fit_enabled() || !v || f + FRESH < renderer_present_count()) return false;
     *near = (float)(v >> 32), *far = (float)(uint32_t)v;
+    *zoomed = atomic_load(&zoom_frame) + FRESH >= renderer_present_count();
     return true;
 }
 #endif

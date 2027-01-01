@@ -168,7 +168,7 @@ Project page ||| Projektseite
 Opens the project's GitHub page in your browser. ||| Öffnet die GitHub-Seite des Projekts in deinem Browser.
 Check at start ||| Beim Start suchen
 Looks for a new release each time the game starts (in the background; only GitHub is contacted, and nothing about you or your game is sent). ||| Sucht bei jedem Start des Spiels nach einer neuen Version (im Hintergrund; nur GitHub wird gefragt, und nichts über dich oder dein Spiel wird gesendet).
-Quit to Desktop ||| Zum Desktop beenden
+Quit to Desktop ||| Spiel beenden
 Diagnostics ||| Diagnose
 Copy crash report ||| Absturzbericht kopieren
 Create file ||| Datei erstellen

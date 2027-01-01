@@ -355,3 +355,31 @@ void odyssey_self_shadow_install(uint64_t base, bool v141) {
         if ((original_self_shadowed[i] = dispatch_lookup(at))) hle_override(at, with[i], "Odyssey characters' own shadow maps: as far as Shadow distance");
     }
 }
+
+// New Donk City's traffic lights with a block on them (CityBlockQuestion): the block hangs 3 m above the ground, its
+// shadow box starts 2.7 m below it, and it is left out as soon as a ball of 1.5 m around it is out of the picture - its
+// shadow was gone from the ground with it, well inside the picture when looking down. BlockQuestion::init does make that
+// ball larger by the shadow's length, but not by where the shadow starts. With Shadow distance above Switch, from the
+// next area loaded. ODYSSEY_BLOCK_SHADOWS=0: as before.
+static GuestFn original_block_init;
+static uint64_t expand_clipping;  // al::expandClippingRadiusByShadowLength(actor, a centre of its own or NULL, length)
+static void block_init(Cpu *c) {
+    uint64_t actor = c->x[0];
+    original_block_init(c);
+    if (odyssey_shadow_distance() <= 1.0f) return;
+    uint64_t shadows = *(uint64_t *)(uintptr_t)(actor + 0xd0), masks = shadows ? *(uint64_t *)(uintptr_t)shadows : 0;  // (al::ShadowMaskCtrl)
+    if (!masks || *(int32_t *)(uintptr_t)masks < 1) return;
+    const uint8_t *mask = **(const uint8_t ***)(uintptr_t)(masks + 8);
+    float below = -*(const float *)(mask + 0x1c), length = below + *(const float *)(mask + 0x40);  // (its offset's y, its drop length)
+    if (below <= 0) return;
+    memcpy(&c->v[0], &length, 4);
+    c->x[0] = actor, c->x[1] = 0;
+    guest_call(c, expand_clipping);
+}
+void odyssey_block_shadow_install(uint64_t base, bool v141) {
+    const char *e = getenv("ODYSSEY_BLOCK_SHADOWS");
+    uint64_t init = base + (v141 ? 0x1f68c0 : 0x21e0e0);
+    expand_clipping = base + (v141 ? 0x65a6e0 : 0x8d73dc);
+    if ((!e || atoi(e)) && (original_block_init = dispatch_lookup(init)))
+        hle_override(init, block_init, "Odyssey blocks: in the picture as long as their shadow is");
+}

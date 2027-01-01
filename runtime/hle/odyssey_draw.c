@@ -316,10 +316,19 @@ static uint64_t ask(Cpu *c, uint64_t fn, uint64_t x0) {
     guest_call(c, fn);
     return c->x[0];
 }
+// Pauline's map (al::DepthShadowMapInfo; +0x2c: the box around her that it covers, min and max) ends about a metre to each
+// side of her, but the bag she holds out reaches farther: its shadow was cut off in a straight line. 1.6 m with
+// Shadow quality High and up, where its texels are still finer than the Switch's.
+static void whole_bag(uint64_t info) {
+    static const float game[6] = {-106, -8, -98, 110, 282, 82}, whole[6] = {-160, -8, -160, 160, 282, 160};
+    bool finer = g_settings.shadow_quality == 1 || g_settings.shadow_quality == 2;
+    if (info && finer && !memcmp((void *)(uintptr_t)(info + 0x2c), game, sizeof game)) memcpy((void *)(uintptr_t)(info + 0x2c), whole, sizeof whole);
+}
 static void self_shadowed_tick(Cpu *c, GuestFn original) {
     uint64_t actor = c->x[0], shadows = *(uint64_t *)(uintptr_t)(actor + 0xd0);  // (al::ShadowKeeper; +8: its DepthShadowMapCtrl)
     uint64_t maps = shadows ? *(uint64_t *)(uintptr_t)(shadows + 8) : 0;
     float k = maps ? odyssey_shadow_distance() : 1.0f;
+    if (maps) whole_bag(ask(c, self_shadow_fn.map, maps));
     uint8_t *hidden = NULL;
     if (k > 1.0f) {
         const float *eye = (const float *)(uintptr_t)ask(c, self_shadow_fn.camera, actor + 0x30);  // (al::IUseCamera)

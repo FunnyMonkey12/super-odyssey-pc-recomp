@@ -178,6 +178,7 @@ typedef struct TexBackend {
     uint64_t data_hash, sample_hash[4], checked_frame, full_frame;
     uint32_t wgen;  // page write tracking generation at the last upload check (textures.c)
     bool scalable, presented;
+    bool near;              // a shadow map with the near one below it: the image is twice as high (shadow_near.c)
     bool shadow;            // a shadow map drawn at shadow_factor() times its size (textures.c tex_shadow_map)
     bool shared;            // usable from the compute queue too (CONCURRENT: small images, exec.c "compute queue")
     uint64_t gfx_wseq;      // the graphics submission that last wrote it (drawn, copied, stored, uploaded)

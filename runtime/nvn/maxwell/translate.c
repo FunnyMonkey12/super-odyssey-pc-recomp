@@ -89,6 +89,8 @@ typedef struct {
     // GLSL (fields kept last: the MSL path's layout, including its out-of-range reg_used writes, is unchanged)
     bool bloom_prefilter;
     bool soft_shadow;   // (key->soft_shadow: 2D (array) shadow compares through softShadow)
+    bool near_shadow;   // (key->near_shadow, fragment: the same through nearShadow)
+    bool near_twice;    // (key->near_shadow, vertex: drawn into the sun's map and the near one, vulkan/shadow_near.c)
     bool ground_shadow; // (key->ground_shadow: a box shadow's strength times shadowFacing)
     bool glow_chain;    // (key->glow_chain: the glow chain drawn larger - its 2D reads through glowTap, #102)
     bool bloom_smooth;  // (the HDR composite, key->glow_comp: its 2D inputs read through bloomUp, steered per input)
@@ -161,6 +163,10 @@ static const char *cbuf_ref(Ctx *c, int idx, int64_t off, const char *dyn, char 
     if (off + 16 > (int64_t)c->info->cbuf_size[idx]) c->info->cbuf_size[idx] = (uint32_t)((off + 16 + 255) & ~255);
     if (dyn) c->info->cbuf_dynamic |= 1u << idx;
     if (!dyn && idx < 18 && off >= 0 && (uint32_t)(off >> 4) + 1 > c->cbuf_need[idx]) c->cbuf_need[idx] = (uint32_t)(off >> 4) + 1;
+    if (c->near_twice && !dyn && idx == 4 && off >= 96 && off < 160) {  // (the light's view x projection)
+        sprintf(buf, "sun_vp[%lld][%lld]", (long long)(off >> 4) - 6, (long long)((off >> 2) & 3));
+        return buf;
+    }
     if (dyn) sprintf(buf, "cbr(cb%d, (%s) + %lldu)", idx, dyn, (long long)off);
     else sprintf(buf, "cb%d[%lld][%lld]", idx, (long long)(off >> 4), (long long)((off >> 2) & 3));
     return buf;
@@ -283,7 +289,7 @@ static void attr_load(Ctx *c, int dst, uint32_t addr, const char *idx) {
                     else strcpy(e, "0u");
                 }
             }
-        } else if (addr == 0x2F8) { c->uses_iid = true; strcpy(e, "iid"); }
+        } else if (addr == 0x2F8) { if (c->near_twice) strcpy(e, "0u"); else c->uses_iid = true, strcpy(e, "iid"); }
         else if (addr == 0x2FC) { c->uses_vid = true; strcpy(e, "vid"); }
         else { sprintf(e, "0u /* attr %#x */", addr); }
     } else if (c->stage == STAGE_FRAGMENT) {
@@ -710,6 +716,9 @@ static void glsl_sample(Ctx *c, char *out, int slot, const char *const *co, cons
         c->stage == STAGE_FRAGMENT) {
         c->uses_rscale = true;
         snprintf(e, sizeof e, "farSample(t0, %s, rscale[1])", P);
+    } else if (c->near_shadow && t->shadow && ((type == TEXTYPE_2D && !layer) || (type == TEXTYPE_2D_ARRAY && layer))) {
+        c->uses_rscale = true;
+        snprintf(e, sizeof e, "nearShadow%s(t%d, %s)", layer ? "A" : "", slot, P);
     } else if (c->soft_shadow && t->shadow && c->stage == STAGE_FRAGMENT && lod_kind == 0 &&
                ((type == TEXTYPE_2D && !layer) || (type == TEXTYPE_2D_ARRAY && layer))) {
         c->uses_rscale = true;
@@ -2348,6 +2357,10 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         if (c->cbuf_need[i] > n) n = c->cbuf_need[i];
         if ((info->cbuf_dynamic & (1u << i)) && n < 4096) n = 4096;
         if (!n) n = 1;
+        if (c->near_twice && i == 4) {  // (the near map's matrix behind the block: exec.c near_shadow_set)
+            sp(&s, "uvec4 sun_vp[4];\n#define NEAR_VP(k) cb4[%u + k]\n", n);
+            n += 4;
+        }
         sp(&s, "layout(std140, set = %d, binding = %d) uniform CB%d { uvec4 cb%d[%u]; };\n", set, i, i, i, n);
     }
     if (info->uses_gmem)
@@ -2401,6 +2414,44 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
                "    }\n"
                "    return color / (footprint.x * footprint.y);\n"
                "}\n");
+    }
+    if (c->near_shadow) {
+        // The sun's map and the near one below it in one image (vulkan/shadow_near.c). rscale[60]: is there a near one,
+        // the soft edge in its texels and in the game's map's, Shadow edges Soft; [61..64]: from a place in the game's
+        // map to the same in the near one. Outside of the game's map nothing is in shadow.
+        static const char *const kind[2] = {"", "A"};
+        sp(&s, "const vec2 NEAR_DISC[8] = vec2[8](vec2( 0.250,  0.000), vec2(-0.319,  0.292), vec2( 0.049, -0.557),\n"
+               "    vec2( 0.431,  0.499), vec2(-0.742, -0.130), vec2( 0.654, -0.509), vec2(-0.228,  0.872), vec2(-0.483, -0.841));\n");
+        for (int a = 0; a < 2; a++) {
+            const char *A = kind[a], *layer = a ? ", layer" : "";
+            sp(&s, "float nearTaps%s(sampler2D%sShadow src, vec3 p, float lower, float r%s) {\n"
+                   "    vec2 texel = vec2(1.0, 2.0) / vec2(textureSize(src, 0).xy);\n"
+                   "    float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;\n"
+                   "    float cs = cos(a), sn = sin(a), sum = 0.0;\n"
+                   "    int n = rscale[60].w > 0.0 ? 8 : 1;\n"
+                   "    for (int i = 0; i < n; i++) {\n"
+                   "        vec2 o = n > 1 ? NEAR_DISC[i] * r : vec2(0.0);\n"
+                   "        vec2 q = clamp(p.xy + vec2(o.x * cs - o.y * sn, o.x * sn + o.y * cs) * texel, texel * 0.5, 1.0 - texel * 0.5);\n"
+                   "        sum += textureGrad(src, vec%d(q.x, (q.y + lower) * 0.5%s, p.z), vec2(0.0), vec2(0.0));\n"
+                   "    }\n"
+                   "    return sum / float(n);\n"
+                   "}\n", A, a ? "Array" : "", a ? ", float layer" : "", a ? 4 : 3, layer);
+            sp(&s, "float nearShadow%s(sampler2D%sShadow src, vec%d at) {\n"
+                   "    vec3 p = at.%s;\n"
+                   "    float k = 0.0, lit = 1.0;\n"
+                   "    vec3 q = vec3(0.0);\n"
+                   "    if (rscale[60].x > 0.0) {\n"
+                   "        vec4 h = vec4(p, 1.0);\n"
+                   "        q = vec3(dot(rscale[61], h), dot(rscale[62], h), dot(rscale[63], h)) / dot(rscale[64], h);\n"
+                   "        vec2 m = min(q.xy, 1.0 - q.xy);\n"
+                   "        k = smoothstep(0.0, 0.08, min(m.x, m.y));\n"
+                   "    }\n"
+                   "    if (k < 1.0 && all(greaterThanEqual(p.xy, vec2(0.0))) && all(lessThanEqual(p.xy, vec2(1.0))))\n"
+                   "        lit = nearTaps%s(src, p, 0.0, rscale[60].z%s);\n"
+                   "    if (k > 0.0) lit = mix(lit, nearTaps%s(src, q, 1.0, rscale[60].y%s), k);\n"
+                   "    return lit;\n"
+                   "}\n", A, a ? "Array" : "", a ? 4 : 3, a ? "xyw" : "xyz", A, a ? ", at.z" : "", A, a ? ", at.z" : "");
+        }
     }
     if (c->soft_shadow) {
         // Shadow edges Soft: one shadow-map compare becomes the average of 8 (each itself the hardware's 2x2 compare)
@@ -2628,7 +2679,8 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         case TEXTYPE_1D_ARRAY: sp(&s, "ivec3 tsize%d(int l) { ivec2 s = textureSize(t%d, l); return ivec3(s.x, 1, s.y); }\n", i, i); break;
         case TEXTYPE_3D: case TEXTYPE_2D_ARRAY: case TEXTYPE_CUBE_ARRAY:
             sp(&s, "ivec3 tsize%d(int l) { return textureSize(t%d, l); }\n", i, i); break;
-        default: sp(&s, "ivec3 tsize%d(int l) { return ivec3(textureSize(t%d, l), 1); }\n", i, i);
+        default: sp(&s, "ivec3 tsize%d(int l) { return ivec3(textureSize(t%d, l)%s, 1); }\n", i, i,
+                    c->near_shadow && t->shadow && t->type == TEXTYPE_2D ? " / ivec2(1, 2)" : "");
         }
     }
     for (int i = 0; i < info->nimages; i++) {
@@ -2660,6 +2712,7 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         // compiler fuses or reorders the math feeding it (MSL gets this from preserveInvariance; without it foliage
         // drawn twice flickered black)
         sp(&s, "invariant gl_Position;\nprecise gl_Position;\n");
+        if (c->near_twice) sp(&s, "out float gl_ClipDistance[2];\n");
         for (int i = 0; i < 32; i++)
             if (c->out_attr_mask & (1u << i)) sp(&s, "layout(location = %d) out vec4 v%d;\n", i, i);
     } else if (stage == STAGE_FRAGMENT) {
@@ -2740,6 +2793,8 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
     }
     if (stage == STAGE_VERTEX) {
         sp(&s, "  gl_Position = vec4(0, 0, 0, 1);\n");
+        if (c->near_twice && info->cbuf_mask >> 4 & 1)
+            sp(&s, "  for (int k = 0; k < 4; k++) sun_vp[k] = gl_InstanceIndex == 1 ? NEAR_VP(k) : cb4[6 + k];\n");
         for (int i = 0; i < 32; i++)
             if (c->out_attr_mask & (1u << i)) sp(&s, "  v%d = vec4(0, 0, 0, 1);\n", i);
         if (info->writes_point_size) sp(&s, "  gl_PointSize = 0.0f;\n");
@@ -2808,6 +2863,9 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         if (key && key->flip_y) sp(&s, "  gl_Position.y = -gl_Position.y;\n");
         if (key && key->flip_x) sp(&s, "  gl_Position.x = -gl_Position.x;\n");
         if (key && key->depth_minus_one) sp(&s, "  gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5f;\n");
+        if (c->near_twice)  // (one viewport over both maps: the game's in its upper half, the near one in the lower)
+            sp(&s, "  gl_ClipDistance[0] = gl_Position.w - gl_Position.y;\n  gl_ClipDistance[1] = gl_Position.w + gl_Position.y;\n"
+                   "  gl_Position.y = (gl_Position.y + (gl_InstanceIndex == 1 ? -gl_Position.w : gl_Position.w)) * 0.5f;\n");
     } else if (stage == STAGE_FRAGMENT) {
         int r = 0;
         for (int rt = 0; rt < 8; rt++) {
@@ -2963,6 +3021,7 @@ ShaderInfo *maxwell_translate(const uint8_t *blob, size_t max_size, int stage, c
     c->stage = stage;
     c->ipa_mode = -1;
     c->glsl = key && key->glsl;
+    c->near_twice = c->glsl && key->near_shadow && stage == STAGE_VERTEX;
     const uint8_t *sph = blob + 0x30;
     const uint8_t *code = blob + 0x80;
     // compute programs have neither the 0x30-byte NVN header nor an SPH: code starts at the blob
@@ -2984,6 +3043,7 @@ ShaderInfo *maxwell_translate(const uint8_t *blob, size_t max_size, int stage, c
             c->bloom_smooth = key->glow_comp;
             c->glow_chain = key->glow_chain && !key->glow_comp;
             c->soft_shadow = key->soft_shadow != 0;
+            c->near_shadow = key->near_shadow && stage == STAGE_FRAGMENT;
             c->ground_shadow = key->ground_shadow != 0;
             {   // ODYSSEY_HDR_COMP=0 (tests): the composite as before, without the HDR / grading main
                 static int on = -1;

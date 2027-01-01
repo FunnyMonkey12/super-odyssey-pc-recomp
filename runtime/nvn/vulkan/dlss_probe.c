@@ -6,6 +6,7 @@
 #include "sl_glue.h"
 #include "gtao.h"
 #include "shadow_fit.h"
+#include "shadow_near.h"
 #include "object_motion.h"
 
 #ifndef __APPLE__
@@ -507,6 +508,7 @@ void vk_dlss_set_camera(const DlssCamera *camera) {
     dlss.camera_ready = true;
     vk_gtao_set_projection(camera->projection);  // (ambient occlusion: gtao.c)
     vk_shadow_fit_projection(camera->projection);
+    vk_shadow_near_camera(camera->view);
 }
 
 void vk_dlss_queue_camera(const DlssCamera *camera) {

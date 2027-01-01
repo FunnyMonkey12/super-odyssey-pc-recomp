@@ -2419,8 +2419,15 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
         // The sun's map and the near one below it in one image (vulkan/shadow_near.c). rscale[60]: is there a near one,
         // the soft edge in its texels and in the game's map's, Shadow edges Soft; [61..64]: from a place in the game's
         // map to the same in the near one. Outside of the game's map nothing is in shadow.
+        // The game's shader takes the mean of four places around its own (half of cb3[25].zw x cb3[25].x to each side, the
+        // first one to the right and below): a part of a texel, but a texel of its map, and looking steeply down that is a
+        // hand's width of ground - the sharp shadow four times side by side. The near map is read once, in their middle.
         static const char *const kind[2] = {"", "A"};
-        sp(&s, "const vec2 NEAR_DISC[8] = vec2[8](vec2( 0.250,  0.000), vec2(-0.319,  0.292), vec2( 0.049, -0.557),\n"
+        int reads = 0;
+        for (const char *at = body.buf; at && (at = strstr(at, "(nearShadow")); at++) reads++;
+        bool four = reads == 4 && strstr(body.buf, "cb3[25][0]") && strstr(body.buf, "cb3[25][2]") && strstr(body.buf, "cb3[25][3]");
+        sp(&s, "float near_k, near_lit;\nint near_n = 0;\n"
+               "const vec2 NEAR_DISC[8] = vec2[8](vec2( 0.250,  0.000), vec2(-0.319,  0.292), vec2( 0.049, -0.557),\n"
                "    vec2( 0.431,  0.499), vec2(-0.742, -0.130), vec2( 0.654, -0.509), vec2(-0.228,  0.872), vec2(-0.483, -0.841));\n");
         for (int a = 0; a < 2; a++) {
             const char *A = kind[a], *layer = a ? ", layer" : "";
@@ -2438,19 +2445,23 @@ static ShaderInfo *glsl_finish(Ctx *c, bool any_branch, bool dbg) {
                    "}\n", A, a ? "Array" : "", a ? ", float layer" : "", a ? 4 : 3, layer);
             sp(&s, "float nearShadow%s(sampler2D%sShadow src, vec%d at) {\n"
                    "    vec3 p = at.%s;\n"
-                   "    float k = 0.0, lit = 1.0;\n"
-                   "    vec3 q = vec3(0.0);\n"
-                   "    if (rscale[60].x > 0.0) {\n"
-                   "        vec4 h = vec4(p, 1.0);\n"
-                   "        q = vec3(dot(rscale[61], h), dot(rscale[62], h), dot(rscale[63], h)) / dot(rscale[64], h);\n"
-                   "        vec2 m = min(q.xy, 1.0 - q.xy);\n"
-                   "        k = smoothstep(0.0, 0.08, min(m.x, m.y));\n"
+                   "%s"
+                   "        near_k = 0.0, near_lit = 1.0;\n"
+                   "        if (rscale[60].x > 0.0) {\n"
+                   "            vec4 h = vec4(p.xy - %s, p.z, 1.0);\n"
+                   "            vec3 q = vec3(dot(rscale[61], h), dot(rscale[62], h), dot(rscale[63], h)) / dot(rscale[64], h);\n"
+                   "            vec2 m = min(q.xy, 1.0 - q.xy);\n"
+                   "            near_k = smoothstep(0.0, 0.08, min(m.x, m.y));\n"
+                   "            if (near_k > 0.0) near_lit = nearTaps%s(src, q, 1.0, rscale[60].y%s);\n"
+                   "        }\n"
                    "    }\n"
-                   "    if (k < 1.0 && all(greaterThanEqual(p.xy, vec2(0.0))) && all(lessThanEqual(p.xy, vec2(1.0))))\n"
+                   "    float lit = 1.0;\n"
+                   "    if (near_k < 1.0 && all(greaterThanEqual(p.xy, vec2(0.0))) && all(lessThanEqual(p.xy, vec2(1.0))))\n"
                    "        lit = nearTaps%s(src, p, 0.0, rscale[60].z%s);\n"
-                   "    if (k > 0.0) lit = mix(lit, nearTaps%s(src, q, 1.0, rscale[60].y%s), k);\n"
-                   "    return lit;\n"
-                   "}\n", A, a ? "Array" : "", a ? 4 : 3, a ? "xyw" : "xyz", A, a ? ", at.z" : "", A, a ? ", at.z" : "");
+                   "    return mix(lit, near_lit, near_k);\n"
+                   "}\n", A, a ? "Array" : "", a ? 4 : 3, a ? "xyw" : "xyz", four ? "    if (near_n++ == 0) {\n" : "    {\n",
+                   four ? "0.5 * as_f(cb3[25][0]) * vec2(as_f(cb3[25][2]), as_f(cb3[25][3]))" : "vec2(0.0)",
+                   A, a ? ", at.z" : "", A, a ? ", at.z" : "");
         }
     }
     if (c->soft_shadow) {

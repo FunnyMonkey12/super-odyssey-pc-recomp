@@ -226,6 +226,24 @@ static float far_clip_distance(uint64_t actor) {
     uint64_t observer = director ? *(uint64_t *)(uintptr_t)(director + 0x10) : 0;  // al::ClippingFarAreaObserver
     return observer ? *(float *)(uintptr_t)(observer + 0x20) : 0.0f;
 }
+// Staying visible needs a second thing (#372: with the fade off they vanished in one step instead): the clipping drops an
+// actor as soon as its sphere is nearer to the camera than its al::ClippingActorInfo's near distance (+0x38, 300 by
+// default: a person's disappears about a metre before the camera reaches it). 0 while the option keeps characters visible:
+// then only what is behind the camera is dropped. The game's own value is kept for when the option is turned back on.
+#define NEAR_SLOTS 1024
+static _Atomic uint64_t near_slot[NEAR_SLOTS];  // (the info's low 32 bits << 32 | the distance's bits)
+static void near_clip(uint64_t info, bool visible) {
+    _Atomic uint64_t *slot = &near_slot[(info >> 4) * 0x9E3779B97F4A7C15ull >> 54];
+    uint32_t *near_at = (uint32_t *)(uintptr_t)(info + 0x38), bits = *near_at, tag = (uint32_t)info;
+    if (visible) {
+        if (!bits) return;
+        atomic_store_explicit(slot, (uint64_t)tag << 32 | bits, memory_order_relaxed);
+        *near_at = 0;
+    } else if (!bits) {  // (0 only from us: another character in the same slot gets the default)
+        uint64_t was = atomic_load_explicit(slot, memory_order_relaxed);
+        *near_at = was >> 32 == tag ? (uint32_t)was : 0x43960000u;
+    }
+}
 static void dither_update(Cpu *c) {
     static int env = -2, far_fade = 1;
     if (env == -2) {
@@ -236,8 +254,14 @@ static void dither_update(Cpu *c) {
     }
     uint64_t self = c->x[0], actor = *(uint64_t *)(uintptr_t)(self + 0x10);
     uint8_t *near_on = (uint8_t *)(uintptr_t)(self + 0x29), near_was = *near_on;
-    if (near_was && !(env >= 0 ? env : g_settings.npc_fade) && is_character(actor)) *near_on = 0;
+    bool visible = !(env >= 0 ? env : g_settings.npc_fade);
+    static _Atomic bool ever;  // (the option used: nothing to put back before that)
     uint64_t *info = (uint64_t *)(uintptr_t)(self + 0x60), info_was = *info;
+    if (visible) atomic_store_explicit(&ever, true, memory_order_relaxed);
+    if (near_was && (visible || atomic_load_explicit(&ever, memory_order_relaxed)) && is_character(actor)) {
+        if (visible) *near_on = 0;
+        if (info_was) near_clip(info_was, visible);
+    }
     float k = far_fade && info_was && *(uint8_t *)(uintptr_t)(self + 0x28) ? odyssey_draw_distance() : 1.0f;
     _Alignas(16) uint8_t copy[0x70];  // (its whole size)
     if (k != 1.0f) {

@@ -841,6 +841,7 @@ static void stage_draw(Cpu *c) {
         prepare_extra_draw(c, "stage", &logged);
     } else {
         last_stage = enabled ? c->x[0] : 0;
+        if (last_stage && odyssey_pose_enabled()) odyssey_pose_effects(last_stage);
         // (90: the gameplay frames are between ticks too)
         if (last_stage && draw_lead != 0.0f && odyssey_pose_enabled()) odyssey_pose_draw(c, draw_lead);
         if (eye_cam) {

@@ -104,6 +104,23 @@ static uint8_t *ttc_face0_file(const char *path, size_t *out_len, bool *is_ttc) 
     return out;
 }
 
+// A font's own instructions pull each letter to the pixels of the size it is drawn in. The game enlarges the letters, so
+// those pixels aren't the screen's, and a letter had another shape in each of the map's font sizes (#146). The font's
+// 'prep' program runs once per size and may switch them off for it: PUSHB 1 1, INSTCTRL. (Without instructions at all
+// FreeType would fit the letters to the pixels by itself.) ODYSSEY_FONT_SMALL=0 (odyssey_font.c): as before.
+static void no_hinting(uint8_t *d, size_t len) {
+    static const uint8_t off[4] = {0xB1, 1, 1, 0x8E};
+    const char *e = getenv("ODYSSEY_FONT_SMALL");
+    if ((e && !atoi(e)) || len < 12) return;
+    for (size_t i = 0, n = d[4] << 8 | d[5]; i < n && 28 + 16 * i <= len; i++) {
+        const uint8_t *table = d + 12 + 16 * i;
+        uint32_t at = be32(table + 8), size = be32(table + 12);
+        if (memcmp(table, "prep", 4) || size < sizeof off || at > len || size > len - at) continue;
+        memset(d + at, 0, size);  // (0: an instruction without effect here)
+        memcpy(d + at, off, sizeof off);
+    }
+}
+
 static int load_one(const char *path, Font *ft) {
     size_t len = 0;
     bool is_ttc = false;
@@ -119,6 +136,7 @@ static int load_one(const char *path, Font *ft) {
             if (!len) { LOG("[pl] %s: not a valid .bfttf\n", path); free(d); return 0; }
         }
     }
+    no_hinting(d, len);
     void *p = hle_alloc(len + 16);
     memcpy(p, d, len);
     free(d);

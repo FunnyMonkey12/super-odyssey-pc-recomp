@@ -27,6 +27,7 @@ static const FontAddrs k_v100 = {0x7000af0000ull, 0x7000aefe78ull, 0x7000aeff28u
 static const FontAddrs k_v141 = {0x70008decd0ull, 0x70008deb48ull, 0x70008debf8ull, 0x70008e16dcull, 0x70008e1144ull, 0x70008e1238ull};
 static const FontAddrs *g_a = &k_v100;
 static int g_drop;
+static bool g_sizes;  // the map's font sizes changed (small_sizes)
 
 // ScalableFont: the texture cache +0x10, the size +0x18, how a stand-in is picked +0x2f (2: always the alternate
 // character), U+2011 drawn as "-" +0x30, the face +0x32, the alternate character +0x34
@@ -52,10 +53,19 @@ static bool in_font(Cpu *c, const Font *f, uint32_t code) {
     return c->x[0] & 1;
 }
 
+// The map's largest size, 80, takes twice the widths of the next one, 40: each rounds them to its own whole pixels, and
+// the letters moved a little within their words where the map goes from one size to the other
+static bool twice_40(const Font *f) { return g_sizes && f->size == 80; }
+
 static uint32_t width_of(Cpu *c, const Font *f, uint32_t code) {
-    c->x[0] = f->cache, c->x[1] = code, c->x[2] = f->size, c->x[3] = f->face;
+    bool twice = twice_40(f);
+    c->x[0] = f->cache, c->x[1] = code, c->x[2] = twice ? 40 : f->size, c->x[3] = f->face;
     guest_call(c, g_a->calc_width);
-    return (uint32_t)c->x[0];
+    return (uint32_t)c->x[0] << twice;
+}
+
+static uint32_t node_width(Cpu *c, const Font *f, uint32_t code, uint64_t n) {
+    return twice_40(f) ? width_of(c, f, code) : LD16(n + 0x4a);
 }
 
 // A glyph node: its place in the texture +0x40/+0x42, sizes +0x44 .. +0x4c, state +0x38 (0x2: being drawn, 0x40: not
@@ -85,7 +95,7 @@ static void get_glyph(Cpu *c) {
     if (n && !(LD8(n + 0x38) & 0x35) && !LD32(n + 0x3c)) n = 0;  // (not asked for: it may be dropped while on screen)
     uint32_t width;
     if (n) {
-        width = LD16(n + 0x4a);
+        width = node_width(c, &f, code, n);
     } else if (in_font(c, &f, code)) {
         width = width_of(c, &f, code);
         n = stand_in(c, &f, ' ', code);
@@ -117,8 +127,9 @@ static void get_char_width(Cpu *c) {
     uint32_t code = code_of(self, (uint32_t)c->x[1]);
     Font f = font_of(self);
     uint64_t n = letter(c, &f, code);
-    if (!n && in_font(c, &f, code)) { c->x[0] = width_of(c, &f, code); return; }
-    if (!n) n = stand_in(c, &f, f.alternate, code);
+    if (n) { c->x[0] = node_width(c, &f, code, n); return; }
+    if (in_font(c, &f, code)) { c->x[0] = width_of(c, &f, code); return; }
+    n = stand_in(c, &f, f.alternate, code);
     c->x[0] = n ? LD16(n + 0x4a) : 0;
 }
 
@@ -132,8 +143,9 @@ static void get_char_widths(Cpu *c) {  // CharWidths in x0: left, glyph width, c
         c->x[0] = w << 8 | w << 16;
         return;
     }
-    if (!n) n = stand_in(c, &f, f.alternate, code);
-    c->x[0] = n ? LD8(n + 0x4c) | (uint64_t)LD8(n + 0x46) << 8 | (uint64_t)LD8(n + 0x4a) << 16 : 0;
+    uint64_t w = n ? node_width(c, &f, code, n) & 0xff : 0;
+    if (!n) w = (n = stand_in(c, &f, f.alternate, code)) ? LD8(n + 0x4a) : 0;
+    c->x[0] = n ? LD8(n + 0x4c) | (uint64_t)LD8(n + 0x46) << 8 | w << 16 : 0;
 }
 
 // The kingdom's map has the system's font in four sizes, 10, 20, 40 and 80 pixels, and takes another one as it zooms.
@@ -147,7 +159,7 @@ static void small_sizes(uint64_t base, bool v141) {
     static const uint32_t tables[2][3] = {{0x1de6418}, {0x12ed248, 0x12ed2b8, 0x12ed328}};
     for (int i = 0; i < 3 && tables[v141][i]; i++) {
         uint32_t *ten = (uint32_t *)(uintptr_t)(base + tables[v141][i] + 8), *twenty = ten + 4;
-        if (*ten == 10 && *twenty == 20) *ten = *twenty = 40;
+        if (*ten == 10 && *twenty == 20) *ten = *twenty = 40, g_sizes = true;
     }
 }
 

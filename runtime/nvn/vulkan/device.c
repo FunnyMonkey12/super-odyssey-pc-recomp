@@ -3002,6 +3002,19 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
             LOG("[test] frame generation %s at frame %llu\n", g_settings.frame_gen ? "on" : "off", (unsigned long long)total_frames);
             g_need_recreate = true;
         }
+        // ODYSSEY_TEST_BACKEND_AT=<frame>:<upscaler>[,...] (TEMPORAL_*): another upscaler there, as picked in the menu
+        static const char *ba = (const char *)1;
+        if (ba == (const char *)1) ba = getenv("ODYSSEY_TEST_BACKEND_AT");
+        for (const char *p = ba; p && *p;) {
+            long at = strtol(p, (char **)&p, 10), to = *p == ':' ? strtol(p + 1, (char **)&p, 10) : 0;
+            if (at == (long)total_frames) {
+                g_settings.temporal_backend = to < 0 || to >= TEMPORAL_BACKEND_COUNT ? TEMPORAL_FSR3 : (int)to;
+                if (*settings_temporal_mode() == DLSS_OFF) *settings_temporal_mode() = DLSS_QUALITY;
+                LOG("[test] upscaler %d at frame %ld\n", g_settings.temporal_backend, at);
+                if (g_settings.frame_gen == FG_FSR) g_need_recreate = true;
+            }
+            if (*p == ',') p++; else break;
+        }
     }
     static long menu_at = -1;  // ODYSSEY_MENU_AT=<frame> (tests): the menu opens there
     if (menu_at < 0) menu_at = getenv("ODYSSEY_MENU_AT") ? atol(getenv("ODYSSEY_MENU_AT")) : 0;

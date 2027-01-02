@@ -152,12 +152,12 @@ void vk_shadow_fit_measure(NvnTexture *depth, uint64_t frame) {
     slot[at].seq = vk_pending_seq(), slot[at].frame = frame, slot[at].pending = true;
 }
 
-bool vk_shadow_fit_range(float limit, float *near, float *far, bool *zoomed) {
+bool vk_shadow_fit_range(float limit, float *near_z, float *far_z, bool *zoomed) {
     extern uint64_t renderer_present_count(void);
     atomic_store(&limit_units, (uint32_t)limit);
     uint64_t v = atomic_load(&answer), f = atomic_load(&answer_frame);
     if (!vk_shadow_fit_enabled() || !v || f + FRESH < renderer_present_count()) return false;
-    *near = (float)(v >> 32), *far = (float)(uint32_t)v;
+    *near_z = (float)(v >> 32), *far_z = (float)(uint32_t)v;
     *zoomed = atomic_load(&zoom_frame) + FRESH >= renderer_present_count();
     return true;
 }

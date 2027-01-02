@@ -72,20 +72,20 @@ static float follow(float now, float want, float spare, bool zoomed, bool *movin
     if (now < want * spare * 1.02f) *moving = false;
     return now;
 }
-static void shadow_fit(uint64_t drawer, float *near, float *far) {
+static void shadow_fit(uint64_t drawer, float *near_z, float *far_z) {
 #ifndef __APPLE__
-    extern bool vk_shadow_fit_range(float limit, float *near, float *far, bool *zoomed);
+    extern bool vk_shadow_fit_range(float limit, float *near_z, float *far_z, bool *zoomed);
     static float now_far, now_near;
     static bool far_moves, near_moves;
     bool zoomed = false;
     uint64_t shadow = drawer ? *(uint64_t *)(uintptr_t)(drawer + 0x20) : 0;
-    float n = *near, f = *far;
-    if (!shadow || *(int32_t *)(uintptr_t)(shadow + 0x240) != 1 || !vk_shadow_fit_range(*far, &n, &f, &zoomed)) { now_far = 0; return; }
-    if (now_far <= 0) now_far = *far, now_near = 1.0f / *near;
+    float n = *near_z, f = *far_z;
+    if (!shadow || *(int32_t *)(uintptr_t)(shadow + 0x240) != 1 || !vk_shadow_fit_range(*far_z, &n, &f, &zoomed)) { now_far = 0; return; }
+    if (now_far <= 0) now_far = *far_z, now_near = 1.0f / *near_z;
     now_far = follow(now_far, fmaxf(f + 100.0f, 1000.0f), 1.15f, zoomed, &far_moves);
-    now_near = follow(now_near, 1.0f / fmaxf(n, *near), 1.15f, zoomed, &near_moves);  // (as 1 / distance: nearer is more)
-    if (now_far < *far) *far = now_far;
-    if (1.0f / now_near > *near) *near = 1.0f / now_near;
+    now_near = follow(now_near, 1.0f / fmaxf(n, *near_z), 1.15f, zoomed, &near_moves);  // (as 1 / distance: nearer is more)
+    if (now_far < *far_z) *far_z = now_far;
+    if (1.0f / now_near > *near_z) *near_z = 1.0f / now_near;
 #endif
 }
 void odyssey_shadow_far(Cpu *c) {

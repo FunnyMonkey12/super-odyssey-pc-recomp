@@ -3634,7 +3634,7 @@ static void begin_pass(void) {
     while (pass_ncolor > 0 && ca[pass_ncolor - 1].imageView == VK_NULL_HANDLE) pass_ncolor--;
     pass_w = minw; pass_h = minh;
     pipe_state_gen++;
-    pass_near = !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near;  // (both maps)
+    pass_near = !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near_map;  // (both maps)
     VkRenderingInfo ri = {.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, {minw, pass_near ? minh * 2 : minh}}, .layerCount = 1,
                           .colorAttachmentCount = pass_ncolor, .pColorAttachments = pass_ncolor ? ca : NULL,
                           .pDepthAttachment = has_d ? &da : NULL, .pStencilAttachment = has_s ? &sa : NULL};
@@ -11904,14 +11904,14 @@ static void draw_(CmdRec *r, bool indexed) {
     // the camera at the start; the defaults: 2). The program as prepared first; its soft variant only when its
     // fragment shader has a shadow texture (known once translated - until then, a draw or two with hard edges).
     if (pr && pr->fi) {
-        bool shadow = false, near = false;
+        bool shadow = false, near_map = false;
         for (int i = 0; i < pr->fi->ntex; i++) {
             if (!pr->fi->tex[i].shadow) continue;
             shadow = true;
             NvnTexture *t = shader_texture_object(1, &pr->fi->tex[i]);
-            near |= t && t->backend && ((TexBackend *)t->backend)->near;
+            near_map |= t && t->backend && ((TexBackend *)t->backend)->near_map;
         }
-        if (near) {  // (two maps in one image, shadow_near.c: always, or it reads both as one)
+        if (near_map) {  // (two maps in one image, shadow_near.c: always, or it reads both as one)
             fkey.near_shadow = 1;
             pr = get_program(st.program, &vkey, &fkey);
         } else if (shadow && want_soft) {
@@ -11945,7 +11945,7 @@ static void draw_(CmdRec *r, bool indexed) {
     // Into the sun's shadow map with the near one below it (shadow_near.c): both with one draw, two instances of it.
     // Until that version is built, or where it can't (instances of the game's own), the draw is made twice, below.
     near_both = false;
-    if (pr && pr->vi && !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near) {
+    if (pr && pr->vi && !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near_map) {
         const float *v = st.viewport[0];
         bool can = (indexed ? r->x[6] <= 1 && !r->x[5] : r->x[4] <= 1 && !r->x[3]) && (pr->vi->cbuf_mask & ~pr->vi->cbuf_dynamic) >> 4 & 1 &&
                    v[0] == 0 && v[1] == 0 && v[2] == st.rt.depth->width && v[3] == st.rt.depth->height;

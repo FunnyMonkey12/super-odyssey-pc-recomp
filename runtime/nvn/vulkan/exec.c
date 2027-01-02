@@ -4741,10 +4741,41 @@ static void compile_program(void *arg) {
     atomic_store(&p->state, 1);
 }
 
+// The PC itself short of memory (other programs count too): 16 GB PCs with a browser open swapped - 615 draws took the
+// render thread 10-27 ms instead of 2 (#332), or ran out altogether (#373, #393). Nothing is made ahead of time then, as
+// with Memory use Low: what is drawn is built at its first draw. Less than a twelfth of the RAM free (1.3 GB of 16), or
+// less than 1.5 GB left to commit; over again only with half as much more. ODYSSEY_MEMORY_TIGHT=1 / 0 decides (tests).
+bool vk_memory_tight(void) {
+    static _Atomic uint64_t checked_ns;
+    static _Atomic bool tight;
+    static int env = -2;
+    if (env == -2) { const char *e = getenv("ODYSSEY_MEMORY_TIGHT"); env = e && *e ? atoi(e) != 0 : -1; }
+    if (env >= 0) return env;
+    uint64_t now = plat_now_ns(), last = atomic_load_explicit(&checked_ns, memory_order_relaxed);
+    bool was = atomic_load_explicit(&tight, memory_order_relaxed);
+    if ((last && now - last < 500000000ull) || !atomic_compare_exchange_strong(&checked_ns, &last, now)) return was;
+    uint64_t commit, left = plat_free_ram(&commit), total = plat_total_ram();
+    if (!left || !total) return false;
+    uint64_t least = total / 12, least_commit = 1536ull << 20;
+    if (least > 2048ull << 20) least = 2048ull << 20;
+    if (was) least += least / 2, least_commit += least_commit / 2;
+    bool is = left < least || (commit && commit < least_commit);
+    if (is != was) {
+        atomic_store(&tight, is);
+        static _Atomic int n;
+        if (atomic_fetch_add(&n, 1) < 20)
+            LOG(is ? "[mem] the PC is short of memory: %llu MB of %llu free, %llu MB left to commit; nothing is made ahead of time\n"
+                   : "[mem] memory is free again: %llu MB of %llu free, %llu MB left to commit\n",
+                (unsigned long long)(left >> 20), (unsigned long long)(total >> 20), (unsigned long long)(commit >> 20));
+    }
+    return is;
+}
+
 // Preload area shaders, within a memory budget scaled to system RAM: <=16 GB keeps ram/4 (4 GB on Deck/16 GB);
 // >=24 GB scales to min(ram/3, 16 GB) so 32-64+ GB PCs don't cut off mid-kingdom at 8 GB. Never-drawn (unknown) ahead
 // shaders stop earlier (min(75% budget, 8 GB)) so they never crowd out known/drawn-before shaders.
 static bool preload_room(bool known) {
+    if (vk_memory_tight()) return false;
     static _Atomic uint64_t budget, checked_ns, cached_used;
     static _Atomic bool full_known, full_unknown;
     uint64_t b = atomic_load_explicit(&budget, memory_order_relaxed);
@@ -8512,6 +8543,7 @@ static int warm_worker(void *arg) {
         bool over = atomic_load(&j->bg) ? atomic_load(&j->warmed) >= atomic_load(&j->max_warmed)
                                         : plat_private_bytes() > j->memory + j->memory_budget;
         // (in the background: before each pipeline - with the cache missing, 16 can take many seconds each thread)
+        if (a && atomic_load(&j->bg) && vk_memory_tight()) over = true;
         if (a && (atomic_load(&j->bg) || a % 16 == 0) && (over || plat_now_ns() - j->t0 > j->time_budget + paused)) {
             atomic_store(&j->stop, true);
             break;

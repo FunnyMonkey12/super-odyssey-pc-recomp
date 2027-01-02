@@ -3317,8 +3317,18 @@ static void backend_present_locked(NvnTexture *t, bool handed) {
                     uint64_t rpriv = 0, rres = 0;
                     vk_cached_ram_bytes(&rpriv, &rres);
                     LOG("[status] %.0f min: %s, %.1f FPS (lowest 2 s: %.1f), worst frame %.0f ms, memory %.1f GB in RAM, "
-                        "%.1f GB committed\n", now / 60.0, odyssey_stage_name(), (total_frames - minute_f0) / (now - minute_t0),
-                        minute_low, minute_worst * 1000.0, rres / 1073741824.0, rpriv / 1073741824.0);
+                        "%.1f GB committed, %.1f GB of the PC's free\n", now / 60.0, odyssey_stage_name(), (total_frames - minute_f0) / (now - minute_t0),
+                        minute_low, minute_worst * 1000.0, rres / 1073741824.0, rpriv / 1073741824.0, plat_free_ram(NULL) / 1073741824.0);
+                    {   // (said once, when it lasts: two minutes' lines in a row)
+                        extern bool vk_memory_tight(void);
+                        extern void menu_message(const char *fmt, ...);
+                        static int lasted;
+                        lasted = vk_memory_tight() ? lasted + 1 : lasted >= 2 ? lasted : 0;
+                        if (lasted == 2 && vk_memory_tight() && !plat_is_steam_deck()) {
+                            lasted = 3;
+                            menu_message("This PC is short of memory. Closing other programs helps against stutters.");
+                        }
+                    }
                     minute_t0 = now, minute_f0 = total_frames, minute_low = 1e9, minute_worst = 0;
                 }
             }

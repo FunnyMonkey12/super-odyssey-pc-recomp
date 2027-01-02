@@ -614,3 +614,6 @@ Shadows on walls ||| Sombras en las paredes
 On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| En Switch, la sombra bajo Mario también baja por la pared como una franja oscura cuando está en un borde o cuelga de él. No: se queda en el suelo. Lo mismo con la sombra de los demás. Se aplica al instante.
 The dark strip under Mario at an edge. ||| La franja oscura bajo Mario en un borde.
 Off (the default). Switch: as on the Switch. ||| No (predeterminado). Switch: como en Switch.
+This PC is short of memory. Closing other programs helps against stutters. ||| A esta PC le falta memoria. Cerrar otros programas ayuda contra los tirones.
+Switch Pro HD rumble (experimental) ||| Vibración HD en Switch Pro (experimental)
+Plays the game's own HD rumble on a Nintendo Switch Pro Controller, each grip on its own, as on the Switch. Needs Steam Input off for the game. Off: standard rumble. Applies at once. ||| Reproduce la vibración HD del juego en un Nintendo Switch Pro Controller, cada lado por separado, como en la Switch. Steam Input debe estar desactivado para el juego. No: vibración normal. Cambia al instante.

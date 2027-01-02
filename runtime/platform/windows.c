@@ -225,6 +225,13 @@ uint64_t plat_total_ram(void) {
     return GlobalMemoryStatusEx(&m) ? m.ullTotalPhys : 0;
 }
 
+uint64_t plat_free_ram(uint64_t *commit) {
+    MEMORYSTATUSEX m = {.dwLength = sizeof m};
+    bool ok = GlobalMemoryStatusEx(&m);
+    if (commit) *commit = ok ? m.ullAvailPageFile : 0;
+    return ok ? m.ullAvailPhys : 0;
+}
+
 uint64_t plat_heap_bytes(void) {  // (committed in the process's heaps: malloc, and drivers' own heaps)
     HANDLE h[64];
     DWORD n = GetProcessHeaps(64, h);

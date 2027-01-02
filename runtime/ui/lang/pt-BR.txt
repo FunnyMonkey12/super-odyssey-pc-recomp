@@ -917,3 +917,6 @@ Sign out of OpenPak ||| Sair do OpenPak
 Cancel OpenPak sign-in ||| Cancelar login no OpenPak
 Connects to OpenPak for Luigi's Balloon World and online leaderboards. ||| Conecta ao OpenPak para o Mundo dos Balões do Luigi e classificações online.
 Off (the default). On if you want opt-in Switch online play via openpak.org. ||| Desligado (o padrão). Ligado se quiser usar os recursos online opcionais via openpak.org.
+This PC is short of memory. Closing other programs helps against stutters. ||| Este PC está com pouca memória. Fechar outros programas ajuda contra travadinhas.
+Switch Pro HD rumble (experimental) ||| Vibração HD no Switch Pro (experimental)
+Plays the game's own HD rumble on a Nintendo Switch Pro Controller, each grip on its own, as on the Switch. Needs Steam Input off for the game. Off: standard rumble. Applies at once. ||| Reproduz a vibração HD do jogo em um Nintendo Switch Pro Controller, cada lado separado, como no Switch. O Steam Input precisa estar desligado para o jogo. Desligado: vibração comum. Muda na hora.

@@ -1103,3 +1103,6 @@ Sign out of OpenPak ||| Bei OpenPak abmelden
 Revokes your session token and removes openpak.json from your data folder. ||| Macht dein Sitzungs-Token ungültig und löscht openpak.json aus deinem Datenordner.
 Sign in to OpenPak ||| Bei OpenPak anmelden
 Opens openpak.org in your default browser to authorize this port via OAuth 2.0 PKCE. ||| Öffnet openpak.org in deinem Standardbrowser, um diesen Port über OAuth 2.0 PKCE freizugeben.
+This PC is short of memory. Closing other programs helps against stutters. ||| Diesem PC fehlt Arbeitsspeicher. Andere Programme zu schließen hilft gegen Ruckler.
+Switch Pro HD rumble (experimental) ||| HD-Vibration für Switch Pro (experimentell)
+Plays the game's own HD rumble on a Nintendo Switch Pro Controller, each grip on its own, as on the Switch. Needs Steam Input off for the game. Off: standard rumble. Applies at once. ||| Spielt die HD-Vibration des Spiels auf einem Nintendo Switch Pro Controller ab, jeder Griff für sich, wie auf der Switch. Steam Input muss für das Spiel aus sein. Aus: normale Vibration. Wirkt sofort.

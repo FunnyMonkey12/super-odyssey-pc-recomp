@@ -114,6 +114,7 @@ uint64_t plat_process_cpu_ns(void);  // CPU time this process has used, all thre
 uint64_t plat_private_bytes(void);  // memory committed by this process (the status line; 0 where unknown)
 uint64_t plat_resident_bytes(void);  // this process's memory in RAM (Task Manager's "memory", RSS; 0 where unknown)
 uint64_t plat_total_ram(void);       // the machine's RAM (0 where unknown)
+uint64_t plat_free_ram(uint64_t *commit);  // ... of it free for programs; commit: what can still be committed (0 where unknown)
 uint64_t plat_guest_bytes(void);    // ... of it in the guest address space (0 where unknown)
 uint64_t plat_heap_bytes(void);     // ... of it in the process's heaps (malloc; 0 where unknown)
 void plat_heap_histogram(void);     // the heaps' blocks by size, to stderr (ODYSSEY_HEAP_HIST; Windows)

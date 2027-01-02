@@ -64,9 +64,12 @@ ModFile *mods_find(ModFile *v, int n, const char *rel) {
 }
 void mods_tally(int mod, int what) { (void)mod, (void)what; }
 void mods_files_free(ModFile *v, int n) { (void)v, (void)n; }
-int mods_count(void) { return 0; }
-const ModInfo *mods_get(int i) { (void)i; return NULL; }
-bool romfs_copy_tree(const char *s, const char *d, void (*p)(uint64_t, uint64_t)) { (void)s, (void)d, (void)p; return false; }
+static int g_test_mods;  // (how many mods are on: mod_saves_checks.h)
+int mods_count(void) { return g_test_mods; }
+const ModInfo *mods_get(int i) {
+    static const ModInfo mod = {.id = "Made up/romfs", .name = "Made up", .on = true};
+    return i < g_test_mods ? &mod : NULL;
+}
 
 uint8_t *yaz0_decode(const uint8_t *in, size_t n, size_t *out_n) {
     (void)in, (void)n;
@@ -193,6 +196,8 @@ static bool temp_dir(char *out, size_t n) {
     snprintf(out, n, "%s/fs-hostfs.XXXXXX", base);
     return mkdtemp(out) != NULL;
 }
+
+#include "mod_saves_checks.h"
 
 // ------------------------------------------------------------------ the service
 int main(void) {
@@ -404,6 +409,7 @@ int main(void) {
     }
     unlink("save/profile-3/sdcard/a.bin"), unlink("save/profile-3/sdcard/b.bin"), unlink("save/sdcard/a.bin");
     rmdir("save/profile-3/sdcard"), rmdir("save/profile-3"), rmdir("save/sdcard"), rmdir("save");
+    mod_saves_checks(fsp);
     if (chdir("/")) return 2;
     rmdir(root);
     printf("%d checks, %d failed\n", checks, failures);

@@ -13,8 +13,8 @@
 #include "../ipc.h"
 #include "../mods.h"
 #include "../paths.h"
-#include "../romfs_build.h"
 #include "../romfs_read.h"
+#include "../save_copy.h"
 #include "../settings.h"
 
 #define FS_PATH_NOT_FOUND MAKE_RESULT(2, 1)
@@ -983,6 +983,9 @@ static void filesystem(Service *s, IpcReq *req, IpcResp *resp) {
 //
 // "Own saves for mods" (save_per_mods): with mods on, each set of them has a folder of its own in the profile's,
 // mods-<hash of the set>, begun as a copy of the profile's saves; mods.txt in it names them. With none on: the profile's.
+// 1.7.0 began it with hard links, one file under both names: what the game wrote for the mods was in the profile's saves
+// too. Such a folder's files are given copies of their own before the game has them. One that can't be copied stays shared
+// until a later start can: the folder is used all the same, for what was played since may be in its other files.
 static const char *mods_save_dir(const char *base) {
     static char dir[96];
     uint32_t h = 2166136261u;
@@ -996,7 +999,11 @@ static const char *mods_save_dir(const char *base) {
     if (!on) return base;
     snprintf(dir, sizeof dir, "%s/mods-%08x", base, h);
     struct stat st;
-    if (!stat(dir, &st)) { LOG("[fs] this set of mods' own saves (%s)\n", dir); return dir; }
+    if (!stat(dir, &st)) {
+        if (!save_own_files(dir)) LOG("[fs] %s still shares files with other saves: they couldn't be copied, the next start tries again\n", dir);
+        LOG("[fs] this set of mods' own saves (%s)\n", dir);
+        return dir;
+    }
     char tmp[112], from[128], to[144];  // (made beside it and renamed when whole)
     snprintf(tmp, sizeof tmp, "%s.new", dir);
     rm_rf(tmp, false);
@@ -1007,7 +1014,7 @@ static const char *mods_save_dir(const char *base) {
         snprintf(from, sizeof from, "%s/%s", base, parts[i]);
         snprintf(to, sizeof to, "%s/%s", tmp, parts[i]);
         if (stat(from, &st)) continue;
-        if (romfs_copy_tree(from, to, NULL)) continue;
+        if (save_copy_tree(from, to)) continue;
         LOG("[fs] %s couldn't be copied: the profile's saves\n", from);
         rm_rf(tmp, false);
         return base;

@@ -660,6 +660,18 @@ static void framework_calc(Cpu *c) {
     static bool vis_extra;  // this visual frame is an extra one (no gameplay tick in it): decided at its first draw
     if (!(stereo_pair_loop && stereo_eye == 1)) vis_extra = slot == last_logic_slot;
     extra_draw = enabled && (strict && !stereo_pair_loop ? !extra_draw : vis_extra || stereo_eye == 1);
+    // A scene whose draw isn't prepared for extra draws (unprepared_scene) never gets one. Its rate is the game's own 60,
+    // but two loops can still fall into one vsync's count - the one after a late frame - and the second was drawn as an
+    // extra one: the last draw's temporary textures still handed out, the next one refused, and the game reads it all the
+    // same: the ending's rare crash above 60 FPS (EndingScene::drawMain, 0x20: #358, #410), forced with
+    // ODYSSEY_NATIVE_120_STRICT=1. Such a loop is a whole one, as in the game itself. ODYSSEY_EXTRA_GUARD=0: as before.
+    static int guard = -1;
+    if (guard < 0) { const char *e = getenv("ODYSSEY_EXTRA_GUARD"); guard = !e || atoi(e) != 0; }
+    if (guard && extra_draw && !stereo_pair_loop && unprepared_scene()) {
+        static unsigned kept;
+        if (kept++ < 5) LOG("[native-120] no extra draw in a scene that isn't prepared for one (draw %llu)\n", (unsigned long long)draws);
+        extra_draw = false;
+    }
     // Normal play only. Preserve the game's scene warm-up, 60 Hz fallbacks,
     // explicit test cadences, stereo pairs and the original lower-rate modes.
     static int adapt = -1;

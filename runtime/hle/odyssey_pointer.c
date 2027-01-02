@@ -343,6 +343,14 @@ static void probe_boot(const char *path) {
     LOG("[nerve] probing %d nerves\n", g_nprobe);
 }
 
+// ShopStateInShop::control: every update while a shop's menus and its keeper's words are up (#397)
+extern void input_note_shop(void);
+static GuestFn g_shop_control;
+static void shop_control(Cpu *c) {
+    input_note_shop();
+    g_shop_control(c);
+}
+
 void odyssey_pointer_boot(void) {
     static bool done;
     if (done) return;
@@ -363,6 +371,8 @@ void odyssey_pointer_boot(void) {
     if ((g_confirm_data = dispatch_lookup(g_a->nrv_confirm_data))) hle_override(g_a->nrv_confirm_data, confirm_data, "menu pointer: data window");
     if ((g_confirm = dispatch_lookup(g_a->nrv_confirm))) hle_override(g_a->nrv_confirm, confirm, "menu pointer: confirm window");
     if ((g_map_wait = dispatch_lookup(g_a->nrv_map_wait))) hle_override(g_a->nrv_map_wait, map_wait, "menu mouse: map");
+    uint64_t shop = loader_main_is_v141() ? 0x70002d6ca0ull : 0x7000317784ull;
+    if ((g_shop_control = dispatch_lookup(shop))) hle_override(shop, shop_control, "menus: a shop is open");
     { extern void odyssey_exit_row_boot(void); odyssey_exit_row_boot(); }
     if (g_log) LOG("[pointer] menus (%s): select mode %s, pause menu %s, vertical list %s, data window %s, window %s, map %s\n",
                    loader_main_is_v141() ? "1.4.1" : "1.0.0", g_select_mode ? "hooked" : "not found", g_menu_select ? "hooked" : "not found",

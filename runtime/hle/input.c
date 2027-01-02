@@ -401,11 +401,18 @@ static bool mouse_code_bound(int code) {
     return bind_action_owns_key(code);
 }
 // In play the game reads its camera every update; in its menus it doesn't
-static bool game_not_playing(void) { return plat_now_ns() - atomic_load(&g_camera_asked_ns) > MENU_MOUSE_CAMERA_NS; }
+// - but in a shop, whose camera reads on while its lists are up: there the shop says so itself every update (#397: A and B
+// swapped back as the shop opened; odyssey_pointer.c shop_control)
+static _Atomic uint64_t g_shop_open_ns;
+void input_note_shop(void) { atomic_store(&g_shop_open_ns, plat_now_ns()); }
+static bool game_not_playing(void) {
+    uint64_t now = plat_now_ns(), shop = atomic_load(&g_shop_open_ns);
+    return now - atomic_load(&g_camera_asked_ns) > MENU_MOUSE_CAMERA_NS || (shop && now - shop < MENU_MOUSE_CAMERA_NS);
+}
 static bool in_game_menu(void) {
     extern bool menu_input_captured(void);
     if (!g_settings.mouse_menus || menu_input_captured()) return false;
-    return plat_now_ns() - atomic_load(&g_camera_asked_ns) > MENU_MOUSE_CAMERA_NS;
+    return game_not_playing();
 }
 // The pointer (prototype; runtime/hle/odyssey_pointer.c): in a menu the pointer is free and shown, and its place in
 // the game's layout coordinates (1280 x 720, the origin in the middle, y up - the space the game's layouts use) is

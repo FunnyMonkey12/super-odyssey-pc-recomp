@@ -1,6 +1,6 @@
 ## New
 
-- **PCs short of memory**: when little RAM is left, the game stops loading shaders ahead instead of pushing Windows into its page file, and a short note tells you. Several stutter and crash reports came from 16 GB PCs with other programs open (#332, #373, #393).
+- **PCs short of memory**: when little RAM is left, the game stops loading shaders ahead, and a short note tells you. Several stutter and crash reports came from PCs that had run out of memory (#332, #373, #393). It saves some memory, but closing other programs still helps the most.
 - **Less work in busy places**: the game now gets real answers when it asks what is hidden behind buildings. New Donk City ran about 7% faster on the PC it was measured on. Thanks to @FunnyMonkey12 for this one.
 - **Shadow distance High and Very high** now really show the far shadows and keep the ones near Mario sharp. This costs more graphics memory than before. Thanks to @FunnyMonkey12 for this one.
 - **German** for the settings menu. Thanks to @FunnyMonkey12 for this one.

@@ -431,6 +431,7 @@ static void make_pipe(void *arg) {
         pi.renderPass = vk_color_render_pass(fmt, VK_IMAGE_LAYOUT_GENERAL, VK_ATTACHMENT_LOAD_OP_LOAD);
     }
     making = p->vs->hash;
+    if (getenv("ODYSSEY_TEST_OM_CRASH")) *(volatile int *)16 = 0;  // (tests: the driver crashes on this one)
     VkResult r = vkCreateGraphicsPipelines(g_vk.dev, g_vk.pcache, 1, &pi, NULL, &p->pipe);
     making = 0;
     atomic_store(&p->state, r == VK_SUCCESS ? 1 : 2);

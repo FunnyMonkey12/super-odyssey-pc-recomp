@@ -12010,6 +12010,24 @@ static void draw_(CmdRec *r, bool indexed) {
             }
         }
     }
+    // The system font's letters (the kingdom map's texts) drawn at less than two thirds of their size keep their strokes
+    // (translate.c fontSample). The game's other fonts are read as the game does.
+    if (ui_mark && pr && pr->fi) {
+        extern bool odyssey_font_sheet(uint32_t w, uint32_t h);  // hle/odyssey_font.c
+        bool sheet = false;
+        for (int i = 0; i < pr->fi->ntex && !sheet; i++) {
+            if (pr->fi->tex[i].type != TEXTYPE_2D_ARRAY || pr->fi->tex[i].shadow) continue;
+            NvnTexture *t = shader_texture_object(1, &pr->fi->tex[i]);
+            sheet = t && odyssey_font_sheet(t->width, t->height);
+        }
+        if (sheet) {
+            uint8_t was = fkey.hud_filter;
+            fkey.hud_filter |= 2;
+            Prog *pt = get_program(st.program, &vkey, &fkey);
+            if (pt && atomic_load(&pt->state) == 1) pr = pt;
+            else fkey.hud_filter = was;
+        }
+    }
     // Shadows on walls Off (settings shadow_walls 0; ODYSSEY_SHADOW_WALLS=0/1, tests): Mario's shadow stays on the ground
     // (translate.c shadowFacing). Until that version is built, the game's own is drawn.
     {

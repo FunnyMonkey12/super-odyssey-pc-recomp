@@ -5072,6 +5072,7 @@ uint64_t vk_fills_hash(void) {
     return h;
 }
 // the shipped list and this install's (duplicates kept once); n: how many
+#define NEAR_MARK "cache/near-shadows-used"
 static VariantRec *variants_load(int *n) {
     *n = 0;
     VariantRec *out = NULL;
@@ -5098,6 +5099,31 @@ static VariantRec *variants_load(int *n) {
             }
         }
         fclose(f);
+    }
+    // Shadow distance above Switch (shadow_near.c): every program that reads the sun's map then draws with its near_shadow
+    // version, and is not drawn until that is built. Those are the programs of the Soft records, so each gets a near one
+    // made from it - only on an install that has had the setting on (NEAR_MARK: it stays, or every change of the setting
+    // would be a changed list and a short pass).
+    struct stat ns;
+    bool near_used = stat(NEAR_MARK, &ns) == 0;
+    if (!near_used && g_settings.shadow_distance > 0) {
+        FILE *f = fopen(NEAR_MARK, "w");
+        if (f) fclose(f);
+        near_used = true;
+    }
+    if (near_used && *n) {
+        int had = *n;
+        VariantRec *m = realloc(out, (size_t)had * 2 * sizeof *out);
+        for (int i = 0; m && i < had; i++) {
+            if (!m[i].fkey.soft_shadow) continue;
+            VariantRec r;
+            memcpy(&r, &m[i], sizeof r);  // (with its padding: the list is compared and hashed as bytes)
+            r.fkey.soft_shadow = 0, r.fkey.near_shadow = 1;
+            bool dup = false;
+            for (int j = 0; j < *n && !dup; j++) dup = !memcmp(&m[j], &r, sizeof r);
+            if (!dup) memcpy(&m[(*n)++], &r, sizeof r);
+        }
+        if (m) out = m;
     }
     return out;
 }

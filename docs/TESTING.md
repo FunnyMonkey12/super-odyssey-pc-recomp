@@ -23,8 +23,8 @@ What a hidden run sets today (always with a test copy of the game and a copied s
 | the end | `ODYSSEY_EXIT_AFTER_SHOT=1`, and a time limit on the process |
 
 `tools/kingdom_tour.py` is hidden already (`--visible` shows it), and so are the pictures of `tools/regression.py`, which
-come from it. **Still visible, to be changed:** the other runs of `tools/regression.py` (ride, saves, AMD, preparation)
-and the game runs of `tools/release.sh`. Hand-written test scripts set `ODYSSEY_HIDDEN=1` from now on.
+come from it and the game runs of `tools/release.sh` (since 1.9.0). **Still visible, to be changed:** the other runs of
+`tools/regression.py` (ride, saves, AMD, preparation). Hand-written test scripts set `ODYSSEY_HIDDEN=1` from now on.
 
 Missing, found while reading:
 - **A real controller still gets in.** `ODYSSEY_NO_USER_INPUT` drops its events, but a controller plugged in at the start

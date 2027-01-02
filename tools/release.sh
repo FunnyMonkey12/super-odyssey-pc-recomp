@@ -52,6 +52,13 @@ SSH="/c/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o ConnectTimeout=10"
 SCP="/c/Windows/System32/OpenSSH/scp.exe -q -o BatchMode=yes"
 export MSYS_NO_PATHCONV=1  # (Git Bash would rewrite /tmp/... and /retest-style arguments)
 say() { echo; echo "== $*"; }
+# (no window, no sound, no real input in any of its game runs: docs/TESTING.md; everything else as a new player has it)
+printf 'volume = 0.00\nmovie_audio = 0\nvibration = 0\nwindow_mode = windowed\n' > "$WORK/quiet.ini"
+export ODYSSEY_SETTINGS="$WORK/quiet.ini" ODYSSEY_HIDDEN=1 ODYSSEY_NO_USER_INPUT=1 ODYSSEY_NO_CONFIG=1 ODYSSEY_DISCORD=0
+# (the game's program for the steps below. GAME_SLOT in release.local.sh: a queue's script other projects on this PC share,
+# each run through it: <script> --minutes N <command>)
+GAME=(./SuperOdysseyRecomp.exe)
+[ -n "${GAME_SLOT:-}" ] && GAME=(python "$GAME_SLOT" --minutes 20 './SuperOdysseyRecomp.exe')
 # (the seed check's link to TESTDATA's game files - step 3b - is removed whatever happens: deleting the work folder
 # through it would delete those files)
 trap '[ -e "$WORK/seedcheck/extracted" ] && cmd /c rmdir "$(cygpath -w "$WORK/seedcheck/extracted")" > /dev/null 2>&1; echo "(work folder kept: $WORK)"' EXIT
@@ -113,7 +120,7 @@ mkdir -p "$WORK/win" && /c/Windows/System32/tar.exe -xf "$ZIP" -C "$WORK/win"
   ODYSSEY_DATA_ROOT="$TESTDATA" ODYSSEY_SAVE_DIR="$TESTDATA/save-cap" ODYSSEY_PREPARE=0 ODYSSEY_NO_UPDATE_CHECK=1 \
   ODYSSEY_WINDOW=1280x720 ODYSSEY_INPUT='1500:A:8,1650:A:8,1800:A:8,1950:A:8,2100:A:8' ODYSSEY_WINDOW_SHOT=2700 \
   ODYSSEY_WINDOW_SHOT_PATH="$(cygpath -m "$WORK/windows-play.png")" ODYSSEY_EXIT_AFTER_SHOT=1 \
-  timeout 2400 ./SuperOdysseyRecomp.exe > "$WORK/windows.log" 2>&1 ) || true
+  timeout 5400 "${GAME[@]}" > "$WORK/windows.log" 2>&1 ) || true
 grep -aE "FATAL|\*\*\* " "$WORK/windows.log" && { echo "the Windows run hit an error ($WORK/windows.log)"; exit 1; }
 [ -f "$WORK/windows-play.png" ] || { echo "the Windows run never reached gameplay ($WORK/windows.log)"; exit 1; }
 echo "ok: $(grep -a fps "$WORK/windows.log" | tail -1 | cut -c1-50); look at $WORK/windows-play.png"
@@ -133,7 +140,7 @@ cmd /c mklink /J "$(cygpath -w "$SEEDROOT/extracted")" "$(cygpath -w "$SEEDDATA/
 ( cd "$WORK/win/Super Odyssey PC Recomp" &&
   ./SuperOdysseyRecomp.exe --unpack-seed "$(cygpath -w "$SEEDROOT/cache/graphics-pipelines.bin")" > "$WORK/seed-unpack.log" 2>&1
   for pass in all recorded; do
-      ODYSSEY_PRECOMPILE_MEM_MB=0 timeout 1800 ./SuperOdysseyRecomp.exe --prepare-shaders $pass --data-root "$(cygpath -w "$SEEDROOT")" \
+      ODYSSEY_PRECOMPILE_MEM_MB=0 timeout 5400 "${GAME[@]}" --prepare-shaders $pass --data-root "$(cygpath -w "$SEEDROOT")" \
           > "$WORK/seed-$pass.log" 2>&1
   done ) || true
 SEEDLINE=$(grep -a "\[prep\] recorded " "$WORK/seed-recorded.log" | tail -1)
@@ -158,7 +165,7 @@ cp -r "${RIDESAVE:-$TESTDATA/save-cap}" "$WORK/save-play"
   if [ -n "${RIDE:-}" ]; then export ODYSSEY_INPUT_REPLAY="$(cygpath -w "$RIDE")"; fi &&
   ODYSSEY_DATA_ROOT="$(cygpath -w "$SEEDROOT")" ODYSSEY_SAVE_DIR="$(cygpath -w "$WORK/save-play")" ODYSSEY_PREPARE=0 \
   ODYSSEY_NO_CONFIG=1 ODYSSEY_NO_UPDATE_CHECK=1 ODYSSEY_DISCORD=0 ODYSSEY_WINDOW=1280x720 \
-  ODYSSEY_INPUT='1500:A:8,1650:A:8,1800:A:8,1950:A:8,2100:A:8' ODYSSEY_HOST_INPUT="${PLAY_FRAMES:-9000}:quit:x" timeout 1800 ./SuperOdysseyRecomp.exe > "$WORK/play.log" 2>&1 ) || true
+  ODYSSEY_INPUT='1500:A:8,1650:A:8,1800:A:8,1950:A:8,2100:A:8' ODYSSEY_HOST_INPUT="${PLAY_FRAMES:-9000}:quit:x" timeout 5400 "${GAME[@]}" > "$WORK/play.log" 2>&1 ) || true
 cmd /c rmdir "$(cygpath -w "$SEEDROOT/extracted")" > /dev/null 2>&1 || true
 CENSUS=$(grep -a "\[census\] translated" "$WORK/play.log" | tail -1)
 [ -n "$CENSUS" ] || { echo "the play run gave no census ($WORK/play.log)"; exit 1; }
@@ -174,7 +181,7 @@ fi
 # 1.3.4 a long one - an avatar decoration, a nameplate - failed without a word). Seconds; skipped while Discord runs.
 if [ -n "${GATE_141:-}" ] && [ -n "${GATE_SAVES:-}" ] && ! tasklist /FI "IMAGENAME eq Discord.exe" | grep -qi "discord.exe"; then
     say "3e/7  Discord activity (tools/test_discord.py)"
-    python tools/test_discord.py --exe "$WORK/win/Super Odyssey PC Recomp/SuperOdysseyRecomp.exe" --data-root "$GATE_141" \
+    python ${GAME_SLOT:+"$GAME_SLOT" --minutes 10 python} tools/test_discord.py --exe "$WORK/win/Super Odyssey PC Recomp/SuperOdysseyRecomp.exe" --data-root "$GATE_141" \
         --save "$GATE_SAVES/cap" --sizes 380,9000 || { echo "Discord activity test failed - not releasing"; exit 1; }
 fi
 

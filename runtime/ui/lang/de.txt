@@ -1,0 +1,1105 @@
+# German (Deutsch) for the F1 menu and the configuration page - runtime/ui/i18n.mm.
+# One per line: English ||| German (keep the English exactly as the menu shows it; Latin-1 characters only).
+# Names (kingdoms, Schnappschuss-Modus, Drehwurf ...) as in the German game.
+Display ||| Anzeige
+Graphics ||| Grafik
+Performance ||| Performance
+Audio ||| Audio
+Controls ||| Steuerung
+Mods ||| Mods
+Updates ||| Updates
+On ||| An
+Off ||| Aus
+Auto ||| Auto
+None ||| Keine
+Default ||| Standard
+Game ||| Spiel
+English ||| Englisch
+Monitor ||| Monitor
+Moves the game to the selected display. Works in windowed, borderless and exclusive fullscreen. Current display leaves window placement to you. Display numbers follow the connected display list; select again if that list changes. An unavailable display falls back to the primary display. ||| Verschiebt das Spiel auf den gewählten Bildschirm. Funktioniert im Fenster, randlos und im exklusiven Vollbild. Bei "Aktueller Bildschirm" platzierst du das Fenster selbst. Die Nummern folgen der Liste der angeschlossenen Bildschirme; wähle neu, wenn sie sich ändert. Fehlt der Bildschirm, wird der Hauptbildschirm genommen.
+Current display ||| Aktueller Bildschirm
+Display mode ||| Anzeigemodus
+Borderless uses the desktop's resolution. Exclusive fullscreen requests a monitor display mode. F11 and Alt+Enter toggle between the window and your last fullscreen mode. ||| Randlos nutzt die Auflösung des Desktops. Exklusives Vollbild schaltet den Monitor in einen eigenen Modus. F11 und Alt+Enter wechseln zwischen dem Fenster und deinem letzten Vollbildmodus.
+Windowed ||| Fenster
+Borderless ||| Randlos
+Exclusive fullscreen ||| Exklusives Vollbild
+Display resolution ||| Bildschirmauflösung
+The window's size, or in exclusive fullscreen the monitor's mode - the sizes your monitor offers. Desktop: the current window size, or the desktop's resolution in exclusive fullscreen. Borderless always uses the desktop resolution. ||| Die Größe des Fensters oder im exklusiven Vollbild der Modus des Monitors, mit den Größen, die dein Monitor anbietet. Desktop: die aktuelle Fenstergröße oder im exklusiven Vollbild die Auflösung des Desktops. Randlos nutzt immer die Auflösung des Desktops.
+Desktop ||| Desktop
+Refresh rate ||| Bildwiederholrate
+VSync ||| VSync
+Screen shape ||| Bildform
+Aspect ratio ||| Seitenverhältnis
+The picture's shape, on any screen. 16:9: the Switch's picture. Fill window: the screen's own shape. 16:10, 21:9, 32:9, 4:3: that shape - where the screen's is different, black bars fill the rest (21:9 on a 16:9 TV: bars above and below; 16:9 on an ultrawide: bars at the sides). A wider shape shows more of the world at the sides, a narrower one a little less; the HUD keeps its shape and stays in the corners of the picture. ||| Die Form des Bildes, auf jedem Bildschirm. 16:9: das Bild der Switch. Fenster füllen: die Form des Bildschirms. 16:10, 21:9, 32:9, 4:3: genau diese Form. Passt sie nicht zum Bildschirm, füllen schwarze Balken den Rest (21:9 auf einem 16:9-Fernseher: Balken oben und unten; 16:9 auf einem Ultrawide: Balken an den Seiten). Ein breiteres Bild zeigt an den Seiten mehr von der Welt, ein schmaleres etwas weniger. Das HUD behält seine Form und bleibt in den Ecken des Bildes.
+Fill window ||| Fenster füllen
+Console mode ||| Konsolenmodus
+What the game is told it runs as. Docked: its TV rendering (1600 x 900 before scaling, docked effects). Handheld: its own handheld rendering (1280 x 720, lighter effects), as on a Switch Lite - much less work for the GPU, for handhelds and low-power PCs. Applies at the next start. ||| Als was das Spiel zu laufen glaubt. Docked: die Darstellung für den Fernseher (1600 x 900 vor der Skalierung, Effekte wie im Dock). Handheld: die Darstellung für unterwegs (1280 x 720, einfachere Effekte) wie auf einer Switch Lite. Das ist viel weniger Arbeit für die Grafikkarte, gut für Handhelds und sparsame PCs. Gilt ab dem nächsten Start.
+Docked (TV) ||| Docked (TV)
+Handheld ||| Handheld
+Dynamic resolution ||| Dynamische Auflösung
+On: as on the Switch - the game lowers its resolution when frames take long. Off: always its full resolution (sharper; needs a fast enough GPU or a higher power limit). Applies at the next start. ||| An: wie auf der Switch senkt das Spiel die Auflösung, wenn Bilder zu lange dauern. Aus: immer die volle Auflösung (schärfer; braucht eine schnellere Grafikkarte oder ein höheres Leistungslimit). Gilt ab dem nächsten Start.
+Resolution ||| Auflösung
+Internal resolution ||| Interne Auflösung
+Match display ||| Wie Bildschirm
+Dynamic ||| Dynamisch
+Spatial upscaler ||| Räumliche Skalierung
+Bilinear ||| Bilinear
+Anti-aliasing ||| Kantenglättung
+DLSS mode ||| DLSS-Modus
+Quality ||| Qualität
+Balanced ||| Ausgewogen
+DLSS preset ||| DLSS-Preset
+Model hint for NVIDIA DLSS. Default uses K for DLAA/Quality/Balanced and M for Performance. Changes during play. ||| Modellwahl für NVIDIA DLSS. Standard nutzt K für DLAA/Qualität/Ausgewogen und M für Performance. Ändert sich während des Spiels.
+DLSS sharpness (RCAS) ||| DLSS-Schärfe (RCAS)
+FSR sharpness ||| FSR-Schärfe
+XeSS sharpness (RCAS) ||| XeSS-Schärfe (RCAS)
+Reconstruction sharpening. 0% bypasses it. Saved independently for each technique; changes at once. ||| Schärfen nach der Rekonstruktion. 0% schaltet es ab. Für jedes Verfahren einzeln gespeichert; gilt sofort.
+CAS sharpening ||| CAS-Schärfung
+Optional CAS after reconstruction, independent of the sharpening above. ||| Zusätzliches CAS nach der Rekonstruktion, unabhängig von der Schärfe darüber.
+CAS sharpness ||| CAS-Schärfe
+Optional CAS strength, saved separately for each technique. 0% bypasses the pass. ||| Stärke des zusätzlichen CAS, für jedes Verfahren einzeln gespeichert. 0% schaltet es ab.
+Sharpness ||| Schärfe
+Image ||| Bild
+Anisotropic filtering ||| Anisotrope Filterung
+Frame rate ||| Bildrate
+Show FPS ||| FPS anzeigen
+Shows the frame rate in the top right corner. ||| Zeigt die Bildrate oben rechts in der Ecke.
+Performance overlay ||| Performance-Overlay
+Shows the frame rate and frame times with a graph, GPU / CPU / memory use, temperatures and power where your PC reports them, the upscaler and resolution, and Mario's position. Hidden while this menu is open. Choose its parts below. ||| Zeigt Bildrate und Bildzeiten mit Verlauf, die Auslastung von Grafikkarte, Prozessor und Speicher, Temperaturen und Verbrauch (soweit dein PC sie meldet), Skalierung und Auflösung und Marios Position. Ausgeblendet, solange dieses Menü offen ist. Die Teile wählst du unten.
+Overlay position ||| Position der Anzeige
+The corner of the picture the performance overlay sits in. ||| Die Ecke des Bildes, in der das Performance-Overlay sitzt.
+Top right ||| Oben rechts
+Top left ||| Oben links
+Bottom right ||| Unten rechts
+Bottom left ||| Unten links
+Overlay size ||| Größe der Anzeige
+The size of the performance overlay's text. ||| Die Schriftgröße des Performance-Overlays.
+Small ||| Klein
+Medium ||| Mittel
+Large ||| Groß
+Overlay background ||| Hintergrund der Anzeige
+How solid the overlay's background is. 0% shows only the text. ||| Wie deckend der Hintergrund der Anzeige ist. 0% zeigt nur den Text.
+Show GPU ||| Grafikkarte anzeigen
+GPU use, temperature, power draw, video memory and clock speed. Temperature, power and clock need an NVIDIA card, or Linux with an AMD or Intel one. ||| Auslastung, Temperatur, Verbrauch, Speicher und Takt der Grafikkarte. Temperatur, Verbrauch und Takt gibt es nur mit einer NVIDIA-Karte oder unter Linux mit AMD oder Intel.
+Show CPU ||| Prozessor anzeigen
+CPU use, the game's own share of it, and on Linux the CPU's temperature. ||| Auslastung des Prozessors, der Anteil des Spiels daran und unter Linux die Temperatur.
+Show memory ||| Speicher anzeigen
+The PC's memory in use, and the game's own. ||| Der belegte Arbeitsspeicher des PCs und der des Spiels.
+Show frame time graph ||| Bildzeit-Verlauf anzeigen
+A line of the last frames' times: flat when the game runs evenly, a spike at each hitch. ||| Eine Linie der letzten Bildzeiten: flach, wenn das Spiel gleichmäßig läuft, mit einer Spitze bei jedem Ruckler.
+Show hardware names ||| Hardware-Namen anzeigen
+The names of the graphics card and the processor. ||| Die Namen von Grafikkarte und Prozessor.
+Show upscaler and resolution ||| Skalierung und Auflösung anzeigen
+The upscaler and anti-aliasing in use, and the game's internal resolution next to its size on screen. ||| Die genutzte Skalierung und Kantenglättung und die interne Auflösung des Spiels neben der Größe auf dem Bildschirm.
+Show Mario's position ||| Marios Position anzeigen
+Mario's position in the kingdom, in metres. Useful for bug reports. ||| Marios Position im Land, in Metern. Nützlich für Fehlerberichte.
+Shaders ||| Shader
+Memory use ||| Speichernutzung
+Normal ||| Normal
+Low ||| Niedrig
+Long ||| Lang
+Builds the shaders of everything an area loads right away, to reduce stalls and objects popping in. Uses a lot of memory (the graphics driver keeps them), so it stops at a quarter of your RAM or 8 GB. Shaders the game has drawn before are built ahead either way. Applies to areas loaded from now on. ||| Erstellt die Shader für alles, was ein Gebiet lädt, sofort. Das verringert Hänger und plötzlich auftauchende Objekte. Braucht viel Speicher (der Grafiktreiber behält sie), darum ist bei einem Viertel deines Arbeitsspeichers oder 8 GB Schluss. Shader, die das Spiel schon einmal gezeichnet hat, werden immer vorab erstellt. Gilt für Gebiete, die ab jetzt geladen werden.
+Asynchronous shader building ||| Shader im Hintergrund erstellen
+On: when something is drawn before its shader is ready, the game keeps running and the object appears a moment later (or the picture is held for a frame) - no stutter. Off: nothing is ever missing, but the game pauses while the shader builds (a short hitch). ||| An: Ist der Shader für ein Objekt noch nicht fertig, läuft das Spiel weiter und das Objekt erscheint einen Moment später (oder das Bild bleibt für ein Bild stehen), ohne Ruckler. Aus: Es fehlt nie etwas, dafür hält das Spiel an, bis der Shader fertig ist (ein kurzer Ruckler).
+Warm-up at start ||| Aufwärmen beim Start
+Compile shaders ||| Shader kompilieren
+Compiles the game's shader archives and pipeline states recorded during play at the next start. A progress window shows both passes. Use after a driver update or after visiting new areas. ||| Kompiliert beim nächsten Start die Shader des Spiels und die beim Spielen aufgezeichneten Pipelines. Ein Fenster zeigt den Fortschritt beider Durchläufe. Sinnvoll nach einem Treiber-Update oder nach dem Besuch neuer Gebiete.
+Sound ||| Ton
+Master volume ||| Gesamtlautstärke
+Music ||| Musik
+Sound effects & voices ||| Effekte und Stimmen
+The volume of the whole game. Music and sound effects are set on top of it. ||| Die Lautstärke des ganzen Spiels. Musik und Effekte werden zusätzlich dazu eingestellt.
+The game's music, the title screen and the radio, on top of the master volume. ||| Die Musik des Spiels, der Titelbildschirm und das Radio, zusätzlich zur Gesamtlautstärke.
+Footsteps, menu sounds, hits and characters' voices, on top of the master volume. ||| Schritte, Menütöne, Treffer und die Stimmen der Figuren, zusätzlich zur Gesamtlautstärke.
+The volume of the whole game. ||| Die Lautstärke des ganzen Spiels.
+The game's music: the title screen and the radio, too. ||| Die Musik des Spiels, auch Titelbildschirm und Radio.
+Footsteps, menu sounds, hits and characters' voices. ||| Schritte, Menütöne, Treffer und die Stimmen der Figuren.
+Reverb ||| Hall
+The game's echo effect in caves and big rooms. ||| Der Echo-Effekt des Spiels in Höhlen und großen Räumen.
+Movie audio ||| Ton in Videos
+Sound in the game's videos (e.g. the control tips). Applies the next time a video starts. ||| Ton in den Videos des Spiels (z. B. den Tipps zur Steuerung). Gilt ab dem nächsten Video.
+Mute in background ||| Stumm im Hintergrund
+No sound while the game's window isn't in front (another window is active). The sound comes back as soon as you switch back. ||| Kein Ton, solange das Fenster des Spiels nicht vorne ist. Der Ton ist sofort wieder da, wenn du zurückwechselst.
+Save files ||| Spielstände
+Save profile ||| Spielstand-Profil
+Language ||| Sprache
+Menu language ||| Menüsprache
+Controller ||| Controller
+Motion controls ||| Bewegungssteuerung
+The controller's gyro and accelerometer for the game's motion moves: shake it to throw Cappy at a target, spin him, or tilt where the game asks. Needs a controller with motion sensors (PlayStation, Switch Pro, Steam Deck). ||| Gyrosensor und Beschleunigungssensor des Controllers für die Bewegungsaktionen des Spiels: Schüttle ihn, um Cappy auf ein Ziel zu werfen oder kreisen zu lassen, oder neige ihn, wo das Spiel es verlangt. Braucht einen Controller mit Bewegungssensoren (PlayStation, Switch Pro, Steam Deck).
+Shake button ||| Schüttel-Knopf
+Shake key ||| Schüttel-Taste
+Left stick press ||| Linken Stick drücken
+Right stick press ||| Rechten Stick drücken
+Right paddle 1 ||| Rechtes Paddle 1
+Left paddle 1 ||| Linkes Paddle 1
+Right paddle 2 ||| Rechtes Paddle 2
+Left paddle 2 ||| Linkes Paddle 2
+Touchpad ||| Touchpad
+Vibration ||| Vibration
+Stick camera ||| Kamera mit Stick
+Stick horizontal speed ||| Stick: Tempo waagerecht
+Stick vertical speed ||| Stick: Tempo senkrecht
+Invert stick horizontal ||| Stick waagerecht umkehren
+Invert stick vertical ||| Stick senkrecht umkehren
+Mouse ||| Maus
+Mouse camera ||| Kamera mit Maus
+Moving the mouse turns the camera. While you play, the pointer stays in the window; it is free again in this menu (F1) or when you switch to another window. ||| Mit der Maus drehst du die Kamera. Beim Spielen bleibt der Mauszeiger im Fenster; in diesem Menü (F1) oder nach dem Wechsel in ein anderes Fenster ist er wieder frei.
+Mouse horizontal speed ||| Maus: Tempo waagerecht
+Mouse vertical speed ||| Maus: Tempo senkrecht
+Invert mouse left / right ||| Maus links / rechts umkehren
+Invert mouse up / down ||| Maus hoch / runter umkehren
+Moving the mouse up turns the camera down instead. ||| Bewegst du die Maus nach oben, dreht sich die Kamera nach unten.
+Button prompts ||| Tastensymbole
+Keyboard ||| Tastatur
+Skip arrival flights ||| Ankunftsflüge überspringen
+Skip the start-up controller screen ||| Controller-Hinweis beim Start überspringen
+Leaves out the wait on the Joy-Con instructions screen before the title screen. Applies at the next start. The game's own tips while playing ("You can also shake the controller", the Joy-Con videos) stay, as on the Switch. ||| Lässt das Warten auf dem Bildschirm mit den Joy-Con-Hinweisen vor dem Titelbildschirm weg. Gilt ab dem nächsten Start. Die Tipps im Spiel ("Du kannst auch den Controller schütteln", die Joy-Con-Videos) bleiben wie auf der Switch.
+Menu ||| Menü
+No mods found ||| Keine Mods gefunden
+Its patches are left out while %s runs (Online multiplayer). ||| Die Patches bleiben weg, solange %s läuft (Online-Mehrspieler).
+Folder ||| Ordner
+Open mods folder ||| Mod-Ordner öffnen
+This version ||| Diese Version
+Check for updates ||| Nach Updates suchen
+Looks for a newer release on the project's GitHub page. ||| Sucht auf der GitHub-Seite des Projekts nach einer neueren Version.
+Check now ||| Jetzt suchen
+Project page ||| Projektseite
+Opens the project's GitHub page in your browser. ||| Öffnet die GitHub-Seite des Projekts in deinem Browser.
+Check at start ||| Beim Start suchen
+Looks for a new release each time the game starts (in the background; only GitHub is contacted, and nothing about you or your game is sent). ||| Sucht bei jedem Start des Spiels nach einer neuen Version (im Hintergrund; nur GitHub wird gefragt, und nichts über dich oder dein Spiel wird gesendet).
+Quit to Desktop ||| Spiel beenden
+Diagnostics ||| Diagnose
+Copy crash report ||| Absturzbericht kopieren
+Create file ||| Datei erstellen
+Play ||| Spielen
+Exit ||| Beenden
+Show this screen at every start ||| Diese Seite bei jedem Start zeigen
+Compile the shaders now? ||| Shader jetzt kompilieren?
+Compiling the shaders ||| Shader werden kompiliert
+Compile now ||| Jetzt kompilieren
+Later ||| Später
+Stop and play ||| Abbrechen und spielen
+What is compiled so far is kept; the rest is made while you play. ||| Was schon kompiliert ist, bleibt erhalten; der Rest entsteht beim Spielen.
+The game's shaders are turned into ones your GPU runs, once, before playing. Without it they are made the first time each one is needed, which shows as short stutters for a while. It takes a few minutes (about 6 on a Steam Deck) and is only needed again after an update that changes them, or when you ask for it in the menu. ||| Die Shader des Spiels werden einmal vor dem Spielen für deine Grafikkarte umgewandelt. Ohne das entstehen sie erst, wenn sie zum ersten Mal gebraucht werden, was anfangs kurze Ruckler macht. Es dauert ein paar Minuten (etwa 6 auf einem Steam Deck) und ist nur nach einem Update nötig, das sie ändert, oder wenn du es im Menü verlangst.
+Step 1 of 3: translating the game's shaders ||| Schritt 1 von 3: Shader des Spiels werden übersetzt
+Step 2 of 3: compiling them for your GPU ||| Schritt 2 von 3: Shader werden für deine Grafikkarte kompiliert
+Step 3 of 3: compiling the recorded pipelines ||| Schritt 3 von 3: aufgezeichnete Pipelines werden kompiliert
+finding the game's shaders... ||| Shader des Spiels werden gesucht...
+Steam Deck tip: press the ... button, open Performance, turn on Manual GPU Clock Control and set it to 1000 MHz. With a low TDP limit (7-10 W) this keeps the GPU fast enough for a steady 60 FPS. ||| Tipp für das Steam Deck: Drück die ...-Taste, öffne Leistung, schalte die manuelle GPU-Taktsteuerung ein und stell sie auf 1000 MHz. Bei niedrigem TDP-Limit (7-10 W) bleibt die GPU so schnell genug für stabile 60 FPS.
+Vibration strength ||| Stärke der Vibration
+Upscaling ||| Upscaling
+Upscale method ||| Skalierungsverfahren
+Narrow picture view ||| Ansicht bei schmalem Bild
+Cropped sides ||| Seiten abgeschnitten
+Full width ||| Volle Breite
+In a picture narrower than 16:9 (16:10, 4:3, Fill on a Steam Deck). Cropped sides: the 16:9 view's height, a little cut off at the left and right. Full width: everything the 16:9 view shows, and more above and below. ||| In einem Bild schmaler als 16:9 (16:10, 4:3, Fenster füllen auf dem Steam Deck). Seiten abgeschnitten: die Höhe der 16:9-Ansicht, links und rechts fehlt ein wenig. Volle Breite: alles, was die 16:9-Ansicht zeigt, und oben und unten mehr.
+What a picture narrower than 16:9 (16:10, 4:3) shows: cut sides, or the full width and more above and below. ||| Was ein Bild schmaler als 16:9 (16:10, 4:3) zeigt: abgeschnittene Seiten oder die volle Breite und oben und unten mehr.
+Full width shows the whole picture; Cropped sides (the default) keeps the 16:9 view's height. ||| Volle Breite zeigt das ganze Bild; Seiten abgeschnitten (Standard) behält die Höhe der 16:9-Ansicht.
+HUD position (wide) ||| HUD-Position (breites Bild)
+In a picture wider than 16:9 (21:9, 32:9, Fill on an ultrawide). Edges: the coin and moon counters, the life gauge, the button guides and the mini map go to the picture's corners, as on a 16:9 screen. Centered: the whole HUD in a 16:9 box in the middle. Menus and messages stay in the middle either way. ||| In einem Bild breiter als 16:9 (21:9, 32:9, Fenster füllen auf einem Ultrawide). Ränder: Münz- und Mondzähler, Lebensanzeige, Tastenhinweise und Minikarte sitzen in den Ecken des Bildes, wie auf einem 16:9-Bildschirm. Zentriert: das ganze HUD in einem 16:9-Feld in der Mitte. Menüs und Meldungen bleiben immer in der Mitte.
+Centered (16:9) ||| Zentriert (16:9)
+Rendering at %.0f x %.0f. ||| Gerendert wird mit %.0f x %.0f.
+ Dynamic: %.0f%% of the display right now. |||  Dynamisch: gerade %.0f%% des Bildschirms.
+Your screen's resolution lets the temporal upscaler choose its usual input size. A fixed resolution overrides that size. At or above the display resolution, upscaling is bypassed. Native AA/DLAA applies at equal sizes. ||| Mit der Auflösung deines Bildschirms wählt das zeitliche Verfahren seine übliche Eingangsgröße selbst. Eine feste Auflösung ersetzt diese Größe. Ab der Auflösung des Bildschirms wird das Upscaling übersprungen. Native AA/DLAA gilt bei gleichen Größen.
+Smooths jagged edges of the game image before it is scaled to the window. SMAA: finds the edges and blends only along them, so textures stay sharp (the better look). FXAA: one quick pass that softens every high-contrast edge - the lightest on the GPU, a little softer. Most useful at a lower internal resolution. (MSAA isn't offered: the game lights its scene in several full-screen passes after the geometry, where MSAA has nothing to work on - a higher internal resolution, 2x and up, is the supersampling that works.) ||| Glättet gezackte Kanten im Spielbild, bevor es auf das Fenster skaliert wird. SMAA: findet die Kanten und mischt nur dort, die Texturen bleiben scharf (sieht besser aus). FXAA: ein schneller Durchgang, der jede kontrastreiche Kante weicher macht; am leichtesten für die Grafikkarte, etwas weicher. Am nützlichsten bei niedriger interner Auflösung. (MSAA gibt es nicht: Das Spiel berechnet das Licht nach der Geometrie in mehreren Durchgängen über das ganze Bild, dort hat MSAA nichts zu tun. Eine höhere interne Auflösung ab 2x ist das Supersampling, das funktioniert.)
+How the picture is upscaled to the window. Off: the game renders plainly at the internal resolution and is scaled with plain bilinear filtering. AMD FSR 1: edge-aware upscaling and sharpening of each frame - set Internal resolution below your screen's (75% for example); at your screen's resolution there is nothing to scale. NVIDIA DLSS, AMD FSR 2 / 3.1 / 4 and Intel XeSS: temporal upscaling and anti-aliasing from several frames - sharper at a lower internal resolution, needing the GPU and driver for it. Each keeps its own mode and sharpening settings. Changes during play. ||| Wie das Bild auf das Fenster hochskaliert wird. Aus: Das Spiel rendert einfach mit der internen Auflösung und wird bilinear skaliert. AMD FSR 1: skaliert und schärft jedes Bild entlang der Kanten. Stell die interne Auflösung dafür unter die deines Bildschirms (zum Beispiel 75%); bei voller Auflösung gibt es nichts zu skalieren. NVIDIA DLSS, AMD FSR 2 / 3.1 / 4 und Intel XeSS: Upscaling und Kantenglättung aus mehreren Bildern, schärfer bei niedriger interner Auflösung; sie brauchen die passende Grafikkarte und den Treiber. Jedes Verfahren merkt sich Modus und Schärfe selbst. Ändert sich während des Spiels.
+How the picture is upscaled to the window. Off: the game renders plainly at the internal resolution and is scaled with plain bilinear filtering. AMD FSR 1: edge-aware upscaling and sharpening of each frame - set Internal resolution below your screen's (75% for example). AMD FSR 2 and 3.1: temporal upscaling and anti-aliasing - the game renders fewer pixels and FSR rebuilds the picture at the display resolution from several frames, sharper than a plain upscale. FSR 3.1 is the newer one: steadier, with less ghosting. Changes during play. ||| Wie das Bild auf das Fenster hochskaliert wird. Aus: Das Spiel rendert einfach mit der internen Auflösung und wird bilinear skaliert. AMD FSR 1: skaliert und schärft jedes Bild entlang der Kanten. Stell die interne Auflösung dafür unter die deines Bildschirms (zum Beispiel 75%). AMD FSR 2 und 3.1: Upscaling und Kantenglättung aus mehreren Bildern. Das Spiel rendert weniger Pixel und FSR baut daraus das Bild in Bildschirmauflösung, schärfer als einfaches Skalieren. FSR 3.1 ist neuer: ruhiger und mit weniger Nachzieheffekten. Ändert sich während des Spiels.
+AMD FSR 4 (Beta) ||| AMD FSR 4 (Beta)
+Not available on this PC (greyed out): ||| Auf diesem PC nicht verfügbar (ausgegraut):
+Low latency (NVIDIA Reflex) ||| Geringe Verzögerung (NVIDIA Reflex)
+Low latency (AMD Anti-Lag 2) ||| Geringe Verzögerung (AMD Anti-Lag 2)
+Texture detail ||| Texturdetails
+Switch ||| Switch
+High ||| Hoch
+Ultra ||| Ultra
+High (2x) ||| Hoch (2x)
+Ultra (4x) ||| Ultra (4x)
+Shadow quality ||| Schattenqualität
+Draw distance ||| Sichtweite
+Distant animation ||| Animation in der Ferne
+Smooth ||| Flüssig
+How often characters farther away get a new pose. The game animates them in steps by their distance (every 2nd to every 15th frame: the citizens of New Donk City walk in jerks). Medium: smooth twice as far, then every 2nd to 4th frame. Smooth: every character every frame. No clear cost was measured in New Donk City (Draw distance Very high, the same spot: 59 FPS with Switch, 58 with Smooth). Switch: as on the Switch. Changes at once. ||| Wie oft weiter entfernte Figuren eine neue Haltung bekommen. Das Spiel bewegt sie je nach Entfernung in Stufen (jedes 2. bis jedes 15. Bild: die Bewohner von New Donk City laufen ruckelig). Mittel: doppelt so weit flüssig, danach jedes 2. bis 4. Bild. Flüssig: jede Figur in jedem Bild. In New Donk City war kein klarer Leistungsverlust messbar (Sichtweite Sehr hoch, gleiche Stelle: 59 FPS mit Switch, 58 mit Flüssig). Switch: wie auf der Switch. Gilt sofort.
+How smoothly characters farther away move (the game animates them in steps). ||| Wie flüssig sich weiter entfernte Figuren bewegen (das Spiel bewegt sie in Stufen).
+Switch (the default, as on the Switch). Medium or Smooth for smoothly walking crowds; no clear cost was measured. ||| Switch (Standard, wie auf der Switch). Mittel oder Flüssig für flüssig laufende Menschenmengen; kein klarer Leistungsverlust gemessen.
+Very high ||| Sehr hoch
+Enemies, coins, characters and other objects appear from farther away, and models switch to their simpler versions and fade out farther away. High: twice the Switch's distances, Very high: four times. Faraway objects then also keep moving, as they do near you. Costs CPU and GPU time in large kingdoms. Very high is heavy: in New Donk City it halved the frame rate on a fast PC (120 to about 60 FPS); High costs nothing there. The landscape itself is unchanged. Switch: as on the Switch. Changes at once. ||| Gegner, Münzen, Figuren und andere Objekte erscheinen schon aus größerer Entfernung, und Modelle wechseln erst weiter weg zu einfacheren Versionen oder blenden aus. Hoch: doppelte Entfernung der Switch, Sehr hoch: vierfache. Entfernte Objekte bewegen sich dann auch weiter wie in deiner Nähe. Kostet in großen Ländern Prozessor- und Grafikleistung. Sehr hoch ist teuer: In New Donk City halbierte es die Bildrate auf einem schnellen PC (von 120 auf etwa 60 FPS); Hoch kostet dort nichts. Die Landschaft selbst ändert sich nicht. Switch: wie auf der Switch. Gilt sofort.
+Low (0.5x) ||| Niedrig (0,5x)
+Draws the game's shadow maps at half, 2x or 4x their size. Low: less GPU time for integrated and older graphics, with rougher shadow edges. High / Ultra: sharper, steadier shadow edges without the stair steps, for some GPU time and video memory (Ultra: about 300 MB more). Switch: as on the Switch. Applies from the next area loaded. ||| Zeichnet die Schattenkarten des Spiels in halber, doppelter oder vierfacher Größe. Niedrig: weniger Arbeit für integrierte und ältere Grafikkarten, mit gröberen Schattenkanten. Hoch / Ultra: schärfere, ruhigere Schattenkanten ohne Treppenstufen, kostet etwas Leistung und Grafikspeicher (Ultra: etwa 300 MB mehr). Switch: wie auf der Switch. Gilt ab dem nächsten geladenen Gebiet.
+Early frame hand-off ||| Bilder früher übergeben
+Prefer the cores with the big cache ||| Kerne mit großem Cache bevorzugen
+Multithreaded rendering ||| Rendern mit mehreren Threads
+Only set up shaders seen before ||| Nur bekannte Shader vorbereiten
+On: when an area loads, only the shaders the game has drawn before (in any session) are prepared ahead; the rest wait until they are first drawn. Frees CPU time after a kingdom loads (Steam Deck: about 5 FPS more in busy places), but a new area can stutter a little the first time things appear. Off (default): everything an area loads is prepared ahead. Applies to areas loaded from now on. ||| An: Beim Laden eines Gebiets werden nur Shader vorbereitet, die das Spiel schon einmal gezeichnet hat (egal wann); der Rest wartet, bis er zum ersten Mal gebraucht wird. Entlastet den Prozessor nach dem Laden eines Landes (Steam Deck: etwa 5 FPS mehr an vollen Stellen), dafür kann ein neues Gebiet anfangs etwas ruckeln. Aus (Standard): Alles, was ein Gebiet lädt, wird vorbereitet. Gilt für Gebiete, die ab jetzt geladen werden.
+Audio output ||| Audioausgabe
+Stereo ||| Stereo
+Invert gyro X ||| Gyro X umkehren
+Invert gyro Y ||| Gyro Y umkehren
+Gyro calibration ||| Gyro kalibrieren
+No controller with a gyro is connected. ||| Kein Controller mit Gyrosensor angeschlossen.
+Calibrating: keep the controller still... ||| Kalibrierung läuft: Halte den Controller still...
+Done: the offset is saved and used from now on. ||| Fertig: Die Abweichung ist gespeichert und wird ab jetzt genutzt.
+Lay the controller flat and still, then press it: its gyro's offset at rest is measured (2 seconds) and saved. Use it if the game sees motion while the controller lies still. ||| Leg den Controller flach und ruhig hin und drück dann hier: Die Abweichung seines Gyrosensors in Ruhe wird gemessen (2 Sekunden) und gespeichert. Hilft, wenn das Spiel Bewegung sieht, obwohl der Controller still liegt.
+Controller: %s  (%s button names) ||| Controller: %s  (Tastennamen: %s)
+connected ||| verbunden
+No controller connected  (%s button names shown) ||| Kein Controller verbunden  (gezeigte Tastennamen: %s)
+Mario's controller ||| Marios Controller
+Any controller ||| Beliebiger Controller
+Swap A and B in menus ||| A und B in Menüs tauschen
+Cappy controller ||| Cappys Controller
+Not assigned ||| Nicht zugewiesen
+Choose Two Players in the game's title or pause menu: a second controller becomes Cappy's by itself, and so does the only controller while Mario plays on the keyboard. Or pick Cappy's controller here. While Cappy sits on Mario's head, his jump button makes Mario jump; his throw button sends him flying. Shaking his controller works as Mario's does. The choice lasts for this session. ||| Wähle im Titel- oder Pausenmenü des Spiels den Modus für zwei Spieler: Ein zweiter Controller steuert dann von selbst Cappy, ebenso der einzige Controller, wenn Mario mit der Tastatur gespielt wird. Oder wähl Cappys Controller hier. Sitzt Cappy auf Marios Kopf, lässt sein Sprungknopf Mario springen und sein Wurfknopf schickt ihn los. Schütteln wirkt wie bei Mario. Die Wahl gilt nur für diese Sitzung.
+Select a binding, then press the new button, key, mouse button or wheel. Esc (or 5 seconds) cancels. A button that's already in use swaps with the old one. ||| Wähl eine Belegung und drück dann den neuen Knopf, die Taste, die Maustaste oder das Mausrad. Esc (oder 5 Sekunden warten) bricht ab. Ist ein Knopf schon belegt, tauscht er mit dem alten.
+Controller bindings reset to the defaults. ||| Controller-Belegung auf Standard zurückgesetzt.
+Keyboard bindings reset to the defaults. ||| Tastatur-Belegung auf Standard zurückgesetzt.
+%s is now %s. ||| %s ist jetzt %s.
+%s is now %s; %s moved to %s (swapped). ||| %s ist jetzt %s; %s liegt nun auf %s (getauscht).
+Cancelled: %s unchanged. ||| Abgebrochen: %s bleibt unverändert.
+Nothing pressed: %s unchanged. ||| Nichts gedrückt: %s bleibt unverändert.
+%s available ||| %s verfügbar
+Downloading %.0f%% ||| Wird geladen: %.0f%%
+%s installed ||| %s installiert
+Downloads %s from GitHub and puts it over this install's program files. Your game files, saves, settings and mods stay. After the restart the game code is rebuilt for the new version if it needs to be (a few minutes, once). ||| Lädt %s von GitHub und ersetzt damit die Programmdateien. Deine Spieldateien, Spielstände, Einstellungen und Mods bleiben. Nach dem Neustart wird der Spielcode für die neue Version neu gebaut, falls nötig (ein paar Minuten, einmalig).
+Download and install ||| Laden und installieren
+What's new ||| Neuigkeiten
+Opens the release's page on GitHub in your browser. ||| Öffnet die Seite der Version auf GitHub in deinem Browser.
+Restart now ||| Jetzt neu starten
+Starts the new version. Progress since your last save is lost. ||| Startet die neue Version. Fortschritt seit dem letzten Speichern geht verloren.
+Up to date ||| Aktuell
+Checking... ||| Wird geprüft...
+Didn't work ||| Hat nicht geklappt
+Not set up ||| Nicht eingerichtet
+On: classic vsync - each frame waits for the screen's next refresh, no tearing (a late frame waits a whole refresh; with G-Sync / FreeSync the screen follows the game instead). Fast (Mailbox): no tearing and no waiting - the screen shows the newest finished frame at each refresh. Adaptive (Relaxed): as On, but a late frame goes out at once (tearing only then). Off (the default): frames go out the moment they're done - the lowest input delay, with tearing. Where the GPU or driver lacks one, the closest it has is used. ||| An: klassisches VSync. Jedes Bild wartet auf die nächste Aktualisierung des Bildschirms, nichts reißt (ein spätes Bild wartet eine ganze Aktualisierung; mit G-Sync / FreeSync folgt stattdessen der Bildschirm dem Spiel). Schnell (Mailbox): kein Reißen und kein Warten, der Bildschirm zeigt immer das neueste fertige Bild. Adaptiv (Relaxed): wie An, aber ein spätes Bild wird sofort gezeigt (nur dann kann es reißen). Aus (Standard): Bilder werden gezeigt, sobald sie fertig sind. Das hat die geringste Eingabeverzögerung, das Bild kann aber reißen. Fehlt der Grafikkarte oder dem Treiber ein Modus, wird der ähnlichste genutzt.
+Fast (Mailbox) ||| Schnell (Mailbox)
+Adaptive (Relaxed) ||| Adaptiv (Relaxed)
+Smooth color gradients ||| Weiche Farbverläufe
+Fixes color banding: in night skies, fog, water and dark rooms the game's colors change in visible steps (bands or rings) instead of a smooth fade - on the Switch too. On: the game's picture is kept in more precise colors until it reaches the screen, with a fine, invisible grain there that hides the steps. Costs almost nothing. Off: the picture exactly as on the Switch. ||| Behebt Farbstufen: In Nachthimmel, Nebel, Wasser und dunklen Räumen wechseln die Farben des Spiels in sichtbaren Stufen (Streifen oder Ringe) statt weich, auch auf der Switch. An: Das Bild behält bis zum Bildschirm genauere Farben, ein feines, unsichtbares Rauschen verdeckt die Stufen. Kostet fast nichts. Aus: das Bild genau wie auf der Switch.
+Experimental ||| Experimentell
+Optimizations ||| Optimierungen
+Shaders - advanced ||| Shader - erweitert
+Preload area shaders (more RAM) ||| Gebiets-Shader vorab laden (mehr RAM)
+NVIDIA graphics cards only: not available with this one. ||| Nur für NVIDIA-Grafikkarten: mit dieser nicht verfügbar.
+\n\nApplies when the game starts again. ||| \n\nGilt ab dem nächsten Start des Spiels.
+Less delay between your input and the picture: the game starts each frame as late as it can instead of queuing frames ahead. Boost also keeps the GPU clocks up. Always on with DLSS frame generation. Applies the next time the game starts. ||| Weniger Verzögerung zwischen Eingabe und Bild: Das Spiel beginnt jedes Bild so spät wie möglich, statt Bilder vorzuhalten. Boost hält zusätzlich den Takt der Grafikkarte hoch. Mit DLSS-Bildgenerierung immer an. Gilt ab dem nächsten Start des Spiels.
+A generated frame between each two the game renders: 120 FPS shown from the game's 60 - smoother motion on a 120 Hz or faster display, a little more input delay (Performance > Low latency takes most of it back). AMD FSR: any GPU; changes during play. NVIDIA DLSS: GeForce RTX 40 series or newer, with Reflex; applies the next time the game starts. Intel XeSS frame generation exists only for DirectX 12, not for this Vulkan renderer. Needs Frame rate 60 FPS. The HUD can shimmer slightly on generated frames. ||| Ein erzeugtes Bild zwischen je zwei gerenderten: 120 FPS aus den 60 des Spiels. Das wirkt auf einem Bildschirm ab 120 Hz flüssiger, mit etwas mehr Eingabeverzögerung (Performance > Geringe Verzögerung gleicht das meiste aus). AMD FSR: jede Grafikkarte; ändert sich während des Spiels. NVIDIA DLSS: ab GeForce RTX 40, mit Reflex; gilt ab dem nächsten Start. Intel XeSS erzeugt Bilder nur mit DirectX 12, nicht mit diesem Vulkan-Renderer. Braucht Bildrate 60 FPS. Das HUD kann auf erzeugten Bildern leicht flimmern.
+Off: set Frame rate 60 FPS ||| Aus: Stell die Bildrate auf 60 FPS
+Frame generation waits until the game renders 60 FPS without its own extra frames (Performance > Frame rate). ||| Die Bildgenerierung wartet, bis das Spiel 60 FPS ohne eigene Zusatzbilder rendert (Performance > Bildrate).
+Bindings apply to the game only. Menus keep a fixed layout (A / Cross or Enter selects, B / Circle or Esc goes back), and the in-game menu always opens with F1 or F8, or the controller's Back + Start held together, or its Home / Guide button - so this page can't be locked out. The game's button icons follow the controller bindings. ||| Die Belegung gilt nur für das Spiel. Menüs behalten eine feste Steuerung (A / Kreuz oder Enter wählt, B / Kreis oder Esc geht zurück), und dieses Menü öffnet sich immer mit F1 oder F8, mit Back + Start zusammen am Controller oder mit dessen Home- / Guide-Knopf. Du kannst dich hier also nicht aussperren. Die Tastensymbole des Spiels folgen der Controller-Belegung.
+Fullscreen:  F11 / Alt+Enter ||| Vollbild:  F11 / Alt+Enter
+Open / close this menu:  F1, F8, the controller's Home / Xbox / PlayStation button, or Back + Start ||| Menü öffnen / schließen:  F1, F8, Home- / Xbox- / PlayStation-Knopf des Controllers oder Back + Start
+Select:  A / Cross  (Enter)        Back:  B / Circle  (Esc)        Switch tabs:  L / R  (Q / E) ||| Wählen:  A / Kreuz  (Enter)        Zurück:  B / Kreis  (Esc)        Reiter wechseln:  L / R  (Q / E)
+The game starts its next frame as soon as this one is handed to the graphics card, instead of waiting for the card to finish it - the game and the drawing run side by side. Busy places: about 10-15% more FPS on a PC (132 -> 148 at 240 FPS), and 45 -> 58-60 FPS on a Steam Deck. On by default. If you see flickering or broken objects, turn it off. ||| Das Spiel beginnt das nächste Bild, sobald das aktuelle an die Grafikkarte übergeben ist, statt auf sie zu warten. Spiel und Zeichnen laufen so nebeneinander. Volle Stellen: etwa 10-15% mehr FPS auf einem PC (132 -> 148 bei 240 FPS) und 45 -> 58-60 FPS auf einem Steam Deck. Standardmäßig an. Bei Flackern oder kaputten Objekten ausschalten.
+Discord ||| Discord
+Discord activity ||| Discord-Aktivität
+Shows Super Odyssey PC Recomp, the kingdom you're in and the time played on your Discord profile, while the Discord app is open on this computer. Off: nothing is shown. Changes at once. ||| Zeigt Super Odyssey PC Recomp, das aktuelle Land und die Spielzeit in deinem Discord-Profil, solange Discord auf diesem Computer offen ist. Aus: Es wird nichts gezeigt. Gilt sofort.
+Title screen ||| Titelbildschirm
+Cap Kingdom ||| Hutland
+Cascade Kingdom ||| Kaskadenland
+Sand Kingdom ||| Wüstenland
+Lake Kingdom ||| Seeland
+Wooded Kingdom ||| Forstland
+Cloud Kingdom ||| Wolkenland
+Lost Kingdom ||| Verlorenes Land
+Metro Kingdom ||| Cityland
+Snow Kingdom ||| Polarland
+Seaside Kingdom ||| Küstenland
+Luncheon Kingdom ||| Schlemmerland
+Ruined Kingdom ||| Ruinenland
+Bowser's Kingdom ||| Bowsers Land
+Moon Kingdom ||| Mondland
+Mushroom Kingdom ||| Pilz-Königreich
+Dark Side ||| Finstere Seite
+Darker Side ||| Stockfinstere Seite
+Which screen the game shows on. ||| Auf welchem Bildschirm das Spiel läuft.
+Your main screen. ||| Dein Hauptbildschirm.
+A window, borderless full screen, or exclusive full screen. ||| Ein Fenster, randloses Vollbild oder exklusives Vollbild.
+Borderless (the default). ||| Randlos (Standard).
+The size of the window, or of the screen mode in exclusive full screen. ||| Die Größe des Fensters oder des Bildschirmmodus im exklusiven Vollbild.
+Desktop (the default). ||| Desktop (Standard).
+How many times a second the screen updates (exclusive full screen only). ||| Wie oft pro Sekunde sich der Bildschirm aktualisiert (nur im exklusiven Vollbild).
+Lines the frames up with the screen's refreshes, so the picture never tears (splits in two). ||| Gleicht die Bilder mit dem Bildschirm ab, damit das Bild nie zerreißt.
+Off for the lowest input delay (the default). Fast if you see tearing. On with a G-Sync / FreeSync screen. ||| Aus für die geringste Eingabeverzögerung (Standard). Schnell, wenn das Bild zerreißt. An mit einem G-Sync- / FreeSync-Bildschirm.
+The picture's shape. 16:9 is the Switch's. ||| Die Form des Bildes. 16:9 ist die der Switch.
+16:9 for the Switch's picture; Fill on wide screens and on the Steam Deck. ||| 16:9 für das Bild der Switch; Fenster füllen auf breiten Bildschirmen und auf dem Steam Deck.
+Where the coin counters and other HUD go on a picture wider than 16:9. ||| Wo Münzzähler und andere HUD-Teile in einem Bild breiter als 16:9 sitzen.
+Edges when Aspect ratio is Fill on a wide screen (the Steam Deck's default); otherwise it changes nothing. ||| Ränder, wenn das Seitenverhältnis auf einem breiten Bildschirm auf Fenster füllen steht (Standard auf dem Steam Deck); sonst ändert es nichts.
+Whether the game thinks the Switch is docked to a TV or held in the hands. ||| Ob das Spiel glaubt, die Switch stecke im Dock am Fernseher oder liege in der Hand.
+Docked for the best picture (the default). Handheld for longer battery life on a handheld PC. ||| Docked für das beste Bild (Standard). Handheld für längere Akkulaufzeit auf einem Handheld-PC.
+Lets the game lower its resolution when a scene is busy, as the Switch does. ||| Lässt das Spiel bei viel Betrieb die Auflösung senken, wie auf der Switch.
+Off (the default): always sharp. ||| Aus (Standard): immer scharf.
+How many pixels the game draws: more is sharper but more work for the graphics card. ||| Wie viele Pixel das Spiel zeichnet: mehr ist schärfer, aber mehr Arbeit für die Grafikkarte.
+100% (the default): your screen's resolution. 75% on a slow graphics card. ||| 100% (Standard): die Auflösung deines Bildschirms. 75% bei einer langsamen Grafikkarte.
+How a lower resolution is stretched to the window. ||| Wie eine niedrigere Auflösung auf das Fenster gestreckt wird.
+MetalFX. ||| MetalFX.
+Smooths jagged edges. ||| Glättet gezackte Kanten.
+Off (the default). FXAA or SMAA for smoother edges. ||| Aus (Standard). FXAA oder SMAA für glattere Kanten.
+Draws fewer pixels and rebuilds a sharp picture from them, for more FPS. ||| Zeichnet weniger Pixel und baut daraus ein scharfes Bild, für mehr FPS.
+Off on a fast PC (the default). NVIDIA DLSS on an RTX card, or AMD FSR, when you need more FPS. ||| Aus auf einem schnellen PC (Standard). NVIDIA DLSS mit einer RTX-Karte oder AMD FSR, wenn du mehr FPS brauchst.
+Adds a made-up frame between each two real ones, for smoother motion. ||| Fügt zwischen je zwei echten Bildern ein erzeugtes ein, für flüssigere Bewegung.
+Off (the default). Only with a 120 Hz or faster screen, at 60 FPS. ||| Aus (Standard). Nur mit einem Bildschirm ab 120 Hz, bei 60 FPS.
+Shortens the delay between pressing a button and seeing it (NVIDIA cards). ||| Verkürzt die Zeit zwischen Knopfdruck und Bild (NVIDIA-Karten).
+Off (the default). On if you want the lowest input delay. ||| Aus (Standard). An, wenn du die geringste Eingabeverzögerung willst.
+How much lower the game renders before the picture is rebuilt. ||| Wie viel niedriger das Spiel rendert, bevor das Bild wieder aufgebaut wird.
+Quality. ||| Qualität.
+Quality, or DLAA on a fast card. ||| Qualität, oder DLAA mit einer schnellen Karte.
+Which DLSS model rebuilds the picture. ||| Welches DLSS-Modell das Bild wieder aufbaut.
+Default. ||| Standard.
+How much the rebuilt picture is sharpened. ||| Wie stark das wieder aufgebaute Bild geschärft wird.
+20% (the default). ||| 20% (Standard).
+How much FSR 1 sharpens the picture. ||| Wie stark FSR 1 das Bild schärft.
+90% (the default). ||| 90% (Standard).
+An extra sharpening pass after the upscaler. ||| Ein zusätzlicher Schärfe-Durchgang nach dem Upscaling.
+Off (the default). ||| Aus (Standard).
+How strong that extra sharpening is. ||| Wie stark dieses zusätzliche Schärfen ist.
+Keeps ground and walls sharp when seen at a shallow angle in the distance. ||| Hält Boden und Wände auch bei flachem Blick in die Ferne scharf.
+Game (the default, as on the Switch). 16x for sharper ground at almost no cost. ||| Spiel (Standard, wie auf der Switch). 16x für schärferen Boden, fast ohne Kosten.
+Sharper surface textures in the distance. ||| Schärfere Oberflächen in der Ferne.
+Switch (the default, as on the Switch). ||| Switch (Standard, wie auf der Switch).
+Sharper, steadier shadow edges. ||| Schärfere, ruhigere Schattenkanten.
+Switch (the default). High or Ultra on a fast graphics card. ||| Switch (Standard). Hoch oder Ultra mit einer schnellen Grafikkarte.
+Removes the visible color bands in skies, fog and dark areas. ||| Entfernt sichtbare Farbstufen in Himmel, Nebel und dunklen Bereichen.
+On (the default). ||| An (Standard).
+Lets the game start its next frame while the graphics card finishes the last one, for more FPS. ||| Lässt das Spiel das nächste Bild beginnen, während die Grafikkarte das letzte fertigstellt, für mehr FPS.
+On (the default). Off if objects flicker. ||| An (Standard). Aus, wenn Objekte flackern.
+Uses one more CPU core to feed the graphics card, for more FPS. ||| Nutzt einen weiteren Prozessorkern für die Grafikkarte, für mehr FPS.
+Off (the default). On with an NVIDIA card for more FPS in busy places. ||| Aus (Standard). An mit einer NVIDIA-Karte für mehr FPS an vollen Stellen.
+How many frames a second the game draws. The Switch draws 60. ||| Wie viele Bilder pro Sekunde das Spiel zeichnet. Die Switch zeichnet 60.
+60 FPS (the default, as on the Switch). Your screen's rate if your PC holds it steadily. Above 60, the busiest places (New Donk City seen from high up) can drop frames on any PC. ||| 60 FPS (Standard, wie auf der Switch). Die Rate deines Bildschirms, wenn dein PC sie stabil hält. Über 60 können an den vollsten Stellen (New Donk City von oben) auf jedem PC Bilder ausfallen.
+A small frame rate counter in the corner. ||| Ein kleiner Zähler für die Bildrate in der Ecke.
+Frame rate, frame times, and how busy the graphics card, CPU and memory are. ||| Bildrate, Bildzeiten und wie ausgelastet Grafikkarte, Prozessor und Speicher sind.
+Off (the default). On to find out why a scene is slow. ||| Aus (Standard). An, um herauszufinden, warum eine Stelle langsam ist.
+Where the performance overlay sits. ||| Wo das Performance-Overlay sitzt.
+As you like. ||| Wie du magst.
+How big the performance overlay's text is. ||| Wie groß der Text des Performance-Overlays ist.
+How solid the performance overlay's background is. ||| Wie deckend der Hintergrund des Performance-Overlays ist.
+A part of the performance overlay. ||| Ein Teil des Performance-Overlays.
+Shows the kingdom you're in on your Discord profile while Discord is open. ||| Zeigt in deinem Discord-Profil das Land, in dem du bist, solange Discord offen ist.
+Off (the default). On if you want your Discord friends to see what you're playing. ||| Aus (Standard). An, wenn deine Discord-Freunde sehen sollen, was du spielst.
+Prepares all of the game's shaders again at the next start (a few minutes). ||| Bereitet beim nächsten Start alle Shader des Spiels neu vor (ein paar Minuten).
+Only after a graphics driver update, or if stutter comes back. ||| Nur nach einem Update des Grafiktreibers oder wenn es wieder ruckelt.
+Keeps the game running while a new effect's shader is being prepared, instead of pausing. ||| Lässt das Spiel weiterlaufen, während der Shader für einen neuen Effekt entsteht, statt anzuhalten.
+On (the default): no stutter. ||| An (Standard): keine Ruckler.
+How much memory is used to prepare shaders ahead of time. ||| Wie viel Speicher genutzt wird, um Shader im Voraus vorzubereiten.
+How long the game prepares the effects it has seen before, before you play. ||| Wie lange das Spiel vor dem Spielen bekannte Effekte vorbereitet.
+When an area loads, prepares only shaders the game has drawn before. ||| Bereitet beim Laden eines Gebiets nur Shader vor, die das Spiel schon einmal gezeichnet hat.
+Off (the default). On with a slow CPU if the frame rate dips after loading. ||| Aus (Standard). An bei einem langsamen Prozessor, wenn die Bildrate nach dem Laden einbricht.
+Prepares all of an area's shaders as soon as it loads. ||| Bereitet alle Shader eines Gebiets vor, sobald es lädt.
+Off (the default): it uses a lot of memory. ||| Aus (Standard): Es braucht viel Speicher.
+The game's volume. ||| Die Lautstärke des Spiels.
+100% (the default). ||| 100% (Standard).
+Stereo or 5.1 surround sound. ||| Stereo oder 5.1-Surround.
+The echo in caves and big rooms, as on the Switch. ||| Das Echo in Höhlen und großen Räumen, wie auf der Switch.
+Sound in the game's videos. ||| Ton in den Videos des Spiels.
+No sound while another window is in front. ||| Kein Ton, solange ein anderes Fenster vorne ist.
+As you like (off by default). ||| Wie du magst (standardmäßig aus).
+Looks for a new version each time the game starts. ||| Sucht bei jedem Start des Spiels nach einer neuen Version.
+On if your controller has motion sensors (the default). ||| An, wenn dein Controller Bewegungssensoren hat (Standard).
+Off, unless motion moves feel reversed. ||| Aus, außer Bewegungsaktionen fühlen sich verkehrt herum an.
+100% (the default), then to taste. ||| 100% (Standard), dann nach Geschmack.
+Off (as on the Switch). ||| Aus (wie auf der Switch).
+On for keyboard and mouse (the default). ||| An für Tastatur und Maus (Standard).
+Recommended: ||| Empfohlen:
+Category ||| Kategorie
+Select ||| Wählen
+Change ||| Ändern
+Back ||| Zurück
+Close ||| Schließen
+Move ||| Bewegen
+Settings ||| Einstellungen
+YOUR SETTINGS ||| DEINE EINSTELLUNGEN
+Version ||| Version
+Game-style mouse pointer ||| Mauszeiger im Stil des Spiels
+The mouse pointer in the game's look: red with a white edge, and the menus' cap beside it. Off: the system's own arrow. ||| Der Mauszeiger im Stil des Spiels: rot mit weißem Rand, in den Menüs mit der Mütze daneben. Aus: der normale Pfeil des Systems.
+Mouse in menus ||| Maus in Menüs
+In the game's own menus (title, file select, pause menu, shops, dialogue, the map): left click or Enter confirms (A), right click, Esc or the mouse's Back button goes back (B), the wheel moves up and down (on the map it zooms). These are the same whatever the buttons are bound to for play. On the map, click a place to travel there, or hold the left button and drag to move the map. Not while you play. ||| In den Menüs des Spiels (Titel, Spielstandwahl, Pausenmenü, Läden, Gespräche, Karte): Linksklick oder Enter bestätigt (A), Rechtsklick, Esc oder die Zurück-Taste der Maus geht zurück (B), das Mausrad bewegt hoch und runter (auf der Karte zoomt es). Das gilt unabhängig von deiner Belegung für das Spiel. Klick auf der Karte einen Ort an, um dorthin zu reisen, oder halte die linke Taste und zieh, um die Karte zu verschieben. Nicht während des Spielens.
+HUD and menu quality ||| Qualität von HUD und Menüs
+The game's HUD, text and menus are drawn from pictures made for the Switch's 720 lines; stretched over a bigger screen they turn soft and their curves wobble. High: they are enlarged with a filter that follows their edges - round shapes stay round and edges become crisp, without jagged steps, outlines or halos. It works on any screen larger than the Switch's and more the bigger the screen; a Steam Deck's own screen is too close to the Switch's to change. The pictures keep their detail (nothing is redrawn). Costs a little GPU time while a menu covers the screen. Switch: as the game draws them. Changes at once (the HUD may blink the first time). ||| HUD, Text und Menüs des Spiels bestehen aus Bildern für die 720 Zeilen der Switch. Auf einem größeren Bildschirm werden sie weich und ihre Rundungen wellig. Hoch: Ein Filter vergrößert sie entlang der Kanten. Rundes bleibt rund und Kanten werden klar, ohne Stufen, Umrisse oder Lichthöfe. Das wirkt auf jedem Bildschirm, der größer ist als der der Switch, und umso mehr, je größer er ist; der Bildschirm des Steam Decks ist zu ähnlich. Die Bilder behalten ihre Details (nichts wird neu gezeichnet). Kostet etwas Grafikleistung, solange ein Menü den Bildschirm füllt. Switch: wie das Spiel sie zeichnet. Gilt sofort (das HUD kann beim ersten Mal kurz blinken).
+Clean, crisp edges on the game's HUD, text and menus on screens larger than the Switch's. ||| Klare, scharfe Kanten bei HUD, Text und Menüs auf Bildschirmen, die größer sind als der der Switch.
+Switch (the default, as the game draws them). High on a 1080p or larger screen. ||| Switch (Standard, wie das Spiel sie zeichnet). Hoch ab einem 1080p-Bildschirm.
+Gyro sensitivity ||| Gyro-Empfindlichkeit
+How far turning the controller turns what the game aims with motion (first-person views, aiming Cappy). 100% is the controller's own movement. ||| Wie stark das Drehen des Controllers das Zielen per Bewegung dreht (Ego-Ansicht, Zielen mit Cappy). 100% ist die echte Bewegung des Controllers.
+Shake threshold ||| Schüttel-Schwelle
+Sticks ||| Sticks
+Left stick deadzone ||| Totzone linker Stick
+Right stick deadzone ||| Totzone rechter Stick
+Left stick range ||| Bereich linker Stick
+Right stick range ||| Bereich rechter Stick
+Now: left %3.0f%%, right %3.0f%% of a full tilt ||| Jetzt: links %3.0f%%, rechts %3.0f%% des vollen Ausschlags
+5% (the default). Higher if Mario moves on his own. ||| 5% (Standard). Höher, wenn Mario von selbst läuft.
+5% (the default). Higher if the camera or the map pointer drifts on its own. ||| 5% (Standard). Höher, wenn die Kamera oder der Zeiger auf der Karte von selbst wandert.
+Compile shaders now ||| Shader jetzt kompilieren
+The shaders need compiling (a new install or an update that changed them). Do it now and play later, or press Play and choose then. ||| Die Shader müssen kompiliert werden (neue Installation oder ein Update, das sie geändert hat). Mach es jetzt und spiel später, oder drück Spielen und entscheide dann.
+Compile, play later ||| Kompilieren, später spielen
+What is compiled so far is kept; the rest is made while you play. When it is done you are back on the start page. ||| Was schon kompiliert ist, bleibt erhalten; der Rest entsteht beim Spielen. Danach bist du wieder auf der Startseite.
+Bloom quality ||| Bloom-Qualität
+Smoother edges on the glow around bright sky and lights, and a smoother far horizon. ||| Glattere Kanten im Leuchten um hellen Himmel und Lichter und ein glatterer Horizont in der Ferne.
+Switch (the default, as on the Switch). High at high resolutions. ||| Switch (Standard, wie auf der Switch). Hoch bei hohen Auflösungen.
+Ambient occlusion ||| Umgebungsverdeckung
+Soft shading in corners and under characters and objects (not on the Switch). ||| Weiche Schatten in Ecken und unter Figuren und Objekten (nicht auf der Switch).
+Off (the default, as on the Switch). On with a fast graphics card. ||| Aus (Standard, wie auf der Switch). An mit einer schnellen Grafikkarte.
+Normal (the default). Low on a PC with less than 12 GB of RAM. ||| Normal (Standard). Niedrig auf einem PC mit weniger als 12 GB RAM.
+(Recommended) ||| (Empfohlen)
+Bottom left (the default), or as you like. ||| Unten links (Standard) oder wie du magst.
+Switch (the default, as on the Switch). High on a fast PC. Very high can halve the frame rate in busy kingdoms. ||| Switch (Standard, wie auf der Switch). Hoch auf einem schnellen PC. Sehr hoch kann die Bildrate in vollen Ländern halbieren.
+Low GPU memory mode ||| Modus für wenig Grafikspeicher
+For PCs with integrated graphics and 8 GB of RAM where the game crashes with "Out of graphics memory" a few seconds in. On: only the parts of the game's memory the graphics need are made visible to the GPU, instead of all of it (about 3 GB). Off (the default): all of it, as before. Applies at the next start. ||| Für PCs mit integrierter Grafik und 8 GB RAM, auf denen das Spiel nach ein paar Sekunden mit "Out of graphics memory" abstürzt. An: Nur die Teile des Spielspeichers, die die Grafik braucht, sind für die Grafikkarte sichtbar, statt alles (etwa 3 GB). Aus (Standard): alles, wie bisher. Gilt ab dem nächsten Start.
+Makes only the parts of the game's memory the graphics need visible to the GPU (applies at the next start). ||| Macht nur die Teile des Spielspeichers, die die Grafik braucht, für die Grafikkarte sichtbar (gilt ab dem nächsten Start).
+Off (the default). On if the game crashes with Out of graphics memory on a laptop with integrated graphics. ||| Aus (Standard). An, wenn das Spiel auf einem Laptop mit integrierter Grafik mit "Out of graphics memory" abstürzt.
+Apply low-end PC preset ||| Einstellungen für schwache PCs anwenden
+Experimental above 60. ||| Über 60 experimentell.
+Sets the lightest settings in one step. ||| Setzt in einem Schritt die leichtesten Einstellungen.
+Only on a slow PC or integrated graphics. ||| Nur auf einem langsamen PC oder mit integrierter Grafik.
+Motion blur ||| Bewegungsunschärfe
+The game blurs the picture a little while the camera turns. Off: the picture stays sharp while it turns. On: as on the Switch. Changes at once. ||| Das Spiel macht das Bild beim Drehen der Kamera etwas unscharf. Aus: Das Bild bleibt beim Drehen scharf. An: wie auf der Switch. Gilt sofort.
+Mouse smoothing ||| Mausglättung
+Evens out the camera's steps when the mouse moves: each update blends in the ones before. The camera still turns as far in total, slightly later. 0%: raw, as the mouse moves. ||| Gleicht die Schritte der Kamera bei Mausbewegungen aus: Jede Aktualisierung mischt die vorherigen mit ein. Die Kamera dreht insgesamt genauso weit, nur etwas später. 0%: direkt, wie sich die Maus bewegt.
+Mouse camera stays where you put it ||| Mauskamera bleibt, wo du sie hinstellst
+The camera normally swings behind Mario as he walks and levels itself. On: while the mouse has the camera, it only turns when you move the mouse. Off: as on the Switch. ||| Normalerweise schwenkt die Kamera beim Laufen hinter Mario und richtet sich gerade aus. An: Solange die Maus die Kamera steuert, dreht sie sich nur, wenn du die Maus bewegst. Aus: wie auf der Switch.
+First-person view faces Mario's way ||| Ego-Ansicht schaut in Marios Richtung
+The first-person view (press the right stick) starts looking the way Mario faces. Off: the way the camera was looking, as on the Switch. ||| Die Ego-Ansicht (rechten Stick drücken) beginnt in Marios Blickrichtung. Aus: in der Richtung der Kamera, wie auf der Switch.
+Shake ||| Schütteln
+Spin throw ||| Drehwurf
+Up throw ||| Wurf nach oben
+Down throw ||| Wurf nach unten
+Controller type ||| Controller-Typ
+Walk modifier ||| Geh-Taste
+Walk modifier mode ||| Verhalten der Geh-Taste
+Hold to walk ||| Halten zum Gehen
+Hold to run ||| Halten zum Rennen
+Hold to walk (the default). ||| Halten zum Gehen (Standard).
+Hold to walk: Mario walks at the Walk speed only while the Walk modifier is held. Hold to run: the other way round - he always walks at that speed, and the Walk modifier lets him run at full speed. Hold to run needs a key or button set in the Controls table, row Walk modifier. ||| Halten zum Gehen: Mario geht nur mit dem Gehtempo, solange die Geh-Taste gehalten wird. Halten zum Rennen: umgekehrt. Er geht immer in diesem Tempo, und mit der Geh-Taste rennt er. Für "Halten zum Rennen" muss in der Steuerungstabelle in der Zeile Geh-Taste etwas belegt sein.
+Walk speed ||| Gehtempo
+30% (the default): a slow walk. Higher for a brisker one. ||| 30% (Standard): langsames Gehen. Höher für ein zügigeres.
+How fast Mario goes when he is limited to walking, as a share of a full push of the left stick. A key is all or nothing, so this lets a keyboard walk in small steps; on a controller it limits the stick. Set the key (Left Shift by default) or button in the Controls table, row Walk modifier. ||| Wie schnell Mario ist, wenn er nur gehen soll, als Anteil des vollen Ausschlags des linken Sticks. Eine Taste kennt nur ganz oder gar nicht, so kann auch die Tastatur in kleinen Schritten gehen; am Controller begrenzt es den Stick. Die Taste (Standard: linke Umschalttaste) oder den Knopf legst du in der Steuerungstabelle in der Zeile Geh-Taste fest.
+Screenshot ||| Bildschirmfoto
+Action ||| Aktion
+Press a button or key (Delete clears)... ||| Drück einen Knopf oder eine Taste (Entf löscht)...
+The amiibo figure the game sees when it asks for one: hold D-pad Right while playing (or answer Uncle amiibo), and this figure is touched for you - no NFC reader or amiibo file needed. Mario figures give a short invincibility, Peach a life-up heart, Bowser shows regional coins, any other a Power Moon hint; the wedding figures also give their outfits early. None: no amiibo, as before. A change applies at the next start of the game. ||| Die amiibo-Figur, die das Spiel sieht, wenn es nach einer fragt: Halte beim Spielen rechts auf dem Steuerkreuz (oder antworte Onkel amiibo), dann wird diese Figur für dich aufgelegt. Du brauchst kein NFC-Lesegerät und keine amiibo-Datei. Mario-Figuren machen kurz unbesiegbar, Peach gibt ein Extra-Herz, Bowser zeigt lila Münzen, alle anderen geben einen Hinweis auf einen Power-Mond; die Hochzeitsfiguren geben auch ihre Outfits früher. Keine: kein amiibo, wie bisher. Gilt ab dem nächsten Start des Spiels.
+Snapshot Mode at full frame rate ||| Schnappschuss-Modus mit voller Bildrate
+The game holds Snapshot Mode (D-pad Down) to 30 FPS. On: it runs at 60 FPS like the rest of the game. Off: as on the Switch. Changes at once. ||| Das Spiel begrenzt den Schnappschuss-Modus (Steuerkreuz runter) auf 30 FPS. An: Er läuft mit 60 FPS wie das restliche Spiel. Aus: wie auf der Switch. Gilt sofort.
+Shadow distance ||| Schattenentfernung
+Very high (4x) ||| Sehr hoch (4x)
+How far from the camera the sun's shadows are drawn: farther objects keep their shadows. The same shadow map then covers more ground, so shadows near Mario get softer - raise Shadow quality with it. Switch: as on the Switch. Changes at once. ||| Wie weit von der Kamera entfernt die Sonnenschatten gezeichnet werden: Weiter entfernte Objekte behalten ihren Schatten. Dieselbe Schattenkarte deckt dann mehr Boden ab, darum werden Schatten bei Mario weicher; erhöh die Schattenqualität gleich mit. Switch: wie auf der Switch. Gilt sofort.
+Shake button and key ||| Schüttel-Knopf und -Taste
+Homing throw ||| Mützenzielwurf
+Switch 2 controllers (Bluetooth) ||| Switch-2-Controller (Bluetooth)
+The Switch 2 Pro Controller and Joy-Con 2 over Bluetooth, with their gyro and the game's HD rumble - no other program needed. Applies at the next start. Then hold the small Sync button on the controller until its lights sweep; after that any button reconnects it. Don't pair it in Windows' Bluetooth settings: the game connects it. ||| Der Switch 2 Pro Controller und die Joy-Con 2 über Bluetooth, mit Gyrosensor und der HD-Vibration des Spiels; kein weiteres Programm nötig. Gilt ab dem nächsten Start. Halte dann den kleinen Sync-Knopf am Controller, bis die Lichter durchlaufen; danach verbindet ihn jeder Knopf wieder. Koppel ihn nicht in den Bluetooth-Einstellungen von Windows: Das Spiel verbindet ihn selbst.
+Off (the default). On to play with a Switch 2 Pro Controller or Joy-Con 2. ||| Aus (Standard). An, um mit einem Switch 2 Pro Controller oder Joy-Con 2 zu spielen.
+Online multiplayer (SMOO-Plus) ||| Online-Mehrspieler (SMOO-Plus)
+Off (the default) unless you play SMOO-Plus online. ||| Aus (Standard), außer du spielst SMOO-Plus online.
+\n\nODYSSEY_ONLINE is set in this session's environment: this run goes by it, whatever this says. ||| \n\nODYSSEY_ONLINE ist in der Umgebung dieser Sitzung gesetzt: Dieser Lauf richtet sich danach, egal was hier steht.
+\n\nRestart the game to apply. ||| \n\nGilt nach einem Neustart des Spiels.
+Your name for other players on an online mod's server, as your Switch account's nickname. Up to 32 characters; empty: Link. Applies the next time the game starts. ||| Dein Name für andere Spieler auf dem Server einer Online-Mod, als Nutzername deines Switch-Kontos. Bis zu 32 Zeichen; leer: Link. Gilt ab dem nächsten Start des Spiels.
+\n\nNeeds Online multiplayer (SMOO-Plus) on. ||| \n\nBraucht den Online-Mehrspieler (SMOO-Plus).
+Turn Online multiplayer (SMOO-Plus) on to load the list. ||| Schalte den Online-Mehrspieler (SMOO-Plus) ein, um die Liste zu laden.
+A code mod: %s. This build of it can't run on %s (its memory mapping needs Linux); the recomp fork's build of the same release can.\n\n ||| Eine Code-Mod: %s. Diese Fassung läuft nicht unter %s (ihre Speicheraufteilung braucht Linux); die Fassung aus dem Recomp-Fork schon.\n\n
+0% (raw, default), or 20-40% for smoother turns. ||| 0% (direkt, Standard) oder 20-40% für weichere Drehungen.
+0.0 G (the default). Raise slightly if rumble triggers unwanted throws. ||| 0,0 G (Standard). Etwas höher, wenn die Vibration ungewollte Würfe auslöst.
+100% (the default), or 110-120% on ultrawide monitors. ||| 100% (Standard) oder 110-120% auf Ultrawide-Monitoren.
+100% (the default), then adjust to taste. ||| 100% (Standard), dann nach Geschmack anpassen.
+100% (the default). Raise slightly for worn sticks that don't reach full tilt. ||| 100% (Standard). Etwas höher bei abgenutzten Sticks, die nicht mehr voll ausschlagen.
+203 nits (BT.2408 reference). ||| 203 Nits (Referenz nach BT.2408).
+203 nits, or lower on OLED screens to reduce glare. ||| 203 Nits, oder niedriger auf OLED-Bildschirmen gegen Blendung.
+5.1 surround ||| 5.1-Surround
+A second CPU thread hands the drawing commands to the graphics driver while the first prepares the next ones: more FPS in busy places (148 -> 179 at 240 FPS on a fast PC). Uses one more CPU core. Off by default: it has caused rare crashes and, on the Steam Deck, a GPU reset. If you see flickering, missing objects, a frozen picture or crashes, set it to Off. ||| Ein zweiter Prozessor-Thread übergibt die Zeichenbefehle an den Grafiktreiber, während der erste schon die nächsten vorbereitet: mehr FPS an vollen Stellen (148 -> 179 bei 240 FPS auf einem schnellen PC). Nutzt einen weiteren Prozessorkern. Standardmäßig aus: Es hat selten zu Abstürzen geführt und auf dem Steam Deck einmal die GPU zurückgesetzt. Bei Flackern, fehlenden Objekten, eingefrorenem Bild oder Abstürzen ausschalten.
+Above 60, the game draws that many frames per second, each a real frame showing Mario, the camera and the world where they are at that moment (no generated in-between images); gameplay itself - physics, enemies, timers - keeps the game's own 60 steps a second, as it was made. 30 / 40 / 45 FPS caps save battery on handhelds and keep gameplay at normal speed. Choose your display's refresh rate or a divisor of it (a 144 Hz screen: 72 or 144), or Match display. 60 FPS matches the Switch. Changes at once. ||| Über 60 zeichnet das Spiel so viele Bilder pro Sekunde, jedes ein echtes Bild mit Mario, Kamera und Welt genau an ihrer Stelle in diesem Moment (keine erzeugten Zwischenbilder). Das Spiel selbst, also Physik, Gegner und Zeiten, bleibt bei seinen 60 Schritten pro Sekunde. Grenzen von 30 / 40 / 45 FPS sparen Akku auf Handhelds, das Spieltempo bleibt normal. Wähl die Rate deines Bildschirms oder einen Teiler davon (144 Hz: 72 oder 144) oder Wie Bildschirm. 60 FPS entspricht der Switch. Gilt sofort.
+Ask in the game ||| Im Spiel fragen
+Bloom ||| Bloom
+Blowout ||| Überstrahlung
+Brighter (higher) or softer (lower) bright parts. 50: as the game. ||| Hellere (höher) oder weichere (niedriger) helle Bereiche. 50: wie im Spiel.
+Brightness of the HUD and menus in HDR. ||| Helligkeit von HUD und Menüs in HDR.
+Buttons for shake, spin throw and screenshot ||| Knöpfe für Schütteln, Drehwurf und Bildschirmfoto
+Calibrate ||| Kalibrieren
+Camera-turn motion blur as on the Switch. ||| Unschärfe beim Drehen der Kamera wie auf der Switch.
+Chooses between the HDR highlight-restoring curve and the Switch's vanilla SDR curve. ||| Wählt zwischen der HDR-Kurve, die helle Stellen wiederherstellt, und der normalen SDR-Kurve der Switch.
+Colour grading ||| Farbkorrektur
+Contrast ||| Kontrast
+Creates one text file with the saved settings, log, hardware/driver and fault details, and copies its text: paste it into the bug report. Includes local paths; nothing is uploaded. ||| Erstellt eine Textdatei mit den gespeicherten Einstellungen, dem Protokoll und Angaben zu Hardware, Treiber und Fehler und kopiert den Text: Füg ihn in den Fehlerbericht ein. Enthält Pfade deines PCs; nichts wird hochgeladen.
+Darkens the places light reaches less: the corners between steps and walls, the ground under Mario, enemies and objects, folds and gaps. It gives the scene more depth. Not in the Switch version: an addition (GTAO, worked out from the scene's depth each frame). High: at full resolution, about 1 ms a frame at 1440p on a fast graphics card. Medium: worked out at half the resolution each way, a little softer, about a quarter of the cost. Less with an Upscale method. Off: as on the Switch. Changes at once. ||| Dunkelt Stellen ab, an die weniger Licht kommt: Ecken zwischen Stufen und Wänden, den Boden unter Mario, Gegnern und Objekten, Falten und Spalten. Das gibt der Szene mehr Tiefe. Auf der Switch gibt es das nicht, es ist ein Zusatz (GTAO, in jedem Bild aus der Tiefe der Szene berechnet). Hoch: volle Auflösung, etwa 1 ms pro Bild bei 1440p auf einer schnellen Grafikkarte. Mittel: halbe Auflösung in jede Richtung, etwas weicher, etwa ein Viertel der Kosten. Mit einem Skalierungsverfahren weniger. Aus: wie auf der Switch. Gilt sofort.
+Deepens the darkest shades toward black, against a washed-out look. 0: off. ||| Zieht die dunkelsten Töne Richtung Schwarz, gegen ein ausgewaschenes Bild. 0: aus.
+Disables smooth easing, gliding pills, and pulsing focus effects in the UI. ||| Schaltet weiche Übergänge, gleitende Markierungen und pulsierende Effekte im Menü ab.
+Disables smooth easing, gliding tab pills, animated sliders, and pulsing focus effects in the UI. Changes at once. ||| Schaltet weiche Übergänge, gleitende Reiter-Markierungen, animierte Regler und pulsierende Effekte im Menü ab. Gilt sofort.
+Edges ||| Ränder
+Every colour grading setting back to the game's own picture. ||| Setzt die ganze Farbkorrektur auf das Bild des Spiels zurück.
+Every setting goes back to the default: the game looks and runs as on the Switch, fullscreen at your display's resolution. Kept: your controls, languages, graphics card and volume. Asks first. ||| Setzt alle Einstellungen auf Standard zurück: Das Spiel sieht aus und läuft wie auf der Switch, im Vollbild mit der Auflösung deines Bildschirms. Es bleiben: Steuerung, Sprachen, Grafikkarte und Lautstärke. Fragt vorher nach.
+Exposure ||| Belichtung
+Extends how far from the camera sun shadows are rendered. ||| Vergrößert die Entfernung, bis zu der Sonnenschatten gezeichnet werden.
+Faster kingdom arrival ||| Schnellere Ankunft in Ländern
+Field of view ||| Sichtfeld
+Flare ||| Schwarzabgleich
+For a problem with the menu (a press acting twice, the cursor jumping): records every press of the controller, mouse, touch screen and keyboard, and what the menu did with it, to a text file. Choose it, do what shows the problem, then choose it again to stop, and attach the file to the bug report. It keeps recording with the menu closed, until you stop it or quit. Nothing is uploaded. ||| Bei einem Problem mit dem Menü (ein Druck wirkt doppelt, der Cursor springt): Zeichnet jede Eingabe von Controller, Maus, Touchscreen und Tastatur und die Reaktion des Menüs in einer Textdatei auf. Wähl es aus, mach das Problem vor, wähl es wieder aus, um zu stoppen, und häng die Datei an den Fehlerbericht. Die Aufzeichnung läuft auch bei geschlossenem Menü weiter, bis du sie stoppst oder das Spiel beendest. Nichts wird hochgeladen.
+Game brightness ||| Helligkeit des Spiels
+Graphics memory ||| Grafikspeicher
+Graphics memory for the shadow maps: ||| Grafikspeicher für die Schattenkarten:
+Gyro and accelerometer from a DSU (cemuhook) server - DS4Windows, BetterJoy, SteamDeckGyroDSU, Handheld Companion - instead of the controller: for controllers whose motion the game can't read itself, such as with Steam Input on. When the server stops sending, the controller's own sensors are used again. ||| Gyro und Beschleunigung von einem DSU-Server (cemuhook) wie DS4Windows, BetterJoy, SteamDeckGyroDSU oder Handheld Companion statt vom Controller: für Controller, deren Bewegung das Spiel nicht selbst lesen kann, zum Beispiel mit Steam Input. Sendet der Server nichts mehr, werden wieder die Sensoren des Controllers genutzt.
+HDR (the default) when HDR is on. ||| HDR (Standard), wenn HDR an ist.
+HDR: the brightest colours fade to white, as overexposed film. 0: off. ||| HDR: Die hellsten Farben gehen in Weiß über wie bei überbelichtetem Film. 0: aus.
+HDR: the colour of the restored highlights - higher keeps more of the light's own colour, lower turns them toward white. 50: as the game's curve has them. ||| HDR: die Farbe der wiederhergestellten hellen Stellen. Höher behält mehr von der Farbe des Lichts, niedriger geht Richtung Weiß. 50: wie in der Kurve des Spiels.
+HDR: the game's tone curve up to its highlights, then on up to Peak brightness - the highlights the Switch flattens into white keep their detail and colour. Vanilla: the game's own curve, nothing above its white (the SDR picture shown on an HDR display). ||| HDR: die Tonkurve des Spiels bis zu den hellen Stellen und dann weiter bis zur Spitzenhelligkeit. Helle Stellen, die auf der Switch zu Weiß werden, behalten Details und Farbe. Original: die eigene Kurve des Spiels, nichts heller als ihr Weiß (das SDR-Bild auf einem HDR-Bildschirm).
+High-FPS ||| Hohe FPS
+Highlight saturation ||| Sättigung heller Stellen
+Highlights ||| Helle Stellen
+How bright the HUD, the game's menus and this menu are. Lower it if they glare next to the scene. ||| Wie hell das HUD, die Menüs des Spiels und dieses Menü sind. Niedriger, wenn sie neben der Szene blenden.
+How bright the game's white is in the 3D picture ("paper white"). 203: the HDR reference; higher for a bright room. ||| Wie hell das Weiß des Spiels im 3D-Bild ist ("Papierweiß"). 203: die HDR-Referenz; höher für helle Räume.
+How colourful the scene is: 0 black and white, 100 twice as vivid. 50: as the game. ||| Wie farbig die Szene ist: 0 schwarz-weiß, 100 doppelt so kräftig. 50: wie im Spiel.
+How far the camera turns left and right for a mouse movement. The camera turns as far as the mouse moves, at once - no easing as with a stick. ||| Wie weit sich die Kamera bei einer Mausbewegung nach links und rechts dreht. Sie dreht sofort so weit, wie sich die Maus bewegt, ohne Anlaufen wie beim Stick.
+How far the camera turns up and down for a mouse movement. ||| Wie weit sich die Kamera bei einer Mausbewegung nach oben und unten dreht.
+How far the left stick moves before it counts. Raise it if Mario moves on his own. The default is 5%. ||| Wie weit sich der linke Stick bewegen muss, bevor er zählt. Höher, wenn Mario von selbst läuft. Standard ist 5%.
+How far the right stick moves before it counts. Raise it if the camera or the map pointer moves on its own (the map's pointer drifting away from what you select is a sign of it). The default is 5%. ||| Wie weit sich der rechte Stick bewegen muss, bevor er zählt. Höher, wenn sich die Kamera oder der Zeiger auf der Karte von selbst bewegt (der Zeiger wandert zum Beispiel von deiner Auswahl weg). Standard ist 5%.
+How fast the right stick turns the main gameplay camera left and right. Mario's movement and menu navigation keep their normal controls. ||| Wie schnell der rechte Stick die Spielkamera nach links und rechts dreht. Marios Bewegung und die Menüs behalten ihre normale Steuerung.
+How fast the right stick turns the main gameplay camera up and down. ||| Wie schnell der rechte Stick die Spielkamera nach oben und unten dreht.
+How long the game spends at start getting the pipelines it has seen ready, so effects don't stutter the first time they appear. Each one keeps some graphics driver memory. Short (the default): up to 1 GB, the first scene's and the most recent - as smooth as more in our tests, with the least memory. Normal: up to 15 s and 3 GB. Long: up to 30 s and 12 GB (at most half of this PC's memory). Applies at the next start. ||| Wie lange das Spiel beim Start bekannte Pipelines vorbereitet, damit Effekte beim ersten Auftauchen nicht ruckeln. Jede belegt etwas Speicher im Grafiktreiber. Kurz (Standard): bis 1 GB, die der ersten Szene und die neuesten; in unseren Tests so flüssig wie mehr, mit dem wenigsten Speicher. Normal: bis 15 s und 3 GB. Lang: bis 30 s und 12 GB (höchstens die Hälfte des Speichers dieses PCs). Gilt ab dem nächsten Start.
+How much of a full tilt the left stick's end gives. Above 100% a full tilt comes before the stick's end (a worn or small stick that doesn't reach it); below 100% the stick's end gives less. ||| Wie viel vom vollen Ausschlag das Ende des linken Sticks ergibt. Über 100% ist der volle Ausschlag schon vor dem Ende erreicht (für einen abgenutzten oder kleinen Stick); unter 100% ergibt das Ende weniger.
+How much of a full tilt the right stick's end gives. Above 100% a full tilt comes before the stick's end; below 100% the stick's end gives less. ||| Wie viel vom vollen Ausschlag das Ende des rechten Sticks ergibt. Über 100% ist der volle Ausschlag schon vor dem Ende erreicht; unter 100% ergibt das Ende weniger.
+How much of the world the camera shows. 100%: as on the Switch. Lower: Mario bigger on a small screen (a phone, #218). Higher: a wider view (the camera itself stays where it is), which can help on large or ultrawide screens and with motion sickness. Every camera - play, cutscenes, Snapshot Mode. Changes at once. ||| Wie viel von der Welt die Kamera zeigt. 100%: wie auf der Switch. Niedriger: Mario ist auf einem kleinen Bildschirm größer (Handy, #218). Höher: eine weitere Sicht (die Kamera selbst bleibt, wo sie ist); das kann auf großen oder sehr breiten Bildschirmen und bei Übelkeit helfen. Gilt für jede Kamera: Spiel, Zwischensequenzen, Schnappschuss-Modus. Gilt sofort.
+How sharp the 3D image is - each choice shows the size it renders at in this window and picture shape. Shown as your screen's resolution: that resolution (at least the Switch's 1600 x 900). 100% (the default): exactly your screen's pixels (Steam Deck: 1280 x 800). 75% / 50% / 25%: a share of the display, for slower machines; the fixed sizes render at exactly that, above the screen's for a sharper picture (supersampling). ||| Wie scharf das 3D-Bild ist. Jede Auswahl zeigt die Größe, mit der sie in diesem Fenster und Bildformat rendert. Die Auflösung deines Bildschirms: genau diese (mindestens die 1600 x 900 der Switch). 100% (Standard): genau die Pixel deines Bildschirms (Steam Deck: 1280 x 800). 75% / 50% / 25%: ein Anteil davon, für langsamere Geräte. Die festen Größen rendern genau so, auch über der Auflösung des Bildschirms für ein schärferes Bild (Supersampling).
+How strong the controller's rumble is. ||| Wie stark die Vibration des Controllers ist.
+How wide the camera's view is (100% matches the Switch). ||| Wie weit das Sichtfeld der Kamera ist (100% entspricht der Switch).
+If a motion move goes the wrong way on your controller: X turns tilting forward / back the other way round. ||| Wenn eine Bewegungsaktion mit deinem Controller in die falsche Richtung geht: X dreht das Neigen nach vorn / hinten um.
+If a motion move goes the wrong way on your controller: Y turns turning left / right the other way round. ||| Wenn eine Bewegungsaktion mit deinem Controller in die falsche Richtung geht: Y dreht das Drehen nach links / rechts um.
+Intel XeSS (Beta) ||| Intel XeSS (Beta)
+Interface ||| Oberfläche
+Jolts smaller than this are not passed on to the game, so the controller's own rumble (hidden moons nearby) or bumping it doesn't throw Cappy. Raise it until rumble no longer throws; real shakes then need to be a little stronger. 0.0 G passes everything on, as the Switch does. ||| Schwächere Stöße als dieser Wert gehen nicht an das Spiel, damit die Vibration des Controllers (versteckte Monde in der Nähe) oder ein Anstoßen Cappy nicht wirft. Erhöh den Wert, bis die Vibration nichts mehr auslöst; echtes Schütteln muss dann etwas kräftiger sein. 0,0 G gibt alles weiter wie die Switch.
+Language used for this settings menu and the configuration screen. ||| Die Sprache dieses Einstellungsmenüs und der Startseite.
+Left stick ||| Linker Stick
+Lifts (higher) or deepens (lower) the dark parts. 50: as the game. ||| Hellt die dunklen Bereiche auf (höher) oder macht sie tiefer (niedriger). 50: wie im Spiel.
+Low-End ||| Schwacher PC
+Matches the Switch's gamma 2.2 shadow contrast in HDR. ||| Entspricht in HDR dem Schattenkontrast der Switch (Gamma 2,2).
+Mods & Online ||| Mods & Online
+Motion from a DSU server ||| Bewegung von einem DSU-Server
+Moving the mouse left turns the camera right instead. ||| Bewegst du die Maus nach links, dreht sich die Kamera nach rechts.
+Normal builds the shaders of everything an area loads ahead of time, for fewer stutters (about 9 GB of RAM with an NVIDIA GPU; the default). Low builds each shader the first time it is drawn: a short stutter the first time, about 6.5 GB. Until you pick one: Low on a PC with less than 12 GB of RAM. The game itself needs about 3.5 GB, so 4 GB of RAM is not enough. Takes effect at the next start. ||| Normal erstellt die Shader für alles, was ein Gebiet lädt, im Voraus, für weniger Ruckler (etwa 9 GB RAM mit einer NVIDIA-Karte; Standard). Niedrig erstellt jeden Shader erst beim ersten Zeichnen: ein kurzer Ruckler beim ersten Mal, etwa 6,5 GB. Solange du nichts wählst: Niedrig auf einem PC mit weniger als 12 GB RAM. Das Spiel selbst braucht etwa 3,5 GB, 4 GB RAM reichen also nicht. Gilt ab dem nächsten Start.
+Objects and detailed models appear from farther away. ||| Objekte und detaillierte Modelle erscheinen schon aus größerer Entfernung.
+On: the game's colours as an SDR display shows them (gamma 2.2) - its intended contrast, deeper shadows. Off: the sRGB curve - lifted, greyer shadows. ||| An: die Farben des Spiels, wie ein SDR-Bildschirm sie zeigt (Gamma 2,2), mit dem gedachten Kontrast und tieferen Schatten. Aus: die sRGB-Kurve mit helleren, graueren Schatten.
+On: the lighting the game sets up on the first frame of a kingdom is built with less GPU work, for a shorter hitch as it appears. Turn it off if the lighting looks wrong right after arriving somewhere. settings.ini has a line for each of its four parts (arrival_mip_views, arrival_barriers, arrival_precreate, arrival_submit). Changes at once. ||| An: Das Licht, das das Spiel im ersten Bild eines Landes aufbaut, entsteht mit weniger Grafikarbeit, für einen kürzeren Ruckler beim Erscheinen. Schalte es aus, wenn das Licht direkt nach der Ankunft falsch aussieht. In settings.ini gibt es eine Zeile für jeden der vier Teile (arrival_mip_views, arrival_barriers, arrival_precreate, arrival_submit). Gilt sofort.
+Outputs true HDR10 highlights (sun, lava, glowing coins) on HDR displays. ||| Gibt auf HDR-Bildschirmen echte HDR10-Helligkeiten aus (Sonne, Lava, leuchtende Münzen).
+Peak brightness ||| Spitzenhelligkeit
+Player name ||| Spielername
+Quick presets ||| Schnelle Presets
+Record menu input ||| Menü-Eingaben aufzeichnen
+Reduce menu animations ||| Weniger Menü-Animationen
+Reduces GPU work on the first frame when entering a kingdom for shorter arrival hitches. ||| Verringert die Grafikarbeit im ersten Bild eines Landes, für kürzere Ruckler bei der Ankunft.
+Reset colour grading ||| Farbkorrektur zurücksetzen
+Reset controller to defaults ||| Controller auf Standard zurücksetzen
+Reset keyboard to defaults ||| Tastatur auf Standard zurücksetzen
+Restore defaults ||| Standard wiederherstellen
+Right stick ||| Rechter Stick
+SDR gamma emulation ||| SDR-Gamma nachbilden
+SDR white level ('paper white') for the 3D scene in HDR. ||| SDR-Weiß ("Papierweiß") für die 3D-Szene in HDR.
+Saturation ||| Sättigung
+Save and close ||| Speichern und schließen
+Select a cell, then press any button, key or mouse button (Delete clears it). It then no longer presses the game button it was bound to. ||| Wähl ein Feld und drück dann einen Knopf, eine Taste oder eine Maustaste (Entf löscht die Belegung). Der Knopf löst dann nicht mehr die Spieltaste aus, auf der er lag.
+Server ||| Server
+Shadow edges ||| Schattenkanten
+Shadows ||| Schatten
+Short ||| Kurz
+Short (the default). ||| Kurz (Standard).
+Soft ||| Weich
+Soft: shadow edges fade over a short distance instead of stepping from light to dark, which also hides the shadow maps' stair steps. The softness stays the same at every Shadow quality. Costs a little GPU time. Switch: as on the Switch. Changes at once (its shaders are made as they're first drawn). ||| Weich: Schattenkanten laufen über eine kurze Strecke aus, statt hart von hell zu dunkel zu wechseln. Das verdeckt auch die Treppenstufen der Schattenkarten. Die Weichheit ist bei jeder Schattenqualität gleich. Kostet etwas Grafikleistung. Switch: wie auf der Switch. Gilt sofort (die Shader entstehen beim ersten Zeichnen).
+Softens shadow map edges to hide stair-stepping. ||| Macht Schattenkanten weicher, um Treppenstufen zu verdecken.
+Steeper (higher) or flatter (lower) around mid grey. 50: as the game. ||| Steiler (höher) oder flacher (niedriger) um das mittlere Grau. 50: wie im Spiel.
+System ||| System
+System memory ||| Arbeitsspeicher
+The controller's rumble, as the game sends it (the Switch's HD rumble on the controller's motors). Off: no rumble at all. DualSense and Switch Pro controllers use their own motors through it. ||| Die Vibration des Controllers, wie das Spiel sie sendet (die HD-Vibration der Switch auf den Motoren des Controllers). Aus: gar keine Vibration. DualSense und Switch Pro Controller nutzen dabei ihre eigenen Motoren.
+The device you use (the default): they switch as you play. ||| Das Gerät, das du nutzt (Standard): Die Symbole wechseln beim Spielen.
+The game draws its glow (bloom, light shafts) as a small image, a quarter or an eighth of its picture's width, and stretches it over the screen; its edges along bright sky and lights then show small steps, more visible next to a sharp high-resolution picture. High: the glow is drawn at the picture's resolution, keeping the game's shape and strength, and stretched with a smoother filter, so its edges fade evenly. High also smooths the hazy far horizon behind the kingdoms (a small picture stretched over the sky, whose texels show as blocks and blobs). Costs a little GPU time. Off: no glow at all (not as the game looks). Switch: as on the Switch. The glow's resolution changes from the next area loaded, the rest at once. ||| Das Spiel zeichnet sein Leuchten (Bloom, Lichtstrahlen) als kleines Bild mit einem Viertel oder Achtel der Bildbreite und streckt es über den Bildschirm; an hellem Himmel und Lichtern sieht man dann kleine Stufen, besonders neben einem scharfen Bild in hoher Auflösung. Hoch: Das Leuchten wird in der Auflösung des Bildes gezeichnet, behält Form und Stärke und wird mit einem weicheren Filter gestreckt, sodass die Kanten gleichmäßig auslaufen. Hoch glättet auch den dunstigen Horizont hinter den Ländern (ein kleines, über den Himmel gestrecktes Bild, das sonst Klötze und Flecken zeigt). Kostet etwas Grafikleistung. Aus: gar kein Leuchten (so sieht das Spiel nicht aus). Switch: wie auf der Switch. Die Auflösung des Leuchtens ändert sich ab dem nächsten geladenen Gebiet, der Rest sofort.
+The game's button icons. Until you pick one they switch as you play: the keys you bound after you use the keyboard or mouse, the controller's own buttons after you use a controller. Connected controller always shows the connected controller's; Switch, Xbox and PlayStation always those. ||| Die Tastensymbole im Spiel. Solange du nichts wählst, wechseln sie beim Spielen: deine Tasten nach Tastatur oder Maus, die Knöpfe des Controllers nach einem Controller. Verbundener Controller zeigt immer dessen Knöpfe; Switch, Xbox und PlayStation immer genau diese.
+The game's glow around bright things: 0 none, 100 twice as strong. 50: as the game. ||| Das Leuchten um helle Dinge im Spiel: 0 keins, 100 doppelt so stark. 50: wie im Spiel.
+The game's text language. Until you pick one it follows your system's language. Applies the next time the game starts. ||| Die Textsprache des Spiels. Solange du nichts wählst, folgt sie der Sprache deines Systems. Gilt ab dem nächsten Start des Spiels.
+The main gameplay camera only. The game's own camera inversion options also apply. ||| Nur die normale Spielkamera. Die Einstellungen des Spiels zum Umkehren der Kamera gelten zusätzlich.
+The monitor's refresh rate in exclusive fullscreen (windowed and borderless use the desktop's: change it in your system's display settings). Auto picks the highest rate your monitor offers that is a multiple of the frame rate (120 Hz on a 144 Hz monitor at 60 FPS), so every frame is shown for the same time - the smoothest picture. Other rates (144 Hz at 60 FPS) show frames for uneven times: judder. ||| Die Bildwiederholrate des Monitors im exklusiven Vollbild (Fenster und randlos nutzen die des Desktops: Ändere sie in den Anzeigeeinstellungen deines Systems). Auto nimmt die höchste Rate deines Monitors, die ein Vielfaches der Bildrate ist (120 Hz auf einem 144-Hz-Monitor bei 60 FPS), damit jedes Bild gleich lange zu sehen ist; das ist am flüssigsten. Andere Raten (144 Hz bei 60 FPS) zeigen Bilder unterschiedlich lange: Es ruckelt.
+The one shown first (the default): the highest a multiple of the frame rate. ||| Die zuerst gezeigte (Standard): die höchste, die ein Vielfaches der Bildrate ist.
+The scene's light before the game's tone curve, as a camera's exposure. 100%: as the game. Changes the 3D picture only (the HUD stays), in SDR and HDR. ||| Das Licht der Szene vor der Tonkurve des Spiels, wie die Belichtung einer Kamera. 100%: wie im Spiel. Ändert nur das 3D-Bild (nicht das HUD), in SDR und HDR.
+This menu's own language and the configuration screen's. Translations are available for German, Korean, Brazilian Portuguese, Chinese (Simplified) and Spanish; others show in English. Applies the next time the game starts. ||| Die Sprache dieses Menüs und der Startseite. Übersetzungen gibt es für Deutsch, Koreanisch, brasilianisches Portugiesisch, vereinfachtes Chinesisch und Spanisch; alle anderen erscheinen auf Englisch. Gilt ab dem nächsten Start des Spiels.
+Tone mapper ||| Tonkurve
+UI brightness ||| Helligkeit der Menüs
+Unlocks Snapshot Mode from 30 FPS to full gameplay rate. ||| Hebt im Schnappschuss-Modus die Grenze von 30 FPS auf die volle Bildrate an.
+Use if motion aim drifts while the controller sits flat. ||| Hilft, wenn das Zielen per Bewegung wandert, obwohl der Controller flach liegt.
+Vanilla ||| Original
+What the game is told you hold. Auto: two Joy-Cons when a Joy-Con pair is connected, otherwise a Pro Controller. Two Joy-Cons, with any controller: the game's Joy-Con-only moves work - the down throw (flick downward, or the Down throw button) - and its hints show Joy-Cons. ||| Was du laut Spiel in der Hand hältst. Auto: zwei Joy-Con, wenn ein Joy-Con-Paar verbunden ist, sonst ein Pro Controller. Zwei Joy-Con, mit jedem Controller: Die Aktionen nur für Joy-Con funktionieren, also der Wurf nach unten (nach unten schlagen oder der Knopf dafür), und die Hinweise zeigen Joy-Con.
+What the game mixes for. 5.1 surround: the game's own 5.1 mix (front, centre, subwoofer, rear) - needs a 5.1 or 7.1 speaker setup in your system's sound settings. Stereo: two channels. Until you pick one: 5.1 when your sound device is set up with 6 or more channels. Applies the next time the game starts. ||| Wofür das Spiel den Ton mischt. 5.1-Surround: die eigene 5.1-Mischung des Spiels (vorne, Mitte, Subwoofer, hinten); dafür muss in den Toneinstellungen deines Systems ein 5.1- oder 7.1-System eingerichtet sein. Stereo: zwei Kanäle. Solange du nichts wählst: 5.1, wenn dein Audiogerät mit 6 oder mehr Kanälen eingerichtet ist. Gilt ab dem nächsten Start des Spiels.
+What the shake button and key do. Shake: the controller shaken up and down while held, as on the Switch - with Cappy on Mario's head a throw; with Cappy out, a homing attack; and the shake moves (roll after roll while held, shaking a pole). The spin throw is the Spin throw button's. Homing throw: one press throws Cappy and sends it homing at the nearest target (with Cappy already out: the homing attack alone) - never a spin; the Spin throw button does that (#137). ||| Was der Schüttel-Knopf und die Schüttel-Taste tun. Schütteln: Der Controller wird auf und ab geschüttelt, solange du hältst, wie auf der Switch. Sitzt Cappy auf Marios Kopf, ist das ein Wurf; ist Cappy unterwegs, sucht er ein Ziel; dazu die Schüttel-Aktionen (immer weiter rollen, an einer Stange rütteln). Für den Drehwurf gibt es einen eigenen Knopf. Mützenzielwurf: Ein Druck wirft Cappy und schickt ihn zum nächsten Ziel (ist Cappy schon unterwegs: nur das Ansteuern), nie ein Drehwurf; den macht der Knopf Drehwurf (#137).
+What your sound device has (the default). ||| Was dein Audiogerät kann (Standard).
+Your HDR display's maximum luminance in nits so highlights roll off cleanly. ||| Die höchste Helligkeit deines HDR-Bildschirms in Nits, damit helle Stellen sauber auslaufen.
+Your display's brightest, in nits (its HDR peak; Windows' HDR Calibration app measures it). The brightest highlights roll off to it instead of clipping. ||| Die größte Helligkeit deines Bildschirms in Nits (sein HDR-Spitzenwert; die App "Windows HDR Calibration" misst ihn). Die hellsten Stellen laufen dorthin aus, statt abgeschnitten zu werden.
+Your display's calibrated peak (typically 400-1000 nits). ||| Der gemessene Spitzenwert deines Bildschirms (meist 400-1000 Nits).
+Your system's language (the default). ||| Die Sprache deines Systems (Standard).
+Super Odyssey Configuration ||| Super Odyssey - Einstellungen
+Restore defaults? ||| Standard wiederherstellen?
+Every setting goes back to the default: the game looks and runs as on the Switch, fullscreen at your display's resolution. ||| Alle Einstellungen werden auf Standard zurückgesetzt: Das Spiel sieht aus und läuft wie auf der Switch, im Vollbild mit der Auflösung deines Bildschirms.
+Kept: your controls, languages, graphics card and volume. Your current settings are saved as a backup file next to settings.ini. ||| Es bleiben: Steuerung, Sprachen, Grafikkarte und Lautstärke. Deine jetzigen Einstellungen werden neben settings.ini als Sicherung gespeichert.
+Cancel ||| Abbrechen
+The backup couldn't be written: nothing was changed. ||| Die Sicherung konnte nicht geschrieben werden: Es wurde nichts geändert.
+Defaults restored. Your old settings: %s ||| Standard wiederhergestellt. Deine alten Einstellungen: %s
+Defaults restored. ||| Standard wiederhergestellt.
+Defaults restored ||| Standard wiederhergestellt
+Shows the game in HDR on an HDR display: the sun, lava, glowing coins and lit clouds go brighter than the game's white, as the game's own lighting has them, instead of being flattened into it. Below the highlights the picture stays the game's. Changes at once. ||| Zeigt das Spiel auf einem HDR-Bildschirm in HDR: Sonne, Lava, leuchtende Münzen und beleuchtete Wolken werden heller als das Weiß des Spiels, so wie das Licht des Spiels sie vorsieht, statt darin zu verschwinden. Unterhalb der hellen Stellen bleibt das Bild wie im Spiel. Gilt sofort.
+This display offers no HDR right now: turn HDR on in the system's display settings (Windows: Settings > Display > Use HDR), then here. ||| Dieser Bildschirm bietet gerade kein HDR an: Schalte HDR in den Anzeigeeinstellungen des Systems ein (Windows: Einstellungen > Anzeige > HDR verwenden) und dann hier.
+Off (the default). On with an HDR display and Windows HDR enabled. ||| Aus (Standard). An mit einem HDR-Bildschirm und eingeschaltetem HDR in Windows.
+Graphics memory for HDR: ||| Grafikspeicher für HDR:
+Graphics memory for the picture: ||| Grafikspeicher für das Bild:
+Graphics memory for a temporal upscaler (DLSS, FSR, XeSS): ||| Grafikspeicher für ein zeitliches Verfahren (DLSS, FSR, XeSS):
+Graphics memory for frame generation: ||| Grafikspeicher für die Bildgenerierung:
+Graphics memory for ambient occlusion: ||| Grafikspeicher für die Umgebungsverdeckung:
+now ||| jetzt
+at this resolution ||| bei dieser Auflösung
+The game uses ||| Das Spiel nutzt
+of this PC's ||| von insgesamt
+The game uses %.1f GB of this PC's %.1f GB. ||| Das Spiel nutzt %.1f GB von %.1f GB dieses PCs.
+Near the limit: the game may stutter or stop. Lower Internal resolution, Shadow quality, the upscaler or frame generation, or set Memory use to Low. ||| Fast am Limit: Das Spiel kann ruckeln oder stehen bleiben. Senk die interne Auflösung, die Schattenqualität, das Upscaling oder die Bildgenerierung, oder stell die Speichernutzung auf Niedrig.
+Which graphics card draws the game. Until you pick one, a dedicated card is used over integrated graphics. Choose another for a laptop that starts on the wrong one, or to compare. In use: %s.%s ||| Welche Grafikkarte das Spiel zeichnet. Solange du nichts wählst, hat eine eigene Karte Vorrang vor integrierter Grafik. Wähl eine andere, wenn ein Laptop mit der falschen startet, oder zum Vergleichen. Aktiv: %s.%s
+Graphics card ||| Grafikkarte
+Desktop (%d x %d) ||| Desktop (%d x %d)
+Mode's render size ||| Renderauflösung des Modus
+Handled by the active temporal upscaler (DLSS / FSR / XeSS). ||| Übernimmt das aktive zeitliche Verfahren (DLSS / FSR / XeSS).
+Temporal upscaling status ||| Status des zeitlichen Upscalings
+Frame generation note ||| Hinweis zur Bildgenerierung
+Frame generation status ||| Status der Bildgenerierung
+Upscaler status ||| Status des Upscalings
+Frame generation ||| Bildgenerierung
+FSR 2 mode ||| FSR-2-Modus
+FSR 3.1 mode ||| FSR-3.1-Modus
+FSR 4 mode ||| FSR-4-Modus
+XeSS mode ||| XeSS-Modus
+Switch (the default). Raise Shadow quality alongside it. ||| Switch (Standard). Erhöh die Schattenqualität gleich mit.
+Switch (the default), or Soft for smoother shadows. ||| Switch (Standard) oder Weich für weichere Schatten.
+On (the default), or Off for a sharper picture while turning. ||| An (Standard) oder Aus für ein schärferes Bild beim Drehen.
+Off (the default), or On for smooth 60 FPS Snapshot Mode. ||| Aus (Standard) oder An für einen flüssigen Schnappschuss-Modus mit 60 FPS.
+Auto (follows the game's language if translated, else English). ||| Auto (die Sprache des Spiels, wenn es eine Übersetzung gibt, sonst Englisch).
+Off (the default). On if you prefer instant transitions. ||| Aus (Standard). An, wenn du sofortige Übergänge magst.
+Auto (the default). Two Joy-Cons enables down-throw flicks on any controller. ||| Auto (Standard). Zwei Joy-Con ermöglicht den Wurf nach unten mit jedem Controller.
+Off (the default). On if using DS4Windows, BetterJoy, or SteamDeckGyroDSU. ||| Aus (Standard). An mit DS4Windows, BetterJoy oder SteamDeckGyroDSU.
+None (the default), or choose a virtual figure to scan with D-pad Right. ||| Keine (Standard), oder wähl eine virtuelle Figur, die du mit rechts auf dem Steuerkreuz auflegst.
+Shake (the default), or Homing throw for one-tap homing Cappy. ||| Schütteln (Standard) oder Mützenzielwurf, bei dem Cappy mit einem Druck sein Ziel sucht.
+Off (as on the Switch). On to start first-person view facing Mario's direction. ||| Aus (wie auf der Switch). An, damit die Ego-Ansicht in Marios Blickrichtung beginnt.
+Off (the default). On to stop the camera auto-centering behind Mario. ||| Aus (Standard). An, damit sich die Kamera nicht mehr hinter Mario ausrichtet.
+Refresh list ||| Liste aktualisieren
+Session ||| Sitzung
+Brazilian translation ||| Brasilianische Übersetzung
+Crash report saved ||| Absturzbericht gespeichert
+Show report file ||| Berichtsdatei zeigen
+Show recording file ||| Aufzeichnungsdatei zeigen
+Copy last crash report ||| Letzten Absturzbericht kopieren
+Show last crash report file ||| Datei des letzten Absturzberichts zeigen
+Enter your name ||| Gib deinen Namen ein
+Enter  confirm      Esc  cancel      (%d / %d) ||| Enter  bestätigen      Esc  abbrechen      (%d / %d)
+%d setting needs a restart to apply (%s) ||| %d Einstellung gilt erst nach einem Neustart (%s)
+%d settings need a restart to apply (%s) ||| %d Einstellungen gelten erst nach einem Neustart (%s)
+Upscaler: %s | Anti-aliasing: %s ||| Upscaling: %s | Kantenglättung: %s
+Update %s available ||| Update %s verfügbar
+F1 > Updates to install it ||| F1 > Updates, um es zu installieren
+Search (Ctrl+F)... ||| Suchen (Strg+F)...
+Restart ||| Neu starten
+Reset to default ||| Auf Standard zurücksetzen
+Restart & Play ||| Neu starten und spielen
+Updating... ||| Wird aktualisiert...
+THE GAME CRASHED LAST TIME ||| DAS SPIEL IST ZULETZT ABGESTÜRZT
+Copied: paste it into the bug report (Ctrl+V). ||| Kopiert: Füg es in den Fehlerbericht ein (Strg+V).
+Copying... ||| Wird kopiert...
+Could not copy. Attach the file instead: ||| Kopieren ging nicht. Häng stattdessen die Datei an:
+Its folder is open: attach the file ||| Der Ordner ist offen: Häng die Datei an
+The report file: ||| Die Berichtsdatei:
+To report it: copy the report's text and paste it into the bug report, or attach the file. ||| So meldest du es: Kopier den Text des Berichts und füg ihn in den Fehlerbericht ein, oder häng die Datei an.
+LIGHTER SETTINGS FOR THIS PC ||| LEICHTERE EINSTELLUNGEN FÜR DIESEN PC
+UPDATE READY ||| UPDATE BEREIT
+Installed ||| Installiert
+new version ||| neue Version
+restart to play the updated version. ||| Starte neu, um die neue Version zu spielen.
+INSTALLING UPDATE ||| UPDATE WIRD INSTALLIERT
+Downloading ||| Wird geladen
+UPDATE AVAILABLE ||| UPDATE VERFÜGBAR
+is available. You have ||| ist verfügbar. Du hast
+This install has none of the game's videos: they show black. To get them back, delete the extracted folder and start again with your game files. ||| Dieser Installation fehlen die Videos des Spiels: Sie bleiben schwarz. Um sie zurückzubekommen, lösch den Ordner "extracted" und fang mit deinen Spieldateien neu an.
+Super Mario Odyssey, recompiled to run natively on PC - from your own copy of the game. ||| Super Mario Odyssey, neu kompiliert, damit es direkt auf dem PC läuft, aus deiner eigenen Kopie des Spiels.
+%s   %.0f%%   about %d min left ||| %s   %.0f%%   noch etwa %d min
+All set. The game is installed and its shaders are compiled. ||| Alles fertig. Das Spiel ist installiert und seine Shader sind kompiliert.
+Install ||| Installieren
+Nothing of the game is included, and nothing is uploaded anywhere: your game files are only read on this PC. The install takes about the size of the game plus a few GB (the recompiled code and the compiled shaders). ||| Vom Spiel selbst ist nichts enthalten, und nichts wird irgendwohin hochgeladen: Deine Spieldateien werden nur auf diesem PC gelesen. Die Installation braucht etwa so viel Platz wie das Spiel plus ein paar GB (der neu kompilierte Code und die kompilierten Shader).
+Nothing of the game is included, and nothing is uploaded anywhere: your game file and keys are only read on this PC. The install takes about the size of the game plus a few GB (the recompiled code and the compiled shaders). ||| Vom Spiel selbst ist nichts enthalten, und nichts wird irgendwohin hochgeladen: Deine Spieldatei und deine Schlüssel werden nur auf diesem PC gelesen. Die Installation braucht etwa so viel Platz wie das Spiel plus ein paar GB (der neu kompilierte Code und die kompilierten Shader).
+Refreshing... ||| Wird aktualisiert...
+Online ||| Online
+Online - restart the game to apply ||| Online - gilt nach einem Neustart des Spiels
+SMOO-Plus is ready ||| SMOO-Plus ist bereit
+It applies the next time the game starts ||| Gilt ab dem nächsten Start des Spiels
+Downloads the current list from smoo.it in the background, so the game doesn't pause. If it can't be reached, the last saved list stays in use. ||| Lädt die aktuelle Liste von smoo.it im Hintergrund, das Spiel hält dabei nicht an. Ist sie nicht erreichbar, bleibt die zuletzt gespeicherte Liste in Gebrauch.
+Mods - restart the game to apply ||| Mods - gilt nach einem Neustart des Spiels
+Put each mod in its own folder in here, with its romfs folder inside - as mods for the Switch emulators come: mods/<Mod name>/romfs/...\n\nMods made for version 1.0.0 of the game work best. If two mods change the same file, the one higher in the list wins.\n\nCode mods: IPS and pchtxt patches in a mod's exefs folder work (mods/<Mod name>/exefs/...) - switching one on or off rebuilds the patched parts of the game code at the next start. Of the mods that add their own program (subsdk), the known SMOO-Plus builds run with Online multiplayer (SMOO-Plus) on, each for its own version of the game: on Linux every known release; on Windows and macOS only the recomp fork's builds. Online play is in the Online section below, which downloads that build for you - a SMOO-Plus release put in this folder still works, and wins over the downloaded one. Other subsdk mods can't be used, and while one of these runs, IPS / pchtxt patches are left out. ||| Leg jede Mod hier in einen eigenen Ordner, mit ihrem romfs-Ordner darin, so wie Mods für Switch-Emulatoren kommen: mods/<Name der Mod>/romfs/...\n\nAm besten funktionieren Mods für Version 1.0.0 des Spiels. Ändern zwei Mods dieselbe Datei, gewinnt die weiter oben in der Liste.\n\nCode-Mods: IPS- und pchtxt-Patches im exefs-Ordner einer Mod funktionieren (mods/<Name der Mod>/exefs/...). Schaltest du eine ein oder aus, werden die betroffenen Teile des Spielcodes beim nächsten Start neu gebaut. Von den Mods mit eigenem Programm (subsdk) laufen die bekannten Fassungen von SMOO-Plus, wenn der Online-Mehrspieler (SMOO-Plus) an ist, jede für ihre eigene Version des Spiels: unter Linux jede bekannte Version, unter Windows und macOS nur die Fassungen des Recomp-Forks. Das Online-Spiel findest du unten im Abschnitt Online, der diese Fassung für dich lädt; ein SMOO-Plus, das du in diesen Ordner legst, funktioniert weiterhin und hat Vorrang vor dem geladenen. Andere subsdk-Mods gehen nicht, und solange eine davon läuft, bleiben IPS- / pchtxt-Patches weg.
+One switch for the network and for SMOO-Plus: on, the game can reach the internet, as a Switch with a connection, and SMOO-Plus runs - the copy this app downloads for you, or a release you put in mods/. Its game code is built at the next start (a few minutes, once), so players can meet on a server. Off (the default): as a Switch with no connection, and no SMOO-Plus at all. Applies the next time the game starts. ||| Ein Schalter für das Netzwerk und für SMOO-Plus: An, dann kann das Spiel ins Internet wie eine Switch mit Verbindung, und SMOO-Plus läuft, entweder die Kopie, die diese App für dich lädt, oder eine, die du in mods/ legst. Der Spielcode dafür wird beim nächsten Start gebaut (ein paar Minuten, einmalig), dann können sich Spieler auf einem Server treffen. Aus (Standard): wie eine Switch ohne Verbindung und ganz ohne SMOO-Plus. Gilt ab dem nächsten Start des Spiels.
+Unpacking... ||| Wird entpackt...
+Not downloaded ||| Nicht geladen
+SMOO-Plus is by its authors, under the MIT licence. This copy comes from the recomp fork's GitHub release (github.com/mitch030504/SMOO-Plus/releases); the zip and the code in it are checked against the release's SHA-256 before anything is used. ||| SMOO-Plus stammt von seinen Autoren und steht unter der MIT-Lizenz. Diese Kopie kommt aus der GitHub-Veröffentlichung des Recomp-Forks (github.com/mitch030504/SMOO-Plus/releases); das Zip und der Code darin werden mit der SHA-256-Summe der Veröffentlichung verglichen, bevor etwas genutzt wird.
+Downloading SMOO-Plus (about 4 MB) from the recomp fork's GitHub release, in the background, so the game doesn't pause. Nothing is installed until the whole download is checked.\n\n%s ||| SMOO-Plus (etwa 4 MB) wird aus der GitHub-Veröffentlichung des Recomp-Forks geladen, im Hintergrund, das Spiel hält dabei nicht an. Installiert wird erst, wenn alles geprüft ist.\n\n%s
+Online multiplayer (SMOO-Plus) is off, so the game doesn't use it. ||| Der Online-Mehrspieler (SMOO-Plus) ist aus, darum nutzt das Spiel es nicht.
+Your copy in mods/ runs instead (%s). ||| Stattdessen läuft deine Kopie in mods/ (%s).
+The downloaded copy runs with the game's own code at this start. ||| Bei diesem Start läuft die geladene Kopie zusammen mit dem Spielcode.
+The game uses the downloaded copy the next time it starts. ||| Das Spiel nutzt die geladene Kopie ab dem nächsten Start.
+Not downloaded yet. With Online multiplayer (SMOO-Plus) on, the game downloads it (about 4 MB); you can also put a release in mods/ yourself.\n\n%s ||| Noch nicht geladen. Mit eingeschaltetem Online-Mehrspieler (SMOO-Plus) lädt das Spiel es selbst (etwa 4 MB); du kannst auch selbst eine Version in mods/ legen.\n\n%s
+Retry the download ||| Noch einmal laden
+Downloads SMOO-Plus again from the recomp fork's GitHub release, in the background. Nothing is installed until the whole download is checked. ||| Lädt SMOO-Plus im Hintergrund neu aus der GitHub-Veröffentlichung des Recomp-Forks. Installiert wird erst, wenn alles geprüft ist.
+Remove the downloaded SMOO-Plus ||| Geladenes SMOO-Plus entfernen
+Removes the copy this app downloaded (not one in mods/). Turn Online multiplayer (SMOO-Plus) off and on again to download it again. ||| Entfernt die Kopie, die diese App geladen hat (nicht eine in mods/). Um sie neu zu laden, schalte den Online-Mehrspieler (SMOO-Plus) aus und wieder ein.
+SMOO-Plus ||| SMOO-Plus
+Gives the game a network connection and runs SMOO-Plus's code (the copy the app downloads, or one in mods/), for online co-op. ||| Gibt dem Spiel eine Netzwerkverbindung und startet den Code von SMOO-Plus (die geladene Kopie oder eine in mods/), um online zusammen zu spielen.
+It is for another version of the game than these files, so it can't run. ||| Sie ist für eine andere Version des Spiels als diese Dateien und kann darum nicht laufen.
+The game can't run this copy; the log says why. ||| Das Spiel kann diese Kopie nicht ausführen; im Protokoll steht, warum.
+PC Settings ||| PC-Einstellungen
+All settings ||| Alle Einstellungen
+Dark mode ||| Dunkler Modus
+Shows this menu and the start page in dark colours. The PC Settings page in the game's own Options stays light, like the game's pages. Changes at once. ||| Zeigt dieses Menü und die Startseite in dunklen Farben. Die Seite PC-Einstellungen in den Optionen des Spiels bleibt hell wie die anderen Seiten des Spiels. Gilt sofort.
+Dark colours for this menu and the start page. ||| Dunkle Farben für dieses Menü und die Startseite.
+Off (the default). On if the light page is too bright for you. ||| Aus (Standard). An, wenn dir die helle Seite zu grell ist.
+Extended memory ||| Erweiterter Speicher
+For HD texture packs. On: the game gets up to 8 GB of memory instead of the Switch's 3.25 GB (6 GB on a PC with less than 12 GB of RAM), and its models and textures get most of it - with or without the pack's own memory patch. Without it, a big pack stops the game with a memory error. On Linux it can lower the frame rate a lot in busy places, so turn it on only for a pack that needs it. Off (the default): as on the Switch. Applies at the next start. ||| Für HD-Texturpakete. An: Das Spiel bekommt bis zu 8 GB Speicher statt der 3,25 GB der Switch (6 GB auf einem PC mit weniger als 12 GB RAM), und seine Modelle und Texturen bekommen das meiste davon, mit oder ohne den Speicher-Patch des Pakets. Ohne das bricht ein großes Paket das Spiel mit einem Speicherfehler ab. Unter Linux kann es die Bildrate an vollen Stellen stark senken, schalte es also nur für ein Paket ein, das es braucht. Aus (Standard): wie auf der Switch. Gilt ab dem nächsten Start.
+Lets the game use up to 8 GB of memory instead of the Switch's 3.25 GB (applies at the next start). ||| Lässt das Spiel bis zu 8 GB Speicher nutzen statt der 3,25 GB der Switch (gilt ab dem nächsten Start).
+Tutorial videos ||| Lernvideos
+The game's tutorial videos in the lower-right corner, such as a new move when it first appears. Off: they are not drawn; the game's tutorial text and button prompts stay. Changes at once. ||| Die Lernvideos des Spiels unten rechts, zum Beispiel für eine neue Aktion. Aus: Sie werden nicht gezeichnet; die Hinweistexte und Tastensymbole bleiben. Gilt sofort.
+The game's tutorial videos in the lower-right corner, such as a new move when it first appears. ||| Die Lernvideos des Spiels unten rechts, zum Beispiel für eine neue Aktion.
+On (the default). Off hides the video; the game's tutorial text and button prompts stay. ||| An (Standard). Aus blendet das Video aus; die Hinweistexte und Tastensymbole bleiben.
+Snapshot Mode camera speed ||| Kameratempo im Schnappschuss-Modus
+How fast the right stick and the mouse turn the camera in Snapshot Mode, on top of their own speeds: the game's camera sensitivity doesn't count there. Lower to line up a picture. Changes at once. ||| Wie schnell der rechte Stick und die Maus die Kamera im Schnappschuss-Modus drehen, zusätzlich zu ihrem eigenen Tempo; die Kameraempfindlichkeit des Spiels zählt dort nicht. Niedriger, um ein Bild genau auszurichten. Gilt sofort.
+How fast the camera turns while you take a picture. ||| Wie schnell sich die Kamera dreht, während du ein Bild aufnimmst.
+100% (the default). 30-50% to line up pictures. ||| 100% (Standard). 30-50%, um Bilder genau auszurichten.
+Delete, or None next to the binding, leaves it without a button or key. ||| Entf oder Keine neben der Belegung lässt sie ohne Knopf oder Taste.
+Off (the default). On with an HD texture pack. ||| Aus (Standard). An mit einem HD-Texturpaket.
+Buttons and keys ||| Knöpfe und Tasten
+Press it now... ||| Jetzt drücken...
+3D display ||| 3D-Bildschirm
+Stereoscopic 3D: the scene drawn once for each eye, for a 3D screen, TV or projector. ||| Stereoskopisches 3D: Die Szene wird für jedes Auge einmal gezeichnet, für 3D-Bildschirme, -Fernseher und -Projektoren.
+Off (the default) without a 3D display. It is about twice the work for the graphics card. ||| Aus (Standard) ohne 3D-Bildschirm. Es ist etwa doppelt so viel Arbeit für die Grafikkarte.
+3D depth ||| 3D-Tiefe
+How strong the 3D effect is. ||| Wie stark der 3D-Effekt ist.
+1.5% (the default) on a monitor, 2-3% on a TV across the room. ||| 1,5% (Standard) auf einem Monitor, 2-3% auf einem Fernseher am anderen Ende des Raums.
+Auto convergence ||| Automatische Konvergenz
+Keeps what the camera looks at at the depth of the screen, also in cutscenes. ||| Hält das, was die Kamera ansieht, auf der Ebene des Bildschirms, auch in Zwischensequenzen.
+Screen depth ||| Bildschirmtiefe
+Moves the whole picture nearer or farther than the screen (with Auto convergence). ||| Rückt das ganze Bild näher oder weiter weg als den Bildschirm (mit automatischer Konvergenz).
+100% (the default): Mario at the screen. ||| 100% (Standard): Mario auf der Ebene des Bildschirms.
+Screen distance ||| Bildschirmabstand
+How far away the depth of the screen is when Auto convergence is off. ||| Wie weit weg die Bildschirmebene liegt, wenn die automatische Konvergenz aus ist.
+1000 (the default). ||| 1000 (Standard).
+3D at the full frame rate ||| 3D mit voller Bildrate
+A 3D picture for every frame instead of every second one. ||| Ein 3D-Bild für jedes Bild statt für jedes zweite.
+Off (the default) for a steady rate. On with a fast PC. ||| Aus (Standard) für eine stabile Bildrate. An mit einem schnellen PC.
+Swap eyes ||| Augen tauschen
+Exchanges the left and the right picture. ||| Vertauscht das linke und das rechte Bild.
+Off (the default). On if far things look nearer than close ones. ||| Aus (Standard). An, wenn Fernes näher aussieht als Nahes.
+Side by side ||| Nebeneinander
+Side by side, full width ||| Nebeneinander, volle Breite
+Over / under ||| Übereinander
+Record ||| Aufnehmen
+Replay ||| Abspielen
+Recordings ||| Aufnahmen
+No recordings yet ||| Noch keine Aufnahmen
+Only where it was made ||| Nur am Ort der Aufnahme
+Rename ||| Umbenennen
+%s starts and stops a recording, %s replays the last one played or made. Both can be changed, and put on a controller button, in Controls. ||| %s startet und stoppt eine Aufnahme, %s spielt die zuletzt gespielte oder erstellte ab. Beide lassen sich in der Steuerung ändern und auf einen Controller-Knopf legen.
+Recording. The same button stops it. ||| Aufnahme läuft. Derselbe Knopf stoppt sie.
+Recording saved: %s ||| Aufnahme gespeichert: %s
+The recording could not be saved: %s ||| Die Aufnahme konnte nicht gespeichert werden: %s
+Replay stopped ||| Wiedergabe gestoppt
+Replay finished: %.0f FPS, the slowest 1%% %.0f FPS, %s from the recorded end ||| Wiedergabe fertig: %.0f FPS, die langsamsten 1%% %.0f FPS, %s vom aufgenommenen Ende entfernt
+There is no recording yet. ||| Es gibt noch keine Aufnahme.
+The recording could not be read: %s ||| Die Aufnahme konnte nicht gelesen werden: %s
+This recording can only be played where it was made: %s ||| Diese Aufnahme lässt sich nur dort abspielen, wo sie entstanden ist: %s
+Mario could not be put where the recording starts. ||| Mario konnte nicht an den Anfang der Aufnahme gesetzt werden.
+A recording can't be called that: %s ||| So kann eine Aufnahme nicht heißen: %s
+There is a recording of that name already: %s ||| Es gibt schon eine Aufnahme mit diesem Namen: %s
+The recording could not be renamed: %s ||| Die Aufnahme konnte nicht umbenannt werden: %s
+Characters fade near the camera ||| Figuren nahe der Kamera ausblenden
+The game dissolves townspeople and other characters when the camera comes close to them, so that they don't block the view of Mario. Off: they stay as they are; one right in front of the camera then covers the picture, or shows its inside. On: as on the Switch. Changes at once. ||| Das Spiel blendet Bewohner und andere Figuren aus, wenn die Kamera ihnen nahe kommt, damit sie den Blick auf Mario nicht versperren. Aus: Sie bleiben, wie sie sind; eine Figur direkt vor der Kamera verdeckt dann das Bild oder zeigt ihr Inneres. An: wie auf der Switch. Gilt sofort.
+VRR pacing ||| VRR-Taktung
+Keeps movement even when the frame rate drops a little below 120 FPS. ||| Hält Bewegungen gleichmäßig, auch wenn die Bildrate etwas unter 120 FPS fällt.
+Above 60 FPS the game draws for fixed points of a 120 Hz clock: a frame that takes a little longer is shown a whole point later, and movement jerks. On: the camera and the characters are drawn for the time that really passed, and a late frame is shown as soon as it is done, so a G-Sync / FreeSync screen can follow it. Gameplay and controls keep their 60 updates a second. Works at 120 FPS, without frame generation and 3D. Changes at once. ||| Über 60 FPS zeichnet das Spiel für feste Punkte eines 120-Hz-Takts: Ein Bild, das etwas länger braucht, wird einen ganzen Punkt später gezeigt, und Bewegungen ruckeln. An: Kamera und Figuren werden für die wirklich vergangene Zeit gezeichnet, und ein spätes Bild wird gezeigt, sobald es fertig ist, sodass ein G-Sync- / FreeSync-Bildschirm ihm folgen kann. Spiel und Steuerung behalten ihre 60 Schritte pro Sekunde. Funktioniert bei 120 FPS, ohne Bildgenerierung und 3D. Gilt sofort.
+Off (the default). On with a G-Sync / FreeSync screen at 120 FPS. ||| Aus (Standard). An mit einem G-Sync- / FreeSync-Bildschirm bei 120 FPS.
+Own saves for mods ||| Eigene Spielstände für Mods
+With mods on, the game uses saves of their own - one set for each combination of mods, begun as a copy of this profile's - so a modded game never touches your normal saves. With no mods on: the profile's own. Applies the next time the game starts. ||| Mit eingeschalteten Mods nutzt das Spiel eigene Spielstände, einen Satz für jede Kombination von Mods, am Anfang eine Kopie dieses Profils. So fasst ein Spiel mit Mods deine normalen Spielstände nie an. Ohne Mods: die des Profils. Gilt ab dem nächsten Start des Spiels.
+Controllers without Steam Input ||| Controller ohne Steam Input
+For the game started from Steam: Steam then puts a stand-in controller without a gyro in place of the real one. On: the game reads every controller itself, with its gyro and haptics - the new Steam Controller too - and Steam's button layouts don't apply. Applies at the next start. ||| Für das Spiel aus Steam heraus: Steam ersetzt den echten Controller dann durch einen Platzhalter ohne Gyrosensor. An: Das Spiel liest jeden Controller selbst, mit Gyrosensor und Haptik, auch den neuen Steam Controller; die Tastenbelegungen von Steam gelten dann nicht. Gilt ab dem nächsten Start.
+Hide stutters ||| Ruckler verbergen
+The game works a little ahead of the screen. When one frame takes long - the game saves, an area sets up - the finished ones cover for it and the picture keeps moving evenly. The price is delay: a button shows one frame (1/60 s) later, up to three for a few seconds after a load or a stutter. Always: at least two frames all the time. Not used with frame generation, low latency (Reflex, Anti-Lag) or 3D. ||| Das Spiel arbeitet dem Bildschirm etwas voraus. Dauert ein Bild lange, weil das Spiel speichert oder ein Gebiet aufbaut, springen die fertigen Bilder ein und das Bild läuft gleichmäßig weiter. Der Preis ist Verzögerung: Ein Knopfdruck ist ein Bild (1/60 s) später zu sehen, nach einem Laden oder Ruckler für ein paar Sekunden bis zu drei. Immer: durchgehend mindestens zwei Bilder. Nicht mit Bildgenerierung, geringer Verzögerung (Reflex, Anti-Lag) oder 3D.
+Keeps finished frames in hand, so a single slow one doesn't show. ||| Hält fertige Bilder bereit, damit ein einzelnes langsames nicht auffällt.
+Automatic (the default). Off for the shortest delay. ||| Automatisch (Standard). Aus für die kürzeste Verzögerung.
+Automatic ||| Automatisch
+Always ||| Immer
+Shadows on walls ||| Schatten an Wänden
+On the Switch, the shadow under Mario also runs down the wall below him as a dark strip when he stands at an edge or hangs from it. Off: it stays on the ground. The same for everyone else's shadow. Changes at once. ||| Auf der Switch läuft der Schatten unter Mario als dunkler Streifen die Wand hinunter, wenn er an einer Kante steht oder daran hängt. Aus: Er bleibt auf dem Boden. Das gilt auch für die Schatten aller anderen. Gilt sofort.
+The dark strip under Mario at an edge. ||| Der dunkle Streifen unter Mario an einer Kante.
+Off (the default). Switch: as on the Switch. ||| Aus (Standard). Switch: wie auf der Switch.
+At next start ||| Beim nächsten Start
+Calibrating... ||| Kalibrierung läuft...
+Connected controller ||| Verbundener Controller
+Delete ||| Löschen
+Done ||| Fertig
+FSR 1 RCAS sharpening. 0% bypasses the pass. ||| Schärfen mit FSR 1 (RCAS). 0% schaltet es ab.
+Getting the game code ready for this version. ||| Der Spielcode wird für diese Version vorbereitet.
+Guide ||| Guide
+Installing. ||| Wird installiert.
+Keyboard and mouse ||| Tastatur und Maus
+Native AA ||| Native AA
+OK ||| OK
+Press a button (or a key)... ||| Drück einen Knopf (oder eine Taste)...
+Press a key or mouse button... ||| Drück eine Taste oder Maustaste...
+Progress since your last save will be lost. ||| Fortschritt seit dem letzten Speichern geht verloren.
+Quit game? ||| Spiel beenden?
+Reconstruction sharpening (RCAS). 0% bypasses it. ||| Schärfen nach der Rekonstruktion (RCAS). 0% schaltet es ab.
+Recording ||| Aufnahme
+Regular rendering ||| Normales Rendern
+Space ||| Leertaste
+Start ||| Start
+The shader preparation pass will run the next time the game starts (a window shows the progress; a few minutes). Quit and start the game again to do it now. Select again to cancel. ||| Die Shader werden beim nächsten Start des Spiels vorbereitet (ein Fenster zeigt den Fortschritt; ein paar Minuten). Beende das Spiel und starte es neu, um es jetzt zu machen. Noch einmal wählen bricht ab.
+This happens once: the game data is checked and written, the game code is recompiled for this PC, and every shader is compiled ahead so the game doesn't stutter later. You can keep using your PC meanwhile. ||| Das passiert nur einmal: Die Spieldaten werden geprüft und geschrieben, der Spielcode wird für diesen PC neu kompiliert, und alle Shader werden im Voraus kompiliert, damit das Spiel später nicht ruckelt. Du kannst deinen PC dabei weiter nutzen.
+This takes a few minutes, once. ||| Das dauert ein paar Minuten, einmalig.
+Translation installed. Restart to load Portuguese text. ||| Übersetzung installiert. Starte neu, um den portugiesischen Text zu laden.
+HDR ||| HDR
+%d nits ||| %d Nits
+Not used: Resolution is fixed ||| Nicht genutzt: Die Auflösung ist fest eingestellt
+Quality, Balanced and Performance pick the render size only with Graphics > Resolution set to 100% or Match display. With a fixed resolution the game renders at that size whatever the mode (and at or above the display's size the upscaler only anti-aliases), so the modes perform the same. ||| Qualität, Ausgewogen und Performance bestimmen die Renderauflösung nur, wenn Grafik > Interne Auflösung auf 100% oder Wie Bildschirm steht. Mit einer festen Auflösung rendert das Spiel in jedem Modus in dieser Größe (und ab der Größe des Bildschirms glättet das Verfahren nur noch Kanten), darum laufen alle Modi gleich schnell.
+FSR 2 ||| FSR 2
+Link ||| Link
+Starts the game again so every restored setting applies (some only take effect at a start). Progress since your last save is lost. ||| Startet das Spiel neu, damit alle zurückgesetzten Einstellungen gelten (manche wirken erst beim Start). Fortschritt seit dem letzten Speichern geht verloren.
+Receiving motion from the DSU server. ||| Bewegung kommt vom DSU-Server.
+Waiting for a DSU server on this PC (127.0.0.1, port 26760; settings.ini dsu_host, dsu_port, dsu_slot change it). ||| Wartet auf einen DSU-Server auf diesem PC (127.0.0.1, Port 26760; ändern mit dsu_host, dsu_port, dsu_slot in settings.ini).
+amiibo ||| amiibo
+DualSense HD haptics (RenHDrum) ||| HD-Haptik für DualSense (RenHDrum)
+DLAA anti-aliases at 100% display resolution. Quality (66.7% / 1.5x), Balanced (58.8% / 1.7x) and Performance (50% / 2x) render at lower per-axis resolutions and reconstruct to display resolution. Changes apply during play; history resets while the new mode is prepared. ||| DLAA glättet Kanten bei 100% der Bildschirmauflösung. Qualität (66,7% / 1,5x), Ausgewogen (58,8% / 1,7x) und Performance (50% / 2x) rendern je Richtung niedriger und bauen das Bild auf die Bildschirmauflösung auf. Änderungen gelten während des Spiels; beim Vorbereiten des neuen Modus beginnt der Verlauf neu.
+AMD temporal reconstruction. Native AA (100%), Quality (66.7% / 1.5x), Balanced (58.8% / 1.7x) and Performance (50% / 2x) per axis. Changes during play. ||| Zeitliche Rekonstruktion von AMD. Native AA (100%), Qualität (66,7% / 1,5x), Ausgewogen (58,8% / 1,7x) und Performance (50% / 2x) je Richtung. Ändert sich während des Spiels.
+Experimental Intel XeSS-SR. Native AA (100%), Quality (58.8% / 1.7x), Balanced (50% / 2x) and Performance (43.5% / 2.3x). Requires a compatible Vulkan driver and Intel's runtime. Changes during play. ||| Experimentelles Intel XeSS-SR. Native AA (100%), Qualität (58,8% / 1,7x), Ausgewogen (50% / 2x) und Performance (43,5% / 2,3x). Braucht einen passenden Vulkan-Treiber und Intels Laufzeitdatei. Ändert sich während des Spiels.
+Play the Switch's HD rumble natively on a Sony DualSense or DualSense Edge controller through RenHDrum (USB HD haptics or Bluetooth). Place renhdrum.dll next to SuperOdysseyRecomp.exe and disable Steam Input for the controller. Off: standard two-motor rumble. Applies at once. ||| Spielt die HD-Vibration der Switch über RenHDrum direkt auf einem Sony DualSense oder DualSense Edge ab (USB-HD-Haptik oder Bluetooth). Leg renhdrum.dll neben SuperOdysseyRecomp.exe und schalte Steam Input für den Controller aus. Aus: normale Vibration mit zwei Motoren. Gilt sofort.
+ It needs Online multiplayer (SMOO-Plus) on (Settings > Online) to reach a server. |||  Dafür muss der Online-Mehrspieler (SMOO-Plus) an sein (Einstellungen > Online), damit ein Server erreichbar ist.
+1 (the default). ||| 1 (Standard).
+1. Your game: Super Mario Odyssey ||| 1. Dein Spiel: Super Mario Odyssey
+2. Install the game to ||| 2. Spiel installieren in
+2. Update 1.4.1 (optional) ||| 2. Update 1.4.1 (optional)
+3. prod.keys ||| 3. prod.keys
+4. Install the game to ||| 4. Spiel installieren in
+A  type      B  delete      Start / +  OK      (%d / %d) ||| A  tippen      B  löschen      Start / +  OK      (%d / %d)
+A code patch (exefs) with no IPS or pchtxt patches: it can't be used here - the game code is recompiled from the original game on your PC. ||| Ein Code-Patch (exefs) ohne IPS- oder pchtxt-Patches: Er lässt sich hier nicht nutzen, denn der Spielcode wird auf deinem PC aus dem originalen Spielcode neu kompiliert.
+A fan project, not affiliated with or endorsed by Nintendo. ||| Ein Fanprojekt, das nicht mit Nintendo verbunden ist und nicht von Nintendo unterstützt wird.
+Add the Action Guide again ||| Anleitung noch einmal hinzufügen
+Add to Steam ||| Zu Steam hinzufügen
+An NSP, XCI, NSZ, XCZ or NUP of your own copy, or the extracted folder ||| Eine NSP, XCI, NSZ, XCZ oder NUP deiner eigenen Kopie oder der entpackte Ordner
+An enabled mod already replaces US English text or fonts. Check Mods before installing; other mods were left enabled. ||| Eine eingeschaltete Mod ersetzt schon englische Texte oder Schriften. Sieh vor dem Installieren unter Mods nach; andere Mods bleiben eingeschaltet.
+Any controller: the one whose button was pressed last. With one chosen, the others do nothing in this window - for two games on one PC, each with its own controller. The choice lasts for this session. ||| Beliebiger Controller: der, an dem zuletzt ein Knopf gedrückt wurde. Wählst du einen aus, tun die anderen in diesem Fenster nichts, praktisch für zwei Spiele auf einem PC mit je einem eigenen Controller. Die Wahl gilt nur für diese Sitzung.
+Auto (%d Hz) ||| Auto (%d Hz)
+Balanced PC preset applied ||| Einstellungen für ausgewogene PCs angewendet
+Choose the file itself (Game file). An NSP, XCI, NSZ or XCZ also needs your prod.keys. ||| Wähl die Datei selbst aus (Spieldatei). NSP, XCI, NSZ oder XCZ brauchen auch deine prod.keys.
+Choose the folder with your own extracted game, not this program's copy. ||| Wähl den Ordner mit deinem eigenen entpackten Spiel, nicht die Kopie dieses Programms.
+Choose your NSP / XCI / NSZ / XCZ / NUP file, or the folder with the extracted game (exefs and romfs). ||| Wähl deine NSP / XCI / NSZ / XCZ / NUP oder den Ordner mit dem entpackten Spiel (exefs und romfs).
+Choose your game again. ||| Wähl dein Spiel noch einmal aus.
+Clean Snapshot Mode ||| Schnappschuss-Modus ohne Rahmen
+Close Steam before adding the shortcut. Start it again afterwards. ||| Schließ Steam, bevor du die Verknüpfung hinzufügst. Starte es danach wieder.
+Closing this window skips it (stutters while playing). ||| Dieses Fenster zu schließen überspringt es (Ruckler beim Spielen).
+Compiling pipelines  %d / %d ||| Pipelines werden kompiliert  %d / %d
+Compiling shaders  %d / %d ||| Shader werden kompiliert  %d / %d
+Compiling shaders... ||| Shader werden kompiliert...
+Compressed NSZ / XCZ files aren't supported on macOS yet: decompress it to an NSP / XCI first. ||| Komprimierte NSZ- / XCZ-Dateien gehen unter macOS noch nicht: Entpack sie zuerst zu NSP / XCI.
+Copy pending ||| Wird noch kopiert
+Copy report text ||| Berichtstext kopieren
+Copy the game files to a folder you own and choose that. ||| Kopier die Spieldateien in einen eigenen Ordner und wähl diesen.
+Copying the game code failed. ||| Der Spielcode konnte nicht kopiert werden.
+Copying the game code... ||| Spielcode wird kopiert...
+Copying the videos failed. ||| Die Videos konnten nicht kopiert werden.
+Copying the videos... ||| Videos werden kopiert...
+Could not run the Steam shortcut helper. ||| Das Hilfsprogramm für die Steam-Verknüpfung lief nicht.
+Could not save ||| Speichern ging nicht
+Could not start the Steam shortcut helper. ||| Das Hilfsprogramm für die Steam-Verknüpfung konnte nicht gestartet werden.
+Couldn't save the language preference. Check the settings file permissions. ||| Die Sprachwahl konnte nicht gespeichert werden. Prüf die Rechte der Einstellungsdatei.
+Custom server ||| Eigener Server
+Download Super Odyssey PC Recomp again and keep everything in its folder together (the zig and odysseygen folders). ||| Lade Super Odyssey PC Recomp noch einmal herunter und lass alles im Ordner beisammen (die Ordner zig und odysseygen).
+Dynamic (up to %.0f x %.0f) ||| Dynamisch (bis %.0f x %.0f)
+Each profile has its own save files, with all of the game's save slots: one per player, or one for playing with mods. Profile 1 has the saves from before. Settings are the same for all. Applies the next time the game starts. ||| Jedes Profil hat eigene Speicherdateien mit allen Spielständen des Spiels: eins je Spieler oder eins für das Spielen mit Mods. Profil 1 enthält die bisherigen Spielstände. Die Einstellungen sind für alle gleich. Gilt ab dem nächsten Start des Spiels.
+Enter text ||| Text eingeben
+Extracting the Action Guide... ||| Anleitung wird entpackt...
+FSR 3.1 fallback ||| Ersatz: FSR 3.1
+FSR 4 ML is unavailable on this GPU/runtime. FSR 3.1 is used when supported; otherwise the game uses regular rendering. The status below shows the active path. ||| FSR 4 ML ist mit dieser Grafikkarte oder Laufzeitdatei nicht verfügbar. Wenn möglich wird FSR 3.1 genutzt, sonst rendert das Spiel normal. Der Status unten zeigt, was aktiv ist.
+For an NSP, XCI, NSZ, or XCZ game file ||| Für eine Spieldatei als NSP, XCI, NSZ oder XCZ
+Game files incomplete ||| Spieldateien unvollständig
+Hides Snapshot Mode's white frame and its button guide, for screenshots without any HUD. Its controls (filters, zoom, tilt) still work. Changes at once. ||| Blendet den weißen Rahmen und die Tastenhinweise des Schnappschuss-Modus aus, für Bilder ganz ohne HUD. Die Steuerung (Filter, Zoom, Neigung) funktioniert weiter. Gilt sofort.
+High-FPS preset applied ||| Einstellungen für hohe FPS angewendet
+Home / Guide button opens menu ||| Home- / Guide-Knopf öffnet das Menü
+How far apart the two eyes' pictures are: the parallax of the far distance, as a share of the picture's width. 1.5% suits a monitor at arm's length; a TV across the room takes 2-3%. Too much strains the eyes: the far distance should never be wider apart than your own eyes (6.5 cm) on the screen. ||| Wie weit die Bilder der beiden Augen auseinanderliegen: der Versatz in weiter Ferne als Anteil der Bildbreite. 1,5% passt zu einem Monitor auf Armlänge; ein Fernseher am anderen Ende des Raums verträgt 2-3%. Zu viel strengt die Augen an: In der Ferne sollte der Abstand auf dem Bildschirm nie größer sein als der deiner Augen (6,5 cm).
+How fast a captured Sherm (the tank) aims left and right, and how quickly it gets up to speed. 100% is the game's own. Any stick tilt aims at full speed: only the direction counts. ||| Wie schnell ein übernommener Panzer nach links und rechts zielt und wie rasch er auf Tempo kommt. 100% ist das Tempo des Spiels. Jeder Ausschlag des Sticks zielt mit vollem Tempo: Nur die Richtung zählt.
+How fast a captured Sherm aims up and down, and how quickly it gets up to speed. 100% is the game's own. ||| Wie schnell ein übernommener Panzer nach oben und unten zielt und wie rasch er auf Tempo kommt. 100% ist das Tempo des Spiels.
+How the image is scaled up to the window when it renders at a lower resolution. MetalFX: Apple's upscaler, sharper. Bilinear: plain and soft. ||| Wie das Bild auf das Fenster skaliert wird, wenn es mit niedrigerer Auflösung rendert. MetalFX: das Verfahren von Apple, schärfer. Bilinear: einfach und weich.
+Inactive in Handheld mode ||| Im Handheld-Modus nicht aktiv
+Install update ||| Update installieren
+Installing needs about %.0f GB free on this drive (the game data, the game code and the compiled shaders). Free some space or choose another install folder. ||| Für die Installation müssen auf diesem Laufwerk etwa %.0f GB frei sein (die Spieldaten, der Spielcode und die kompilierten Shader). Mach Platz oder wähl einen anderen Ordner.
+Installing needs about %.0f GB free on this drive. Free some space or choose another install folder. ||| Für die Installation müssen auf diesem Laufwerk etwa %.0f GB frei sein. Mach Platz oder wähl einen anderen Ordner.
+Its code is off. ||| Ihr Code ist aus.
+Its code runs with the game's. ||| Ihr Code läuft mit dem des Spiels.
+Its compiler (zig\\zig.exe) is probably damaged. Download the release again, extract it with Windows' Extract All or 7-Zip, and check that your antivirus didn't quarantine or change the zig folder. ||| Der Compiler darin (zig\\zig.exe) ist wahrscheinlich beschädigt. Lade die Veröffentlichung neu herunter, entpack sie mit "Alle extrahieren" von Windows oder mit 7-Zip und prüf, ob dein Virenscanner den Ordner zig verschoben oder verändert hat.
+Its files aren't used either. ||| Auch ihre Dateien werden nicht genutzt.
+Its romfs has no MovieData folder (the game's videos). Extract the game files again, with every folder. ||| Im romfs fehlt der Ordner MovieData (die Videos des Spiels). Entpack die Spieldateien noch einmal, mit allen Ordnern.
+Its romfs holds %.1f GB, the base game's holds 5.5 GB: this is probably an update's romfs. Choose the base game. ||| Das romfs hat %.1f GB, das des Hauptspiels 5,5 GB: Das ist wahrscheinlich das romfs eines Updates. Wähl das Hauptspiel.
+Keeps ground, roads and walls seen at a shallow angle sharp into the distance. Only surface textures are raised; shadows and screen effects keep the game's setting. Game: the level the game asks for, as on the Switch.%s ||| Hält Boden, Straßen und Wände auch bei flachem Blick bis in die Ferne scharf. Nur Oberflächentexturen werden verbessert; Schatten und Bildeffekte behalten die Einstellung des Spiels. Spiel: die Stufe, die das Spiel verlangt, wie auf der Switch.%s
+Leaves out the camera's flight over a kingdom when you arrive, as if you pressed Skip. The first visit to a kingdom still shows it. ||| Lässt den Kameraflug über das Land bei der Ankunft weg, als hättest du Überspringen gedrückt. Beim ersten Besuch eines Landes ist er trotzdem zu sehen.
+Left / Right ||| Links / Rechts
+LeiaSR (SpatialLabs, Odyssey 3D) ||| LeiaSR (SpatialLabs, Odyssey 3D)
+LeiaSR needs Leia's LeiaSR runtime for Linux installed (x86-64, 1.39 or later). ||| LeiaSR braucht die LeiaSR-Laufzeitumgebung von Leia für Linux (x86-64, ab 1.39).
+LeiaSR needs the SpatialLabs or Samsung Odyssey 3D software installed. ||| LeiaSR braucht die installierte Software für SpatialLabs oder Samsung Odyssey 3D.
+Less delay between your input and the picture where the graphics card is the limit: the game starts each frame as late as it can. No difference while the card easily keeps up with the frame rate limit. Not used with FSR frame generation. Applies the next time the game starts. ||| Weniger Verzögerung zwischen Eingabe und Bild, wo die Grafikkarte bremst: Das Spiel beginnt jedes Bild so spät wie möglich. Kein Unterschied, solange die Karte die eingestellte Bildrate locker schafft. Nicht mit FSR-Bildgenerierung. Gilt ab dem nächsten Start des Spiels.
+Looking for the game files... ||| Spieldateien werden gesucht...
+Low-End PC preset applied ||| Einstellungen für schwache PCs angewendet
+Make sure there's about 2 GB free and try again. If it happens again, report it with SuperOdysseyRecomp.log. ||| Achte darauf, dass etwa 2 GB frei sind, und versuch es noch einmal. Passiert es wieder, melde es mit der Datei SuperOdysseyRecomp.log.
+Mario's now: Mario moves to the keyboard ||| Gerade Marios Controller: Mario wechselt zur Tastatur
+Match display (%d FPS) ||| Wie Bildschirm (%d FPS)
+More FPS in busy places on some Ryzen X3D processors. ||| Mehr FPS an vollen Stellen auf manchen Ryzen-X3D-Prozessoren.
+NVIDIA DLSS (Beta) ||| NVIDIA DLSS (Beta)
+NVIDIA Reflex is active alongside AMD FSR Frame Generation. If pacing feels uneven, turn Low latency off or use DLSS Frame Generation. ||| NVIDIA Reflex ist zusammen mit der AMD-FSR-Bildgenerierung aktiv. Wirkt das Bild ungleichmäßig, schalte die geringe Verzögerung aus oder nimm die DLSS-Bildgenerierung.
+No access to that folder ||| Kein Zugriff auf diesen Ordner
+No game files found there ||| Dort sind keine Spieldateien
+No game files yet: choose your extracted game (the folder with exefs and romfs). ||| Noch keine Spieldateien: Wähl dein entpacktes Spiel (den Ordner mit exefs und romfs).
+No prod.keys found next to that game file: choose them too. ||| Neben dieser Spieldatei liegt keine prod.keys: Wähl sie auch aus.
+No saved crash ||| Kein gespeicherter Absturz
+Not enough free space ||| Nicht genug Platz
+Not installed ||| Nicht installiert
+Not supported yet - planned for a later version ||| Noch nicht unterstützt, für eine spätere Version geplant
+Off (the default), or on if you are used to A for confirm. ||| Aus (Standard), oder an, wenn du A zum Bestätigen gewohnt bist.
+Off (the default), or on once you know the kingdoms. ||| Aus (Standard), oder an, wenn du die Länder schon kennst.
+Off (the default). On if the graphics card is the limit and you want the lowest input delay. ||| Aus (Standard). An, wenn die Grafikkarte bremst und du die geringste Eingabeverzögerung willst.
+Off (the default). Try it on and compare. ||| Aus (Standard). Probier es an und vergleich.
+Off on AMD graphics cards: with it on, they lose the graphics card and the game closes. ||| Auf AMD-Grafikkarten aus: Damit verliert das Spiel dort die Grafikkarte und schließt sich.
+Off: the two eyes share the frame rate you chose - a 3D picture every second frame (165 FPS: 82 3D pictures a second), never fewer than 60. The game then draws as much each second as it does in 2D, and holds its rate wherever 2D does. On: a 3D picture every frame, which draws everything twice as often - smoother where the PC keeps up, and uneven where it doesn't. ||| Aus: Beide Augen teilen sich die gewählte Bildrate, also ein 3D-Bild in jedem zweiten Bild (165 FPS: 82 3D-Bilder pro Sekunde), nie weniger als 60. Das Spiel zeichnet dann pro Sekunde so viel wie in 2D und hält seine Rate überall dort, wo es das in 2D tut. An: ein 3D-Bild in jedem Bild, alles wird doppelt so oft gezeichnet. Das ist flüssiger, wenn der PC mitkommt, und ungleichmäßig, wenn nicht.
+On + Boost ||| An + Boost
+On an Xbox controller, A then confirms and B goes back in the game's menus. The Xbox and PlayStation button prompts follow. While you play, the buttons stay as they are. ||| Auf einem Xbox-Controller bestätigt dann A und B geht zurück, in den Menüs des Spiels. Die Tastensymbole für Xbox und PlayStation folgen. Beim Spielen bleiben die Knöpfe, wie sie sind.
+On: the screen plane follows what the camera looks at - Mario in play, whatever a cutscene frames - eased over a third of a second, snapping at a camera cut, so the depth stays comfortable through camera moves and cutscenes. Off: a fixed distance (Screen distance below). ||| An: Die Bildschirmebene folgt dem, was die Kamera ansieht, beim Spielen Mario, in Zwischensequenzen das Gezeigte. Sie gleitet in einer Drittelsekunde dorthin und springt bei einem Kameraschnitt, sodass die Tiefe immer angenehm bleibt. Aus: ein fester Abstand (Bildschirmabstand unten).
+Once only: the game starts when this ends. ||| Nur einmal: Danach startet das Spiel.
+Only needed for an NSP, XCI, NSZ, or XCZ file ||| Nur für eine NSP, XCI, NSZ oder XCZ nötig
+Open / close this menu:  F1, F8, or Back + Start ||| Menü öffnen / schließen:  F1, F8 oder Back + Start
+Open or close this menu with the controller's Home / Guide / Steam / PlayStation / Xbox button. Turn off on Steam Deck so pressing the Steam button only opens SteamOS (Back + Start still opens this menu). ||| Öffnet oder schließt dieses Menü mit dem Home- / Guide- / Steam- / PlayStation- / Xbox-Knopf des Controllers. Schalte es auf dem Steam Deck aus, damit der Steam-Knopf nur SteamOS öffnet (Back + Start öffnet dieses Menü weiterhin).
+Opening the update... ||| Update wird geöffnet...
+Opening your game file... ||| Deine Spieldatei wird geöffnet...
+Preparing shaders ||| Shader werden vorbereitet
+Reading the game code... ||| Spielcode wird gelesen...
+Reading the game file failed ||| Die Spieldatei konnte nicht gelesen werden
+Reading the update failed ||| Das Update konnte nicht gelesen werden
+Ready to play ||| Bereit zum Spielen
+Recompiling the game code... ||| Spielcode wird neu kompiliert...
+Reflex + AMD FSR FG ||| Reflex + AMD-FSR-Bildgenerierung
+Setup didn't finish ||| Die Einrichtung wurde nicht fertig
+Setup didn't start ||| Die Einrichtung konnte nicht starten
+Sherm aim horizontal ||| Panzer: Zielen waagerecht
+Sherm aim vertical ||| Panzer: Zielen senkrecht
+Shortens the delay between pressing a button and seeing it (AMD cards). ||| Verkürzt die Zeit zwischen Knopfdruck und Bild (AMD-Karten).
+Steam Deck preset applied ||| Einstellungen für das Steam Deck angewendet
+Steam shortcut updated. ||| Steam-Verknüpfung aktualisiert.
+Stereoscopic 3D: the scene is drawn twice a frame, once from each eye - a true second camera, so shadows, lighting, fog and the depth of every effect are right in both eyes; the HUD sits at the screen's depth. About twice the GPU work of 2D. Side by side / Over / under: each eye's picture in half the window, for 3D TVs, projectors and viewers that take those formats (choose the matching input on the display). Side by side, full width: nothing is squeezed, for a window or screen twice as wide (3D glasses at 3840x1080). LeiaSR: woven for an Acer SpatialLabs or Samsung Odyssey 3D screen by its own runtime's eye tracking (its software must be running; borderless or windowed mode). Frame generation is off while 3D is on. Changes at once. ||| Stereoskopisches 3D: Die Szene wird pro Bild zweimal gezeichnet, einmal aus jedem Auge, mit einer echten zweiten Kamera. Schatten, Licht, Nebel und die Tiefe aller Effekte stimmen so für beide Augen; das HUD liegt auf der Ebene des Bildschirms. Etwa doppelt so viel Grafikarbeit wie 2D. Nebeneinander / Übereinander: das Bild jedes Auges in einer Hälfte des Fensters, für 3D-Fernseher, Projektoren und Brillen mit diesen Formaten (stell am Gerät den passenden Eingang ein). Nebeneinander, volle Breite: Nichts wird gestaucht, für ein doppelt so breites Fenster oder Bild (3D-Brillen mit 3840x1080). LeiaSR: für Acer SpatialLabs oder Samsung Odyssey 3D, mit der Augenverfolgung der eigenen Laufzeitumgebung (deren Software muss laufen; randlos oder im Fenster). Bei 3D ist die Bildgenerierung aus. Gilt sofort.
+Super Odyssey PC Recomp runs version 1.0.0 of Super Mario Odyssey (the base game), optionally with the 1.4.1 update. ||| Super Odyssey PC Recomp nutzt Version 1.0.0 von Super Mario Odyssey (das Hauptspiel), auf Wunsch mit dem Update 1.4.1.
+Super Odyssey PC Recomp runs version 1.0.0 of Super Mario Odyssey, or 1.4.1 (the extracted folder with the update already applied). ||| Super Odyssey PC Recomp nutzt Version 1.0.0 von Super Mario Odyssey oder 1.4.1 (der entpackte Ordner, in dem das Update schon enthalten ist).
+Super Odyssey PC Recomp runs version 1.0.0 of Super Mario Odyssey, or 1.4.1. ||| Super Odyssey PC Recomp nutzt Version 1.0.0 von Super Mario Odyssey oder 1.4.1.
+Surface textures use a sharper level of detail: crisper ground, walls and clothing at a distance and at high resolutions. High: half a level sharper, Ultra: a full level. Fine patterns can shimmer a little more without anti-aliasing. Switch: as on the Switch.%s ||| Oberflächentexturen nutzen eine schärfere Detailstufe: klarere Böden, Wände und Kleidung in der Ferne und bei hohen Auflösungen. Hoch: eine halbe Stufe schärfer, Ultra: eine ganze. Feine Muster können ohne Kantenglättung etwas mehr flimmern. Switch: wie auf der Switch.%s
+Switch Accurate preset applied ||| Einstellungen wie auf der Switch angewendet
+Temporal upscalers (DLSS / FSR / XeSS) require Docked console mode (Display > Console mode). ||| Zeitliche Verfahren (DLSS / FSR / XeSS) brauchen den Konsolenmodus Docked (Anzeige > Konsolenmodus).
+Text copied ||| Text kopiert
+Texture packs ||| Texturpakete
+That folder can't be used (Program Files needs admin rights). Choose a folder you own, e.g. in Documents or on another drive. ||| Dieser Ordner geht nicht (für Programme sind Administratorrechte nötig). Wähl einen eigenen Ordner, z. B. in Dokumente oder auf einem anderen Laufwerk.
+That folder holds a game file ||| In diesem Ordner liegt eine Spieldatei
+That game file can't be used ||| Diese Spieldatei lässt sich nicht nutzen
+That game file has no Action Guide in it. Choose the base game's file (an update doesn't hold it). Some copies leave it out. ||| In dieser Spieldatei ist keine Anleitung. Wähl die Datei des Hauptspiels (ein Update enthält sie nicht). Manche Kopien lassen sie weg.
+That update can't be used ||| Dieses Update lässt sich nicht nutzen
+That update isn't version 1.4.1 of Super Mario Odyssey. ||| Dieses Update ist nicht Version 1.4.1 von Super Mario Odyssey.
+The 1.4.1 update dumped from your console, as an NSP or NSZ ||| Das Update 1.4.1 von deiner Konsole, als NSP oder NSZ
+The active temporal upscaling path and per-axis render scale. Shown live while a 3D scene is running. ||| Das aktive zeitliche Upscaling und sein Rendermaßstab je Richtung. Wird angezeigt, solange eine 3D-Szene läuft.
+The compiler crashed three times on the same file: usually the PC's memory or an unstable CPU under full load (an overclock?), not free space. Try again; if it happens again, report it with SuperOdysseyRecomp.log. ||| Der Compiler ist dreimal an derselben Datei abgestürzt: Das liegt meist am Arbeitsspeicher oder an einem Prozessor, der unter Volllast instabil ist (übertaktet?), nicht am freien Platz. Versuch es noch einmal; passiert es wieder, melde es mit der Datei SuperOdysseyRecomp.log.
+The extracted exefs and romfs folders of your own copy of the game ||| Die entpackten Ordner exefs und romfs deiner eigenen Kopie des Spiels
+The game code builder can't run ||| Das Programm zum Bauen des Spielcodes läuft nicht
+The game code builder is missing ||| Das Programm zum Bauen des Spielcodes fehlt
+The game code didn't build ||| Der Spielcode konnte nicht gebaut werden
+The game data in that file is smaller than the base game's: this is probably an update alone. Choose one with the base game in it. ||| Die Spieldaten in dieser Datei sind kleiner als die des Hauptspiels: Das ist wahrscheinlich nur ein Update. Wähl eine Datei, die das Hauptspiel enthält.
+The game joins the server you pick from its next start. The mod's own menu (pause menu -> the mod's settings) can switch while you play; what you choose there stays until you pick another server or save profile here. ||| Das Spiel verbindet sich ab dem nächsten Start mit dem gewählten Server. Im Menü der Mod selbst (Pausenmenü -> Einstellungen der Mod) kannst du auch beim Spielen wechseln; diese Wahl gilt, bis du hier einen anderen Server oder ein anderes Profil wählst.
+The game's Action Guide (pause menu) opens in your web browser. It comes out of your game file: if it's missing, choose the base game's file here and only the guide is added - no setup, nothing else changes. Some copies of the game leave the guide out. ||| Die Anleitung des Spiels (Pausenmenü) öffnet sich in deinem Browser. Sie stammt aus deiner Spieldatei: Fehlt sie, wähl hier die Datei des Hauptspiels, dann wird nur die Anleitung hinzugefügt, ohne neue Einrichtung und ohne andere Änderungen. Manche Kopien des Spiels lassen sie weg.
+The last crash: %s. Copies that crash report's text, including after restarting the game. ||| Der letzte Absturz: %s. Kopiert den Text dieses Absturzberichts, auch nach einem Neustart des Spiels.
+The left eye's picture on the right and the other way round, for a display or viewer that expects them that way. If the 3D looks inside out (far things in front), turn this on. ||| Das Bild des linken Auges rechts und umgekehrt, für Bildschirme oder Brillen, die es so erwarten. Wirkt das 3D umgestülpt (Fernes liegt vorn), schalte es ein.
+The list comes from smoo.it. %s%s%s ||| Die Liste kommt von smoo.it. %s%s%s
+The mod was installed, but the language couldn't be saved. Check settings file permissions. ||| Die Mod ist installiert, aber die Sprache konnte nicht gespeichert werden. Prüf die Rechte der Einstellungsdatei.
+The prod.keys dumped from your own console ||| Die prod.keys von deiner eigenen Konsole
+The translation is installed and selected, but restarting failed. Close and open the game manually. ||| Die Übersetzung ist installiert und gewählt, aber der Neustart ging nicht. Schließ das Spiel und starte es selbst neu.
+The update in that file isn't version 1.4.1 of Super Mario Odyssey. ||| Das Update in dieser Datei ist nicht Version 1.4.1 von Super Mario Odyssey.
+This build has no update source. ||| Dieser Bau hat keine Quelle für Updates.
+This build of the mod asks for the server in the game: its keyboard is filled in with your pick. To change it later, use the mod's own menu (pause menu -> the mod's settings). ||| Diese Fassung der Mod fragt im Spiel nach dem Server: Die Bildschirmtastatur ist mit deiner Wahl ausgefüllt. Ändern kannst du ihn später im Menü der Mod (Pausenmenü -> Einstellungen der Mod).
+This card's driver doesn't have it: AMD's newer ones do. ||| Der Treiber dieser Karte kann es nicht: neuere von AMD schon.
+Try again. ||| Versuch es noch einmal.
+Undo Steam shortcut change ||| Änderung an der Steam-Verknüpfung rückgängig machen
+Up / Down ||| Hoch / Runter
+Updating Steam shortcut... ||| Steam-Verknüpfung wird aktualisiert...
+Windows refused the compiler access (zig\\zig.exe): usually an antivirus scanning or blocking it. Add the game's folder to your antivirus' exclusions (Windows Security: Virus & threat protection > Manage settings > Exclusions; also Controlled folder access, if it is on) and press Install again. ||| Windows hat dem Compiler (zig\\zig.exe) den Zugriff verweigert: Meist prüft oder blockiert ihn ein Virenscanner. Nimm den Ordner des Spiels in die Ausnahmen deines Virenscanners auf (Windows-Sicherheit: Viren- & Bedrohungsschutz > Einstellungen verwalten > Ausschlüsse; auch den überwachten Ordnerzugriff, falls er an ist) und drück noch einmal Installieren.
+With Auto convergence: where the screen plane sits, as a share of the camera target's distance. 100%: Mario at the screen. Under 100%: Mario and the ground near him stand out in front of the screen. Over 100%: everything sits behind it (the most comfortable for long sessions). ||| Mit automatischer Konvergenz: wo die Bildschirmebene liegt, als Anteil der Entfernung zum Ziel der Kamera. 100%: Mario auf der Ebene des Bildschirms. Unter 100%: Mario und der Boden bei ihm stehen vor dem Bildschirm. Über 100%: Alles liegt dahinter (am angenehmsten für lange Sitzungen).
+Without Auto convergence: the distance of the screen plane in the game's units (Mario is about 160 tall; the camera usually follows him from 800-1500 away). Nearer things stand out of the screen, farther ones sit behind it. ||| Ohne automatische Konvergenz: die Entfernung der Bildschirmebene in den Einheiten des Spiels (Mario ist etwa 160 groß; die Kamera folgt ihm meist aus 800-1500). Näheres steht vor dem Bildschirm, Ferneres liegt dahinter.
+Writing the game data (checking every block)... ||| Spieldaten werden geschrieben (jeder Block wird geprüft)...
+Writing the game data (checking every file)... ||| Spieldaten werden geschrieben (jede Datei wird geprüft)...
+Writing the game data failed:  ||| Die Spieldaten konnten nicht geschrieben werden: 
+Writing the game data with the update (checking every block)... ||| Spieldaten mit Update werden geschrieben (jeder Block wird geprüft)...
+Writing the game data with the update (checking every file)... ||| Spieldaten mit Update werden geschrieben (jede Datei wird geprüft)...
+Writing the game data... ||| Spieldaten werden geschrieben...
+Wrong version of the game ||| Falsche Version des Spiels
+Your own server, or one that isn't in the list: its address and port, e.g. 192.168.1.20:1027 (1027 when no port is given). Used from the next start. Empty: ask in the game. ||| Dein eigener Server oder einer, der nicht in der Liste steht: Adresse und Port, z. B. 192.168.1.20:1027 (ohne Port gilt 1027). Gilt ab dem nächsten Start. Leer: im Spiel fragen.
+Your processor has two groups of cores and only one of them has the big cache (3D V-Cache). On: the game runs on that one, which can give more FPS in busy places. Changes at once. ||| Dein Prozessor hat zwei Gruppen von Kernen, und nur eine davon hat den großen Cache (3D V-Cache). An: Das Spiel läuft auf dieser Gruppe, was an vollen Stellen mehr FPS bringen kann. Gilt sofort.
+Quit ||| Beenden
+Adaptive ||| Adaptiv
+Overlay ||| Anzeige
+Volume ||| Lautstärke
+System language ||| Systemsprache
+Middle mouse button ||| Mittlere Maustaste
+Mouse button 4 ||| Maustaste 4
+Mouse button 5 ||| Maustaste 5
+Share / Capture ||| Teilen / Aufnahme
+The version of Super Odyssey PC Recomp you're running. ||| Die Version von Super Odyssey PC Recomp, die gerade läuft.
+Closes Super Odyssey PC Recomp after confirmation. ||| Schließt Super Odyssey PC Recomp nach einer Nachfrage.
+Configuration ||| Einstellungen
+Start: Play ||| Start: Spielen
+Auto (on) ||| Auto (an)
+Auto (off) ||| Auto (aus)
+Auto (the default). ||| Auto (Standard).
+Action Guide ||| Anleitung
+Add the Action Guide ||| Anleitung hinzufügen
+Added ||| Hinzugefügt
+Adding... ||| Wird hinzugefügt...
+Change... ||| Ändern...
+Choose... ||| Auswählen...
+Circle ||| Kreis
+Cross ||| Kreuz
+Dismiss ||| Ausblenden
+Failed ||| Fehlgeschlagen
+Game file ||| Spieldatei
+Native ||| Nativ
+Saved ||| Gespeichert
+Sherm aim ||| Zielen mit dem Panzer
+Stop ||| Stopp
+Try again ||| Noch einmal
+Two Joy-Cons ||| Zwei Joy-Con
+Pro Controller ||| Pro Controller
+D-pad Up ||| Steuerkreuz hoch
+D-pad Down ||| Steuerkreuz runter
+D-pad Left ||| Steuerkreuz links
+D-pad Right ||| Steuerkreuz rechts
+Left stick Up ||| Linker Stick hoch
+Left stick Down ||| Linker Stick runter
+Left stick Left ||| Linker Stick links
+Left stick Right ||| Linker Stick rechts
+Right stick Up ||| Rechter Stick hoch
+Right stick Down ||| Rechter Stick runter
+Right stick Left ||| Rechter Stick links
+Right stick Right ||| Rechter Stick rechts
+
+OpenPak ||| OpenPak
+OpenPak - restart the game to apply ||| OpenPak - gilt nach einem Neustart des Spiels
+OpenPak online ||| OpenPak online
+Connects to OpenPak for Luigi's Balloon World and online leaderboards. ||| Verbindet sich mit OpenPak für Luigis Ballonjagd und die Online-Ranglisten.
+Off (the default). On if you want opt-in Switch online play via openpak.org. ||| Aus (Standard). An, wenn du die Online-Funktionen der Switch über openpak.org nutzen willst.
+Optional, opt-in connection to OpenPak (openpak.org) for Luigi's Balloon World and online leaderboards, shared with CFW Switch consoles and Harbor. Off by default. Uses browser OAuth 2.0 PKCE sign-in (no passwords entered in-game) and SPKI certificate pinning. Applies the next time the game starts. ||| Freiwillige Verbindung zu OpenPak (openpak.org) für Luigis Ballonjagd und die Online-Ranglisten, gemeinsam mit CFW-Switch-Konsolen und Harbor. Standardmäßig aus. Die Anmeldung läuft im Browser über OAuth 2.0 PKCE (im Spiel wird kein Passwort eingegeben), mit SPKI-Zertifikatsprüfung. Gilt ab dem nächsten Start des Spiels.
+\n\nODYSSEY_OPENPAK is set in this session's environment: this run goes by it. ||| \n\nODYSSEY_OPENPAK ist in der Umgebung dieser Sitzung gesetzt: Dieser Lauf richtet sich danach.
+Waiting for browser... ||| Warte auf den Browser...
+Complete sign-in in the browser tab that opened, or select Cancel sign-in. ||| Schließe die Anmeldung im geöffneten Browser-Tab ab oder wähle "OpenPak-Anmeldung abbrechen".
+Signed in ||| Angemeldet
+Signed in to OpenPak (recomp-smo). Your OAuth tokens are stored locally in openpak.json. ||| Bei OpenPak angemeldet (recomp-smo). Deine OAuth-Tokens liegen nur lokal in openpak.json.
+Sign-in failed ||| Anmeldung fehlgeschlagen
+Sign-in did not complete. ||| Die Anmeldung wurde nicht abgeschlossen.
+Not signed in ||| Nicht angemeldet
+Sign in with an OpenPak account in your browser to use Luigi's Balloon World and leaderboards. ||| Melde dich im Browser mit einem OpenPak-Konto an, um Luigis Ballonjagd und die Ranglisten zu nutzen.
+OpenPak account ||| OpenPak-Konto
+Cancel OpenPak sign-in ||| OpenPak-Anmeldung abbrechen
+Stops waiting for the browser sign-in callback. ||| Wartet nicht länger auf die Rückmeldung der Browser-Anmeldung.
+Sign out of OpenPak ||| Bei OpenPak abmelden
+Revokes your session token and removes openpak.json from your data folder. ||| Macht dein Sitzungs-Token ungültig und löscht openpak.json aus deinem Datenordner.
+Sign in to OpenPak ||| Bei OpenPak anmelden
+Opens openpak.org in your default browser to authorize this port via OAuth 2.0 PKCE. ||| Öffnet openpak.org in deinem Standardbrowser, um diesen Port über OAuth 2.0 PKCE freizugeben.

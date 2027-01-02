@@ -136,8 +136,25 @@ static void get_char_widths(Cpu *c) {  // CharWidths in x0: left, glyph width, c
     c->x[0] = n ? LD8(n + 0x4c) | (uint64_t)LD8(n + 0x46) << 8 | (uint64_t)LD8(n + 0x4a) << 16 : 0;
 }
 
+// The kingdom's map has the system's font in four sizes, 10, 20, 40 and 80 pixels, and takes another one as it zooms.
+// Above the Switch's resolution the two small ones are drawn much larger than they are: blurred, unevenly spaced, like
+// another font (#146). Here they are 40 pixels too: how large a text is on the screen comes from its layout, not from
+// this. al::LayoutSystem::initEui's tables of {name, size, face}: one in 1.0.0, three in 1.4.1.
+// ODYSSEY_FONT_SMALL=0: as before.
+static void small_sizes(uint64_t base, bool v141) {
+    const char *e = getenv("ODYSSEY_FONT_SMALL");
+    if (e && !atoi(e)) return;
+    static const uint32_t tables[2][3] = {{0x1de6418}, {0x12ed248, 0x12ed2b8, 0x12ed328}};
+    for (int i = 0; i < 3 && tables[v141][i]; i++) {
+        uint32_t *ten = (uint32_t *)(uintptr_t)(base + tables[v141][i] + 8), *twenty = ten + 4;
+        if (*ten == 10 && *twenty == 20) *ten = *twenty = 40;
+    }
+}
+
 void odyssey_font_boot(void) {
     g_a = loader_main_is_v141() ? &k_v141 : &k_v100;
+    Module *main = loader_module("main");
+    if (main) small_sizes(main->base, loader_main_is_v141());
     const char *drop = getenv("ODYSSEY_FONT_DROP");
     g_drop = drop ? atoi(drop) : 0;
     const uint64_t need[] = {g_a->get_glyph, g_a->get_char_width, g_a->get_char_widths, g_a->find_node, g_a->exists, g_a->calc_width};

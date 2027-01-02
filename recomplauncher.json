@@ -39,12 +39,21 @@
       { "path": "{local}/super-odyssey-pc-recomp/save", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main" },
       { "path": "{data}/save" }
     ],
+    "mods": [
+      { "path": "{install}/mods", "if": "{install}/extracted/exefs/main" },
+      { "path": "{local}/super-odyssey-pc-recomp/mods", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main" },
+      { "path": "{data}/mods" }
+    ],
     "logs": [
+      { "path": "{install}", "if": "{install}/SuperOdysseyRecomp.exe" },
       { "path": "{install}", "if": "{install}/extracted/exefs/main" },
       { "path": "{local}/super-odyssey-pc-recomp", "if": "{local}/super-odyssey-pc-recomp/extracted/exefs/main" },
       { "path": "{data}" }
     ]
   },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" }
+  ],
   "config": [
     {
       "format": "ini",
@@ -210,5 +219,6 @@
     },
     "notes": "Linux / Steam Deck (experimental): a Vulkan 1.3 driver, fuse3 if needed."
   },
-  "exit_codes": { "0": "ok" }
+  "exit_codes": { "0": "ok" },
+  "handles_discord_presence": true
 }

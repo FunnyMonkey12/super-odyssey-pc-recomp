@@ -910,6 +910,17 @@ $(NUP_TEST): tests/nup_test.c runtime/nup.c runtime/nup.h runtime/romfs_build.c 
 	$(CC) -O2 -g -fno-strict-aliasing -Wall -Wextra -Wno-unused-function -Wno-format -Iruntime $(OSFLAGS) \
 		-o $@ tests/nup_test.c runtime/nup.c runtime/romfs_build.c runtime/nxcrypto.c -l:libzstd.a
 
+# Which copy the game files were made from (runtime/game_copy.c, RecompLauncher's setup step): made-up files in a
+# temporary folder.
+GAME_COPY_TEST := $(B)/test_game_copy$(if $(filter windows,$(PLATFORM)),.exe)
+$(GAME_COPY_TEST): tests/game_copy_test.c runtime/game_copy.c runtime/game_copy.h runtime/nxcrypto.c runtime/nxcrypto.h
+	@mkdir -p $(dir $@)
+	$(CC) -O2 -g -Wall -Wextra -Iruntime $(OSFLAGS) -o $@ tests/game_copy_test.c runtime/game_copy.c runtime/nxcrypto.c
+
+.PHONY: test-game-copy
+test-game-copy: $(GAME_COPY_TEST)
+	$(GAME_COPY_TEST)
+
 # The runtime's AVX-512 functions (runtime/wide512.c) against plain C versions of them: tests/wide512_test.c (skips
 # on a CPU without AVX-512).
 WIDE512_TEST := $(B)/test_wide512$(if $(filter windows,$(PLATFORM)),.exe)

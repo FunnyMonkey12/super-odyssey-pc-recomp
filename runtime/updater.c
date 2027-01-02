@@ -29,6 +29,11 @@ const char *updater_repo(void) {
     return e && *e ? e : APP_UPDATE_REPO;
 }
 
+bool updater_by_launcher(void) {
+    const char *e = getenv("RECOMPLAUNCHER");
+    return e && !strcmp(e, "1");
+}
+
 void updater_status(UpdStatus *out) {
     pthread_mutex_lock(&g_lock);
     *out = g_st;
@@ -380,7 +385,7 @@ static void *check_thread(void *arg) {
 }
 
 void updater_check(void) {
-    if (!updater_repo()[0] || g_busy) return;
+    if (!updater_repo()[0] || g_busy || updater_by_launcher()) return;
     g_busy = 1;
     set_state(UPD_CHECKING, NULL);
     pthread_t t;
@@ -601,7 +606,7 @@ void updater_install(void) {
     UpdStatus s;
     updater_status(&s);
     if (s.state != UPD_AVAILABLE && s.state != UPD_FAILED) return;
-    if (!g_zip_url[0] || g_busy) return;
+    if (!g_zip_url[0] || g_busy || updater_by_launcher()) return;
     g_busy = 1;
     set_state(UPD_DOWNLOADING, NULL);
     pthread_t t;
@@ -753,7 +758,7 @@ void updater_install(void) {
     UpdStatus s;
     updater_status(&s);
     if (s.state != UPD_AVAILABLE && s.state != UPD_FAILED) return;
-    if (!g_zip_url[0] || g_busy) return;
+    if (!g_zip_url[0] || g_busy || updater_by_launcher()) return;
     g_busy = 1;
     set_state(UPD_DOWNLOADING, NULL);
     pthread_t t;

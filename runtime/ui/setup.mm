@@ -50,6 +50,7 @@ extern "C" void menu_sync_configure_window(void *win);
 extern "C" {
 #include "../codemod.h"
 #include "../diagnostics.h"
+#include "../game_copy.h"
 #include "../gamebuild.h"
 #include "../gamelib.h"
 #include "../nup.h"
@@ -257,6 +258,7 @@ static bool g_prepared_here;                // a shader preparation finished in 
 static volatile int g_cancel;
 static std::string g_job_game, g_job_keys, g_job_update;  // the choices the work runs with
 static bool g_cli;                          // RecompLauncher's setup step (setup_prepare_cli): no shader pass
+static char g_copy_id[65];                  // (that step) which copy the files are made from (game_copy.h)
 
 static void set_step(const char *s) {
     pthread_mutex_lock(&g_lock);
@@ -291,6 +293,15 @@ static void shader_progress(int phase, int done, int total) {
     pthread_mutex_lock(&g_lock);
     g_step = s;
     pthread_mutex_unlock(&g_lock);
+}
+
+// The data image is written under another name and gets its own when the setup has everything: a setup that was stopped
+// (RecompLauncher's Cancel, the PC off) leaves no romfs.bin that looks finished (data_there).
+#define ROMFS_TMP "/romfs.bin.new"
+static bool romfs_in_place(const std::string &root) {
+    if (rename((root + ROMFS_TMP).c_str(), (root + "/romfs.bin").c_str()) == 0) return true;
+    fail("Setup didn't finish", "The game data couldn't be put in its place.");
+    return false;
 }
 
 static bool copy_file_to(const std::string &src, const std::string &dst) {
@@ -344,8 +355,8 @@ static bool files_from_package(const std::string &root, const std::string &pkg, 
         return false;
     }
     set_step(u ? "Writing the game data with the update (checking every block)..." : "Writing the game data (checking every block)...");
-    bool ok = u ? nxpkg_extract_romfs_patched(p, u, (root + "/romfs.bin").c_str(), data_progress, why, sizeof why)
-                : nxpkg_extract_romfs(p, (root + "/romfs.bin").c_str(), data_progress, why, sizeof why);
+    bool ok = u ? nxpkg_extract_romfs_patched(p, u, (root + ROMFS_TMP).c_str(), data_progress, why, sizeof why)
+                : nxpkg_extract_romfs(p, (root + ROMFS_TMP).c_str(), data_progress, why, sizeof why);
     if (ok && (nxpkg_has_manual(u) || nxpkg_has_manual(p))) {
         set_step("Extracting the Action Guide...");
         char mwhy[256] = "";
@@ -357,10 +368,11 @@ static bool files_from_package(const std::string &root, const std::string &pkg, 
     if (!ok) { fail("Reading the game file failed", why); return false; }
     set_step("Copying the videos...");
     mkdir((root + "/romfs").c_str(), 0755);
-    if (!romfs_image_extract_dir((root + "/romfs.bin").c_str(), "MovieData", (root + "/romfs/MovieData").c_str(), why, sizeof why)) {
+    if (!romfs_image_extract_dir((root + ROMFS_TMP).c_str(), "MovieData", (root + "/romfs/MovieData").c_str(), why, sizeof why)) {
         fail("Setup didn't finish", why);
         return false;
     }
+    if (!romfs_in_place(root)) return false;
     g_frac = 0.25f;
     return true;
 }
@@ -409,16 +421,17 @@ static bool files_from_nup(const std::string &root, const std::string &path) {
     }
     if (ok) {
         set_step(upd ? "Writing the game data with the update (checking every file)..." : "Writing the game data (checking every file)...");
-        ok = nup_extract_romfs(n, (root + "/romfs.bin").c_str(), data_progress, why, sizeof why);
+        ok = nup_extract_romfs(n, (root + ROMFS_TMP).c_str(), data_progress, why, sizeof why);
     }
     nup_close(n);
     if (!ok) { fail("Reading the game file failed", why); return false; }
     set_step("Copying the videos...");
     mkdir((root + "/romfs").c_str(), 0755);
-    if (!romfs_image_extract_dir((root + "/romfs.bin").c_str(), "MovieData", (root + "/romfs/MovieData").c_str(), why, sizeof why)) {
+    if (!romfs_image_extract_dir((root + ROMFS_TMP).c_str(), "MovieData", (root + "/romfs/MovieData").c_str(), why, sizeof why)) {
         fail("Setup didn't finish", why);
         return false;
     }
+    if (!romfs_in_place(root)) return false;
     g_frac = 0.25f;
     return true;
 }
@@ -540,10 +553,11 @@ static bool files_from_folder(const std::string &root, const std::string &src) {
     }
     set_step("Writing the game data...");
     char why[256] = "";
-    if (!romfs_build(romfs.c_str(), (root + "/romfs.bin").c_str(), data_progress, why, sizeof why)) {
+    if (!romfs_build(romfs.c_str(), (root + ROMFS_TMP).c_str(), data_progress, why, sizeof why)) {
         fail("Setup didn't finish", std::string("Writing the game data failed: ") + why);
         return false;
     }
+    if (!romfs_in_place(root)) return false;
     g_frac = 0.25f;
     return true;
 }
@@ -563,6 +577,7 @@ static void *work(void *) {
                   : game_is_nup(g_job_game) ? files_from_nup(root, g_job_game)
                                               : files_from_folder(root, g_job_game);
         if (!ok) return NULL;
+        if (g_copy_id[0]) game_copy_note(root.c_str(), g_copy_id);
     }
     set_step("Recompiling the game code...");
     // (one thread left free, #186: with every one compiling, the PC froze until it was done; the shader preparation
@@ -614,7 +629,9 @@ static void *work(void *) {
 // the game code - without a window, as RecompLauncher's recomplauncher.json `prepare` runs it. Progress goes to stdout as
 // "progress <0..1> <step>" lines, failures as their message and a non-zero exit. Without --game (the launcher rebuilding
 // from what it kept: an update, or a game set up before the launcher ran this step) the files already here are used
-// and only the game code is built, if it isn't current. The shaders are left to the game's first start (its own page).
+// and only the game code is built, if it isn't current. The same with --game when they were made from that very copy
+// (game_copy.h): the launcher runs the step after each update, and the files needn't be copied again. The shaders are
+// left to the game's first start (its own page).
 // Done: a file in the launcher's data folder (recomplauncher.json prepare.done), wherever the game's data is.
 static void cli_progress_print(float f, const std::string &step) {
     if (!g_code_only && f < 1) f /= 0.55f;  // (the installer's bar: files and code up to 0.55, then shaders - not here)
@@ -635,9 +652,17 @@ static void *cli_progress_thread(void *) {  // (while the work runs: a line when
     }
     return NULL;
 }
+// The copy's id in g_copy_id; false: it can't be told
+static bool copy_id_of(const std::string &game) {
+    if (!is_dir(game)) return game_copy_id(game.c_str(), NULL, NULL, g_copy_id);
+    std::string exefs, romfs, package;
+    find_game(game, 0, exefs, romfs, package);
+    return !exefs.empty() && !romfs.empty() && game_copy_id(NULL, exefs.c_str(), romfs.c_str(), g_copy_id);
+}
 extern "C" int setup_prepare_cli(const char *game) {
     g_cli = true;
     g_root = "extracted";  // (in the data root: rt_paths_init made it the working directory)
+    rt_remove_game_file("extracted", "romfs.bin.new");  // (a stopped setup's)
     bool files_here = loader_peek_game("extracted/exefs/main") == GAME_ODYSSEY && data_there("extracted");
     LOG("[setup] RecompLauncher setup step: game %s, data %s, game files %s\n", game && *game ? game : "(none)",
         rt_data_root(), files_here ? "here" : "not here");
@@ -648,8 +673,10 @@ extern "C" int setup_prepare_cli(const char *game) {
         }
         g_code_only = true;
     } else {
-        g_code_only = false;
         g_job_game = game;
+        if (!copy_id_of(game)) g_copy_id[0] = 0;  // (no note then: it is copied, or refused, as before)
+        g_code_only = files_here && g_copy_id[0] && game_copy_same("extracted", g_copy_id);
+        if (g_code_only) LOG("[setup] the game files here were made from this copy: not copied again\n");
     }
     if (g_code_only && setup_ready("extracted")) {
         cli_progress_print(1, "Ready to play");

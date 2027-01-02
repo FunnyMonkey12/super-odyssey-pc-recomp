@@ -38,6 +38,9 @@ void updater_install(void);  // download and install the available release (back
 void updater_restart(void);  // start the new version and end this one (after UPD_READY)
 void updater_status(UpdStatus *out);
 const char *updater_repo(void);  // "owner/name" or ""
+// Started by RecompLauncher, which installs new versions itself (and keeps the program's files as the release has them):
+// no check and no install from here, whatever the settings say.
+bool updater_by_launcher(void);
 
 #ifdef __cplusplus
 }

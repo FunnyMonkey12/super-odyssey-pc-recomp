@@ -27,6 +27,8 @@
 #include "vk.h"
 #include "dlss_probe.h"
 #include "gtao.h"
+#include "shadow_fit.h"
+#include "shadow_near.h"
 #include "object_motion.h"
 #include "occlusion.h"
 #include "../output_scale.h"
@@ -3265,6 +3267,8 @@ static void debug_probe(void) {
 // Classic VkRenderPass + VkFramebuffer instead of vkCmdBeginRendering, for Intel's Windows drivers older than
 // 31.0.101.2145 (#163/#199/#220/#234: vkCmdBeginRendering crashes in igvk64.dll+0x5cfab2, reading 0x298, in game
 // 1.0.0's opening; device.c legacy_renderpass_wanted). ODYSSEY_VK_RENDERPASS=1 / 0: on any GPU / never.
+static bool pass_near;  // (begin_pass) into a shadow map with the near one below it (shadow_near.c)
+static bool near_both;  // (draw_) the draw in hand goes into both at once
 static bool depth_clamp_seen;  // the game has turned depth clamp on (CMD_SET_DEPTH_CLAMP; begin_pass's clamp-pass log)
 typedef struct {
     VkFormat color[8];
@@ -3650,7 +3654,8 @@ static void begin_pass(void) {
     while (pass_ncolor > 0 && ca[pass_ncolor - 1].imageView == VK_NULL_HANDLE) pass_ncolor--;
     pass_w = minw; pass_h = minh;
     pipe_state_gen++;
-    VkRenderingInfo ri = {.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, {minw, minh}}, .layerCount = 1,
+    pass_near = !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near_map;  // (both maps)
+    VkRenderingInfo ri = {.sType = VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, {minw, pass_near ? minh * 2 : minh}}, .layerCount = 1,
                           .colorAttachmentCount = pass_ncolor, .pColorAttachments = pass_ncolor ? ca : NULL,
                           .pDepthAttachment = has_d ? &da : NULL, .pStencilAttachment = has_s ? &sa : NULL};
     vk_checkpoint(cb, "pass %d color, %ux%u, depth %p", pass_ncolor, minw, minh, (void *)st.rt.depth);
@@ -3702,10 +3707,10 @@ static void begin_pass(void) {
         }
         VkRenderPass rp_compat = rp_get(pass_ncolor, pass_color, pass_depth, pass_stencil, pass_samples, 0);
         VkRenderPass rp = clear_mask ? rp_get(pass_ncolor, pass_color, pass_depth, pass_stencil, pass_samples, clear_mask) : rp_compat;
-        VkFramebuffer fb = fb_get(rp_compat, minw, minh, natt, views);
+        VkFramebuffer fb = fb_get(rp_compat, minw, ri.renderArea.extent.height, natt, views);
         VkRenderPassBeginInfo rpbi = {
             .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO, .renderPass = rp, .framebuffer = fb,
-            .renderArea = {{0, 0}, {minw, minh}},
+            .renderArea = ri.renderArea,
             .clearValueCount = clear_mask ? natt : 0, .pClearValues = clear_mask ? clear_vals : NULL};
         vkCmdBeginRenderPass(cb, &rpbi, VK_SUBPASS_CONTENTS_INLINE);
     } else {
@@ -3970,6 +3975,7 @@ static VkRect2D scissor_rect(void) {
 
 static void apply_scissor(void) {
     VkRect2D r = scissor_rect();
+    if (near_both) r = (VkRect2D){{0, 0}, {pass_w, pass_h * 2}};
     if (!ss_need(SS_SC, !memcmp(&r, &ss.sc, sizeof r))) return;
     ss.sc = r;
     D_scissor(dq_mode ? vk_cmd_raw() : vk_cmd(), &r);
@@ -4153,6 +4159,7 @@ static void clear(int index, int kind, const void *color, uint32_t mask, bool de
         VkImageAspectFlags dsa = (depth && pass_depth ? VK_IMAGE_ASPECT_DEPTH_BIT : 0) | (stencil && pass_stencil ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
         if (dsa) a[n++] = (VkClearAttachment){.aspectMask = dsa, .clearValue.depthStencil = {dval, sval}};
         VkClearRect cr = {rect, 0, 1};
+        if (pass_near) cr.rect = (VkRect2D){{0, 0}, {pass_w, pass_h * 2}};  // (the near map with the game's: shadow_near.c)
         if (n) vkCmdClearAttachments(cb, n, a, 1, &cr);
         return;
     }
@@ -4912,7 +4919,7 @@ static uint64_t variant_code_hash(const uint8_t *code, size_t max, int stage) {
 static bool key_has_variant(const ShaderKey *k) {
     bool rt = false;
     for (int i = 0; i < 8; i++) rt |= k->rt_kind[i] >= 3;
-    return k->hud_filter || k->glow_comp || k->glow_chain || k->soft_shadow || k->ground_shadow || rt;
+    return k->hud_filter || k->glow_comp || k->glow_chain || k->soft_shadow || k->ground_shadow || k->near_shadow || rt;
 }
 static void variant_append(const VariantRec *r);
 static void variant_record(const Prog *p) {
@@ -5903,7 +5910,7 @@ uint64_t prog_key_hash(const NvnProgram *np, const ShaderKey *vkey, const Shader
     h = hash_words(h, fkey->rt_kind, 8);
     // (and the fragment key's own switches: Shadow edges Soft is set on the fragment key alone - without these its
     // draws got the program without soft edges)
-    uint8_t fs_bits[4] = {fkey->hud_filter, fkey->glow_comp, fkey->glow_chain, (uint8_t)(fkey->soft_shadow | fkey->ground_shadow << 1)};
+    uint8_t fs_bits[4] = {fkey->hud_filter, fkey->glow_comp, fkey->glow_chain, (uint8_t)(fkey->soft_shadow | fkey->ground_shadow << 1 | fkey->near_shadow << 2)};
     h = hash_words(h, fs_bits, sizeof fs_bits);
     h ^= h >> 32;
     return h ? h : 1;
@@ -8968,16 +8975,17 @@ static void dlss_probe_scene(ShaderInfo *fs, bool final) {
         const char *probe = getenv("ODYSSEY_DLSS_PROBE");
         enabled = probe && !strcmp(probe, "1");
     }
-    bool upscale = false, occlusion = false;
+    bool upscale = false, occlusion = false, fit = false;
 #ifndef __APPLE__  // (the temporal upscalers: every Vulkan build)
     upscale = vk_temporal_enabled();
     occlusion = vk_gtao_enabled();
+    fit = vk_shadow_fit_enabled() && !g_interp_replaying;
 #endif
     extern int vk_stereo_mode(void), vk_stereo_eye(void);
     bool stereo = vk_stereo_mode() && vk_stereo_eye() != 1;  // (the scene's depth, for the convergence: once a pair)
-    if (!enabled && !upscale && !occlusion && !stereo) return;
+    if (!enabled && !upscale && !occlusion && !stereo && !fit) return;
     uint64_t frame = renderer_present_count();
-    if (!upscale && !occlusion && !stereo && frame < next_frame) return;
+    if (!upscale && !occlusion && !stereo && !fit && frame < next_frame) return;
     NvnTexture *target = st.rt.color[0];
     if (final && (target->width < 640 || target->height < 360)) return;
     unsigned k = final ? 1 : 3;  // (the scene: 3x the glow target's size, or the composite's own)
@@ -9001,6 +9009,7 @@ static void dlss_probe_scene(ShaderInfo *fs, bool final) {
 #ifndef __APPLE__  // (the temporal upscalers: every Vulkan build)
     // (ambient occlusion first: the upscalers' depth copy below is unaffected, their colour input comes later)
     if (stereo) stereo_depth_sample(depth, frame);
+    if (fit) vk_shadow_fit_measure(depth_t, frame);
     // (an in-between frame too; and both eyes of a stereo 3D frame: two scenes within one window frame)
     if (occlusion) vk_gtao_apply(color_t, depth_t, (frame * 2 + g_interp_replaying) * 2 + (vk_stereo_eye() == 1));
     if (upscale) vk_dlss_capture_depth(depth, frame);
@@ -11035,6 +11044,11 @@ static void sbcopy_select(int stage, const ShaderInfo *si) {
     prof_sbcopy[0]++; prof_sbcopy[1] += total;
 }
 
+static bool shadow_edges_soft(void) {  // (settings shadow_soft; ODYSSEY_SOFT_SHADOW=0/1 overrides, tests)
+    static int env = -2;
+    if (env == -2) env = getenv("ODYSSEY_SOFT_SHADOW") ? atoi(getenv("ODYSSEY_SOFT_SHADOW")) : -1;
+    return env >= 0 ? env != 0 : g_settings.shadow_soft != 0;
+}
 static bool om_draw;  // (object_motion.c) this draw's vertex blocks are noted
 // A stage's descriptor set in two steps: stage_set gathers it and asks for its place in the table of this submission's
 // sets, stage_set_end looks there. A draw does other work in between (the other stage, the indices, the vertices): the
@@ -11143,10 +11157,24 @@ static void stage_set(Prog *p, VkDescriptorSetLayout layout, uint32_t set, int s
             // (a layout's draw at HUD quality High: .z the enlargement's strength instead - its variant's hudSample)
             float bq = sg ? bloom_high() : 0.0f, fv = sg ? farview_mode(bq) : 0.0f;
             if (sg && p->fkey.hud_filter) bq = g_hud_draw_filter;
+            // (Shadow edges Soft: .w how much finer the disc is than the map's texels, which a longer Shadow distance lays
+            // over more ground: translate.c softShadow. ODYSSEY_SOFT_DISTANCE=0: as wide in texels at every distance)
+            if (sg && p->fkey.soft_shadow) {
+                extern float odyssey_shadow_reach(void);
+                static int by_dist = -1;
+                if (by_dist < 0) { const char *e = getenv("ODYSSEY_SOFT_DISTANCE"); by_dist = !e || atoi(e) != 0; }
+                fv = by_dist ? 1.0f / odyssey_shadow_reach() : 1.0f;
+            }
             for (int t = 0; t < si->ntex && t < 64; t++) {
                 // (the HDR composite: Bloom quality on its glow inputs only - the others read as the game reads them)
                 float z = sg && p->fkey.glow_comp ? ((g_glow_inputs >> t) & 1 ? bq : 0.0f) : bq;
                 rs[1 + t][0] = tex_sc[sg][t][0]; rs[1 + t][1] = tex_sc[sg][t][1]; rs[1 + t][2] = z; rs[1 + t][3] = fv;
+            }
+            if (sg && p->fkey.near_shadow) {  // (translate.c nearShadow)
+                extern float odyssey_shadow_reach(void);
+                float q = 1;
+                for (int t = 0; t < si->ntex && t < 59; t++) if (si->tex[t].shadow) q = tex_sc[sg][t][0];
+                vk_shadow_near_params(&rs[60], q, odyssey_shadow_reach(), shadow_edges_soft());
             }
             bi[n] = ubo_span(copy_dedupe(sg ? DEDUPE_RSCALE_F : DEDUPE_RSCALE_V, rs, sizeof rs, 256), sizeof rs);
         } else if (b->binding == HDRC_BUFFER_INDEX) {  // (the HDR composite: translate.c comp_main)
@@ -11189,6 +11217,47 @@ static void stage_set(Prog *p, VkDescriptorSetLayout layout, uint32_t set, int s
         work->h = h;
         __builtin_prefetch(&setc[(uint32_t)(h ^ (h >> 32)) & 8191]);
     }
+}
+
+// A draw's vertex set for the near shadow map (shadow_near.c): that map's matrix in the place of the game's in the view
+// block (shader constant buffer 4, the game's uniform buffer 1) or, for a draw into both maps, behind it (translate.c
+// near_twice). The block is copied once per submission. false: nothing to draw there (into both: the near one gets none).
+static bool near_shadow_set(Prog *pr, const ShaderKey *vkey, VkDescriptorSet *vset) {
+    enum { SLOT = 4 };
+    static const float nothing[16];
+    const uint32_t least = SHADOW_ENV_FLOATS * 4, block = pr->vi->cbuf_size[SLOT];
+    Range r = st.ubuf[0][SLOT - 3];
+    static struct { const Sub *s; uint64_t seq, addr; uint32_t size; VkSpan at; } made[2];
+    struct SetWork *k = &set_work[0];
+    int i = 0;
+    while (i < k->n && !(k->w[i].dstBinding == SLOT && k->w[i].descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)) i++;
+    const float *near16;
+    bool changed = true, both = vkey->near_shadow, can = i < k->n && r.addr && r.size >= least && block >= least &&
+         vk_shadow_near_light((const float *)(uintptr_t)r.addr, vkey->depth_minus_one, vkey->flip_y, pass_w, &near16, &changed);
+    if (!can) near16 = nothing;
+    if (i == k->n || (!can && !both)) { if (both) *vset = stage_set_end(0); return false; }
+    Sub *s = sub();
+    if (changed) made[0].s = made[1].s = NULL;
+    typeof(*made) *m = &made[both];
+    if (!can || m->s != s || m->seq != s->seq || m->addr != r.addr || m->size != block) {
+        m->at = vk_transient(block + 64, 256);
+        memset(m->at.ptr, 0, block);
+        if (r.addr) memcpy(m->at.ptr, (const void *)(uintptr_t)r.addr, r.size < block ? r.size : block);
+        memcpy((uint8_t *)m->at.ptr + (both ? block : 24 * 4), near16, 16 * 4);
+        m->s = can ? s : NULL, m->seq = s->seq, m->addr = r.addr, m->size = block;
+    }
+    VkDescriptorBufferInfo was = k->bi[i];
+    k->bi[i] = ubo_span(m->at, both ? block + 64 : block);
+    k->w[i].pBufferInfo = &k->bi[i];
+    if (dq_mode) D_set_writes(0, k->layout, k->w, (uint32_t)k->n), *vset = k->given;
+    else {
+        uint64_t h = k->h, mix[3] = {h, (uint64_t)(uintptr_t)m->at.buf, m->at.off};
+        k->h = h ? hash_words(0x6e656172ull, mix, sizeof mix) | 1 : 0;
+        *vset = stage_set_end(0);
+        k->h = h;
+    }
+    k->bi[i] = was;
+    return can;
 }
 
 // ================================================================== compute
@@ -11794,9 +11863,7 @@ static void draw_(CmdRec *r, bool indexed) {
     bool want_soft = false;  // (picked below, once the program's own shadow textures are known)
     {   // Shadow edges Soft (settings shadow_soft; ODYSSEY_SOFT_SHADOW=0/1 overrides, tests): the variant whose shadow-map
         // compares are averaged over a small disc (translate.c softShadow)
-        static int env = -2;
-        if (env == -2) env = getenv("ODYSSEY_SOFT_SHADOW") ? atoi(getenv("ODYSSEY_SOFT_SHADOW")) : -1;
-        want_soft = env >= 0 ? env != 0 : g_settings.shadow_soft != 0;
+        want_soft = shadow_edges_soft();
     }
     {   // (#102) a draw into the glow chain drawn larger than the game's (textures.c tex_scalable: its quarter-size
         // R11G11B10F targets at the picture's scale): the variant whose reads cover one game texel each (glowTap)
@@ -11858,10 +11925,18 @@ static void draw_(CmdRec *r, bool indexed) {
     // ~450 programs and built their pipelines while playing (2026-11-27, the owner's new-game recording: hitches turning
     // the camera at the start; the defaults: 2). The program as prepared first; its soft variant only when its
     // fragment shader has a shadow texture (known once translated - until then, a draw or two with hard edges).
-    if (want_soft && pr && pr->fi) {
-        bool shadow = false;
-        for (int i = 0; i < pr->fi->ntex && !shadow; i++) shadow = pr->fi->tex[i].shadow;
-        if (shadow) {
+    if (pr && pr->fi) {
+        bool shadow = false, near_map = false;
+        for (int i = 0; i < pr->fi->ntex; i++) {
+            if (!pr->fi->tex[i].shadow) continue;
+            shadow = true;
+            NvnTexture *t = shader_texture_object(1, &pr->fi->tex[i]);
+            near_map |= t && t->backend && ((TexBackend *)t->backend)->near_map;
+        }
+        if (near_map) {  // (two maps in one image, shadow_near.c: always, or it reads both as one)
+            fkey.near_shadow = 1;
+            pr = get_program(st.program, &vkey, &fkey);
+        } else if (shadow && want_soft) {
             fkey.soft_shadow = 1;
             Prog *ps = get_program(st.program, &vkey, &fkey);
             if (ps) pr = ps;
@@ -11887,6 +11962,21 @@ static void draw_(CmdRec *r, bool indexed) {
             Prog *pg = get_program(st.program, &vkey, &fkey);
             if (pg && atomic_load(&pg->state) == 1) pr = pg;
             else fkey.ground_shadow = 0;
+        }
+    }
+    // Into the sun's shadow map with the near one below it (shadow_near.c): both with one draw, two instances of it.
+    // Until that version is built, or where it can't (instances of the game's own), the draw is made twice, below.
+    near_both = false;
+    if (pr && pr->vi && !st.rt.ncolor && st.rt.depth && st.rt.depth->backend && ((TexBackend *)st.rt.depth->backend)->near_map) {
+        const float *v = st.viewport[0];
+        bool can = (indexed ? r->x[6] <= 1 && !r->x[5] : r->x[4] <= 1 && !r->x[3]) && (pr->vi->cbuf_mask & ~pr->vi->cbuf_dynamic) >> 4 & 1 &&
+                   v[0] == 0 && v[1] == 0 && v[2] == st.rt.depth->width && v[3] == st.rt.depth->height;
+        for (int s = 0; s < st.nstream && s < 16; s++) can &= !st.stream[s][1];
+        if (can) {
+            vkey.near_shadow = 1;
+            Prog *pn = get_program(st.program, &vkey, &fkey);
+            if (pn && atomic_load(&pn->state) == 1) pr = pn, near_both = true;
+            else vkey.near_shadow = 0;
         }
     }
     int program_step = pr ? atomic_load(&pr->step) : PSTEP_DONE;
@@ -12630,7 +12720,7 @@ have_pipe:
         if (st.rt.depth && st.ds[0])
             vk_dlss_viewport_jitter(st.rt.depth->backend, renderer_present_count(), jitter);
 #endif
-        set_viewport(vx + jitter[0], vy + jitter[1], vw, vh, zn, zf);
+        set_viewport(vx + jitter[0], vy + jitter[1], vw, near_both ? vh * 2 : vh, zn, zf);
         if (g_debug_frame) {
             VkRect2D sr = scissor_rect();
             LOG("[draw]   vp %.2f %.2f %.2f %.2f (stretch %.3f, fs hash %016llx) scissor %d %d %u %u | guest sc %d %d %d %d | pass %ux%u s %.4f %.4f\n",
@@ -12779,7 +12869,9 @@ have_pipe:
     if (prof) prof_vtx += SDL_GetTicksNS() - prof_t2_;
     // ---- draw
     prof_t1_ = prof ? SDL_GetTicksNS() : 0;
-    VkDescriptorSet vset = stage_set_end(0), fset = stage_set_end(1);
+    VkDescriptorSet vset, fset = stage_set_end(1);
+    if (near_both) near_shadow_set(pr, &vkey, &vset), inst = 2;
+    else vset = stage_set_end(0);
     D_bind_sets(cb, pr->layout, vset, fset);
     if (prof) prof_sets += SDL_GetTicksNS() - prof_t1_;
     if (g_vk.checkpoints)
@@ -12789,6 +12881,15 @@ have_pipe:
                       st.rt.ncolor && st.rt.color[0] ? st.rt.color[0]->height : 0, st.rt.ncolor && st.rt.color[0] ? st.rt.color[0]->format : 0);
     if (!use_index) D_draw(cb, count, inst, first, base_inst);
     else D_draw_indexed(cb, icount, inst, 0, base_vertex, base_inst);
+    if (pass_near && !near_both && near_shadow_set(pr, &vkey, &vset)) {  // (once more, into the near map: shadow_near.c)
+        VkViewport vp = {0, 2.0f * pass_h, (float)pass_w, -(float)pass_h, 0, 1};
+        VkRect2D sc = {{0, (int32_t)pass_h}, {pass_w, pass_h}};
+        D_viewport(cb, &vp), D_scissor(cb, &sc);
+        D_bind_sets(cb, pr->layout, vset, fset);
+        if (!use_index) D_draw(cb, count, inst, first, base_inst);
+        else D_draw_indexed(cb, icount, inst, 0, base_vertex, base_inst);
+        D_viewport(cb, &ss.vp), D_scissor(cb, &ss.sc);
+    }
     if (om_draw && !(indexed && r->x[1] == 0)) {  // (not 8-bit indices, widened above)
         OmDrawInfo *o = vk_om_draw(pr->code[0], indexed ? r->x[3] : 0, indexed ? icount : count, first, inst, base_vertex,
                                    k.used_streams & 1 ? st.vbuf[0].addr : 0);

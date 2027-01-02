@@ -49,27 +49,79 @@ float odyssey_shadow_distance(void) {
 }
 
 // al::ShadowDirector::update, before al::DepthShadowDrawer::setNearFar (tools/odyssey_patches.py SHADOW_SITES): s3, the
-// far end of the sun's shadow map, times the factor; s0-s2 are the cascades' split distances (left as they are).
+// far end of the sun's shadow map, times the factor; s0-s2 are the cascades' split distances (left as they are). s10 and
+// s9 are the distances the shadows fade out between when the picture is lit (al::DepthShadowParam's FarFadeStart and
+// FarFadeEnd, New Donk City by day: 6000 and 8000), stored right after the call: times the factor too, or the map reached
+// farther than any shadow was seen. ODYSSEY_SHADOW_FADE=0: those two as they were.
 // ODYSSEY_LOG_SHADOW_FAR=1 logs them when they change.
+#include <math.h>
 #include <string.h>
 static float sreg(Cpu *c, int n) { float f; memcpy(&f, &c->v[n], 4); return f; }
+// The map laid over what the picture shows instead of the whole way to the shadows' end (nvn/vulkan/shadow_fit.c). It
+// grows quickly (to twice as far in 3 ticks), shrinks slowly and stays as it is while what is seen changes little: its
+// texels would wander over the ground otherwise. While the camera zooms it follows at once: the whole picture changes then
+// anyway, and the shadows of distant people went on turning from a blot to sharp after the zoom had ended. Only where the
+// game uses a single map (+0x240 of the agl::sdw::DepthShadow at the drawer's +0x20, the same in 1.0.0 and 1.4.1; New Donk
+// City does): s0 is its near end then.
+static _Atomic float shadow_reach = 1.0f;  // (the map's far end in the game's own)
+float odyssey_shadow_reach(void) { float r = atomic_load(&shadow_reach); return r > 1.0f ? r : 1.0f; }
+static float follow(float now, float want, float spare, bool zoomed, bool *moving) {  // (want: at least that much; both ends as reaches)
+    if (now < want) { *moving = false; return fminf(want * spare, now * 1.25f); }
+    if (zoomed && now > want * spare) { *moving = false; return want * spare; }
+    if (now > want * spare * spare) *moving = true;
+    if (*moving) now += (want * spare - now) * 0.1f;
+    if (now < want * spare * 1.02f) *moving = false;
+    return now;
+}
+static void shadow_fit(uint64_t drawer, float *near_z, float *far_z) {
+#ifndef __APPLE__
+    extern bool vk_shadow_fit_range(float limit, float *near_z, float *far_z, bool *zoomed);
+    static float now_far, now_near;
+    static bool far_moves, near_moves;
+    bool zoomed = false;
+    uint64_t shadow = drawer ? *(uint64_t *)(uintptr_t)(drawer + 0x20) : 0;
+    float n = *near_z, f = *far_z;
+    if (!shadow || *(int32_t *)(uintptr_t)(shadow + 0x240) != 1 || !vk_shadow_fit_range(*far_z, &n, &f, &zoomed)) { now_far = 0; return; }
+    if (now_far <= 0) now_far = *far_z, now_near = 1.0f / *near_z;
+    now_far = follow(now_far, fmaxf(f + 100.0f, 1000.0f), 1.15f, zoomed, &far_moves);
+    now_near = follow(now_near, 1.0f / fmaxf(n, *near_z), 1.15f, zoomed, &near_moves);  // (as 1 / distance: nearer is more)
+    if (now_far < *far_z) *far_z = now_far;
+    if (1.0f / now_near > *near_z) *near_z = 1.0f / now_near;
+#endif
+}
 void odyssey_shadow_far(Cpu *c) {
     float f = odyssey_shadow_distance(), v[4] = {sreg(c, 0), sreg(c, 1), sreg(c, 2), sreg(c, 3)};
-    static int lg = -1;
-    static float last[4];
-    if (lg < 0) lg = getenv("ODYSSEY_LOG_SHADOW_FAR") != NULL;
-    if (lg && memcmp(v, last, sizeof v)) {
-        memcpy(last, v, sizeof v);
-        LOG("[shadow] splits %.0f %.0f %.0f, far %.0f -> %.0f (x%g)\n", v[0], v[1], v[2], v[3], v[3] * f, f);
+    float fade[2] = {sreg(c, 10), sreg(c, 9)};
+    static int lg = -1, fade_on = 1;
+    static float last[6];
+    if (lg < 0) {
+        const char *e = getenv("ODYSSEY_SHADOW_FADE");
+        fade_on = !e || atoi(e) != 0;
+        lg = getenv("ODYSSEY_LOG_SHADOW_FAR") != NULL;
     }
-    v[3] *= f;
+    float k = fade_on ? f : 1.0f, now[6] = {v[0], v[1], v[2], v[3], fade[0], fade[1]};
+    if (lg && memcmp(now, last, sizeof now)) {
+        memcpy(last, now, sizeof now);
+        LOG("[shadow] splits %.0f %.0f %.0f, far %.0f -> %.0f, fade %.0f .. %.0f -> %.0f .. %.0f (x%g)\n", v[0], v[1], v[2],
+            v[3], v[3] * f, fade[0], fade[1], fade[0] * k, fade[1] * k, f);
+    }
+    float own = v[3];
+    v[3] *= f, fade[0] *= k, fade[1] *= k;
+    shadow_fit(c->x[0], &v[0], &v[3]);
+    if (lg) {
+        static float was;
+        if (fabsf(v[3] - was) > was * 0.1f) LOG("[shadow] map from %.0f to %.0f\n", v[0], was = v[3]);
+    }
+    atomic_store(&shadow_reach, own > 0 ? v[3] / own : 1.0f);
+    memcpy(&c->v[0], &v[0], 4);
     memcpy(&c->v[3], &v[3], 4);  // (s3: an argument; its upper lanes aren't read)
+    memcpy(&c->v[10], &fade[0], 4);
+    memcpy(&c->v[9], &fade[1], 4);
 }
 
 // Field of view (Display: "Field of view", 70-150%): al::CameraPoseUpdater::update, the scene projection's vertical
 // field of view in radians (tools/odyssey_patches.py FOV_SITES), widened in tan space - the picture's height at a
 // given distance times the setting, as a wider lens. Every camera; read each frame. ODYSSEY_FOV=<percent> for tests.
-#include <math.h>
 float odyssey_fov(float fovy) {
     static int env = -1;
     if (env < 0) { const char *e = getenv("ODYSSEY_FOV"); env = e && *e ? atoi(e) : 0; }

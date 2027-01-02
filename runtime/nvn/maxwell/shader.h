@@ -63,6 +63,9 @@ typedef struct {
     uint8_t ground_shadow;  // (fragment, GLSL) Shadows on walls Off: the program that casts one object's shadow map onto
                             // the scene in a box (box_shadow_program) leaves out surfaces the light only grazes
                             // (translate.c shadowFacing). In the padding, as above.
+    uint8_t near_shadow;    // (fragment, GLSL) reads the sun's shadow map with the near one below it (vulkan/shadow_near.c):
+                            // its shadow-map compares through nearShadow (translate.c), soft or not. In the padding too.
+                            // (vertex, GLSL) draws into both of them: two instances, the second with the near map's matrix
 } ShaderKey;
 
 typedef struct {

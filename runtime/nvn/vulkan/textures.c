@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "shadow_near.h"
 #include "vk.h"
 #include "../astc.h"
 #include "../output_scale.h"
@@ -626,8 +627,9 @@ static void create_image(NvnTexture *t, TexBackend *b) {
     if (type == VK_IMAGE_TYPE_2D && layers >= 6 && tw == th && samples == 1) flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
     // 3D color targets are drawn into one depth slice at a time (Odyssey's color grading maps: a 2D view per slice)
     if (type == VK_IMAGE_TYPE_3D && (usage & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT)) flags |= VK_IMAGE_CREATE_2D_ARRAY_COMPATIBLE_BIT;
+    b->near_map = depthfmt && tex_shadow_map(t) && vk_shadow_near_wanted(t) && levels == 1 && th * 2 <= g_vk.props.limits.maxImageDimension2D;
     VkImageCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .flags = flags, .imageType = type, .format = vf,
-                            .extent = {tw, th, depth}, .mipLevels = levels, .arrayLayers = layers,
+                            .extent = {tw, b->near_map ? th * 2 : th, depth}, .mipLevels = levels, .arrayLayers = layers,
                             .samples = (VkSampleCountFlagBits)samples, .tiling = VK_IMAGE_TILING_OPTIMAL, .usage = usage,
                             .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED};
     VmaAllocationCreateInfo ai = {.usage = vk_tex_memory_usage()};

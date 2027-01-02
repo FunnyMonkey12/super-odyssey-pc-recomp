@@ -28,6 +28,7 @@
 #include "dlss_probe.h"
 #include "gtao.h"
 #include "object_motion.h"
+#include "occlusion.h"
 #include "../output_scale.h"
 // (the preparation's threads: every core but one, up to this - ODYSSEY_PREP_THREADS=<n> for measurements)
 #define NT_MAX 64
@@ -262,7 +263,7 @@ void vk_wait_seq(uint64_t seq) {
     cum_wait += SDL_GetTicksNS() - t0;
     wait_account(SDL_GetTicksNS() - t0);
     if (r == VK_TIMEOUT) LOG("[vk] GPU did not finish submission %llu within 10 s (device lost?)\n", (unsigned long long)seq);
-    else if (r == VK_SUCCESS) cq_resolve_done(seq);  // (the game reads its timing counters after waiting)
+    else if (r == VK_SUCCESS) cq_resolve_done(seq), vk_occ_resolve(seq);  // (the game reads its counters after waiting)
     else {
         extern void vk_devlost_dump(void);
         vk_devlost_dump();
@@ -579,6 +580,7 @@ static Sub *sub(void) {
         vk_wait_seq(s->seq);
         uint64_t sr0 = plat_now_ns();
         cq_resolve_done(s->seq);
+        vk_occ_resolve(s->seq);
         if (s->ts) {  // (profiling) GPU time of that submission
             uint64_t t[2];
             if (vkGetQueryPoolResults(g_vk.dev, prof_qp, (uint32_t)cur_sub * 2, 2, sizeof t, t, 8, VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && t[1] > t[0]) {
@@ -837,6 +839,7 @@ static void queue_submit_now(const SubJob *j) {
 void vk_submit_extra(VkSemaphore wait, VkSemaphore signal, VkCommandBuffer extra) {
     (void)extra;
     vk_end_pass();
+    vk_occ_drop();  // (boxes not drawn yet, at a frame's end: they count as seen)
     Sub *s = sub();
     if (!s->main_begun && !s->upload_begun && !wait && !signal) return;
     VkCommandBufferSubmitInfo cbs[2];
@@ -891,6 +894,7 @@ void vk_submit_extra(VkSemaphore wait, VkSemaphore signal, VkCommandBuffer extra
     cum_submits++;
     ring_retire();
     vk_collect_dead();
+    if (vk_occ_enabled()) vk_occ_resolve(vk_completed_seq());
 }
 
 void renderer_submit(void) {
@@ -10783,6 +10787,7 @@ void vk_exec_reset(void) {
     fb_cache_clear();
 #ifndef __APPLE__
     vk_om_reset();
+    vk_occ_reset();
 #endif
     last_pipe_pp = NULL;
     pipe_state_gen++;
@@ -15026,6 +15031,53 @@ static void scout_call(Scout *s, bool calls) {  // (a call of one list is about 
         if (a->op == CMD_CALL && a->x[0] == 1) cmd_list_soon(*(const uint64_t *)(const void *)a->extra);
 }
 
+// ---- the game's occlusion culling (occlusion.c): between a counter's reset and its report the game draws one box,
+// 36 indices without writing anything (and once more as points if it is tiny). Its uniform blocks: 0 the view-projection
+// by rows, 1 the box's centre and size.
+static bool occ_box, occ_asked, occ_some;  // between the two; the box is asked about; boxes wait to be drawn
+static uint32_t occ_draws;                 // of this box
+static void occ_draw_boxes(void) {
+    occ_some = false;
+    vk_occ_draw();
+    st.rt_dirty = true;
+    ss_forget();
+}
+static bool occ_take(CmdRec *r, bool indexed) {  // true: the draw is one of a box, dealt with
+    static struct { NvnTexture *depth; NvnTextureView view; float vp[4], range[2]; int32_t sc[4]; uint32_t has_view, cmp; } at, now;
+    const Range *v = &st.ubuf[0][0], *b = &st.ubuf[0][1];
+    bool again = occ_draws++ != 0;
+    occ_asked = false;
+    if (!indexed || r->x[2] != 36 || v->size != 64 || b->size != sizeof(OccBox) || !v->addr || !b->addr || !st.rt.depth ||
+        !st.ds[0] || st.ds[1] || st.ds[3] || (st.channel_mask & 0xF)) {
+        if (occ_some) occ_draw_boxes();
+        return false;
+    }
+    if (again || g_interp_replaying) return true;  // (the points: seen; an in-between asks nothing)
+    now.depth = st.rt.depth, now.has_view = st.rt.has_dview, now.cmp = (uint32_t)st.ds[2];
+    if (now.has_view) now.view = st.rt.dview;
+    else memset(&now.view, 0, sizeof now.view);
+    memcpy(now.vp, st.viewport[0], sizeof now.vp), memcpy(now.range, st.depth_range[0], sizeof now.range), memcpy(now.sc, st.scissor[0], sizeof now.sc);
+    if (!vk_occ_target_known() || memcmp(&at, &now, sizeof at)) {  // the first one there is drawn as it is: it says where to
+        if (occ_some) occ_draw_boxes();
+        uint64_t n = stat_draws;
+        draw(r, indexed);
+        if (stat_draws == n || !(ss.known & SS_VP) || !(ss.known & SS_SC)) return true;
+        OccTarget t = {.depth = st.rt.depth, .view = st.rt.dview, .has_view = st.rt.has_dview, .vp = ss.vp, .sc = ss.sc,
+                       .cmp = compare_fn(st.ds[2]), .minus_one = nvn_depth_mode() == 0};
+        vk_occ_target(&t);
+        memcpy(&at, &now, sizeof at);
+    }
+    occ_asked = vk_occ_add((const float *)(uintptr_t)v->addr, (const OccBox *)(uintptr_t)b->addr);
+    occ_some = vk_occ_waiting() || occ_asked;
+    return true;
+}
+// the boxes collected so far are drawn before anything that may change the depth or the target
+static void occ_flush(uint32_t op) {
+    if (op != CMD_SET_RENDER_TARGETS && (op < CMD_CLEAR_COLOR || op > CMD_RESOLVE_DEPTH || op == CMD_REPORT_COUNTER ||
+                                         (occ_box && (op == CMD_DRAW_ELEMENTS || op == CMD_DRAW_ARRAYS)))) return;
+    occ_draw_boxes();
+}
+
 static void exec_list(uint64_t handle, int depth) {
     extern uint64_t rq_ask_waiting(void);
     uint64_t p = (uint64_t)(uintptr_t)cmd_list_quick(handle);  // (records live in host memory: runtime/nvn/cmdbuf.c)
@@ -15058,6 +15110,7 @@ static void exec_list(uint64_t handle, int depth) {
             if (every) LOG("[cmd]   list %llx op %u x %llx %llx %llx\n", (unsigned long long)handle, r->op, (unsigned long long)r->x[0],
                            (unsigned long long)r->x[1], (unsigned long long)r->x[2]);
         }
+        if (occ_some) occ_flush(r->op);
         switch (r->op) {
         case CMD_END: return;
         case CMD_JUMP: p = r->x[0]; continue;
@@ -15250,8 +15303,8 @@ static void exec_list(uint64_t handle, int depth) {
             if (g_interp_replaying) break;  // (frame interpolation: the frame's compute results are there already)
             if (g_interp_log) for (int i = 0; i < 16; i++) if (st.sbuf[5][i].addr) interp_dispatch_output(st.sbuf[5][i].addr, st.sbuf[5][i].size);
             dispatch_compute((uint32_t)r->x[0], (uint32_t)r->x[1], (uint32_t)r->x[2]); debug_tex_trace("dispatch"); break;
-        case CMD_DRAW_ARRAYS: draw(r, false); break;
-        case CMD_DRAW_ELEMENTS: draw(r, true); break;
+        case CMD_DRAW_ARRAYS: if (!occ_box || !occ_take(r, false)) draw(r, false); break;
+        case CMD_DRAW_ELEMENTS: if (!occ_box || !occ_take(r, true)) draw(r, true); break;
         case CMD_UPDATE_UNIFORM_BUFFER:
             if (g_interp_replaying) break;  // (a replay's draws read their logged / blended uniforms)
             memcpy((void *)(uintptr_t)(r->x[0] + r->x[2]), x, r->x[3]);
@@ -15266,8 +15319,11 @@ static void exec_list(uint64_t handle, int depth) {
             if (r->x[1]) nvn_sync_set_seq(r->x[1], renderer_fence_seq());
             break;
         }
+        case CMD_RESET_COUNTER:
+            if (r->x[0] == 1 && vk_occ_enabled()) occ_box = true, occ_asked = false, occ_draws = 0;
+            break;
         case CMD_REPORT_COUNTER: {
-            if (g_interp_replaying) break;
+            if (g_interp_replaying) { occ_box = false; break; }
             // The game times its GPU work with these (two per frame) and drops to 30 fps when that looks slow: the
             // host clock now, replaced by the GPU's time at this point once the submission is done (cq_resolve).
             uint64_t *out = (uint64_t *)(uintptr_t)r->x[1];
@@ -15278,10 +15334,16 @@ static void exec_list(uint64_t handle, int depth) {
             static uint64_t frame_seen = ~0ull, frame_ts;
             extern uint64_t vk_frame_counter(void);
             if (mode == 1 && vk_frame_counter() != frame_seen) { frame_seen = vk_frame_counter(); frame_ts = ns_to_gpu_ticks(plat_now_ns()); }
+            bool asked = occ_box && occ_asked;
+            if (type == 1) occ_box = false;
             if (!out) break;
-            // Counter value. SAMPLES_PASSED (1) is Odyssey's occlusion culling (agl::cull::OcclusionQuery::getZPassCount:
-            // a model shows if its query box passed any sample): 0 hid models with a query box - parts of the fog sea
-            // and more came and went with the camera. No real query here: every box counts as seen (no culling).
+            // SAMPLES_PASSED (1): Odyssey's occlusion culling, with the GPU's answers (occlusion.c). Without them
+            // every box counts as seen (0 hid parts of the fog sea and more, coming and going with the camera).
+            if (type == 1 && vk_occ_enabled()) {
+                out[0] = vk_occ_report(out, asked) ? 0x10000 : 0;
+                out[1] = ns_to_gpu_ticks(plat_now_ns());
+                break;
+            }
             out[0] = type == 1 ? 0x10000 : 0;
             out[1] = mode == 1 ? frame_ts : mode == 3 ? SDL_GetTicksNS() : ns_to_gpu_ticks(plat_now_ns());  // (3 legacy: ns, the old bug)
             static uint64_t *prev_out;  // (frame pacing: the pair's start)

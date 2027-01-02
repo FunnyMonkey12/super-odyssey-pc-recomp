@@ -910,7 +910,7 @@ PLAIN(nvnCommandBufferSignalEvent, CMD_SIGNAL_EVENT, "piiiu")
 PLAIN(nvnCommandBufferWaitEvent, CMD_WAIT_EVENT, "piu")
 PLAIN(nvnCommandBufferReportCounter, CMD_REPORT_COUNTER, "ip")
 NVN(nvnCommandBufferReportValue) { (void)c; }
-NVN(nvnCommandBufferResetCounter) { (void)c; }
+PLAIN(nvnCommandBufferResetCounter, CMD_RESET_COUNTER, "i")
 NVN(nvnCommandBufferCallCommands) { record_copy(c, CMD_CALL, 2, (uint32_t)A(1) * 8, "ip"); }
 // CopyCommands(cmd, count, const handles*): the lists' commands themselves, as the driver copies them - the source
 // memory may be reused right after (a call would run whatever was recorded there next).

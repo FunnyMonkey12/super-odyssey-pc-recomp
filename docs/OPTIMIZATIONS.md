@@ -149,6 +149,12 @@ On by default on every platform.
   device-local memory (e.g. a 2 GB GeForce MX110: a player's log showed 15-25 FPS at full resolution with only
   "Memory use Low"). It gets Docked 50%, dynamic resolution and smooth gradients off, like an integrated GPU.
   `ODYSSEY_LOW_END=gpu` tests that path; 3 GB cards keep the normal settings.
+- **A PC short of memory (since 1.9.0):** `vk_memory_tight()` (exec.c) looks at the whole PC's free memory twice a second,
+  not only at what the game uses: below a twelfth of the RAM, or 1.5 GB left to commit, nothing is made ahead of time
+  (the warm-up stops, libraries wait for their first draw); it starts again with half as much more free. Seen in
+  players' logs: 16 GB PCs with other programs open, where Windows moved the game out of RAM and the render thread took
+  10-27 ms for 615 draws instead of 2 (#332). The log says `[mem] the PC is short of memory`, the status line each
+  minute says what is free, and a note on screen appears after two minutes of it. `ODYSSEY_MEMORY_TIGHT=1` / `0`: always / never.
 - The game decides from its GPU timing counters. With early fences a frame is several submissions with the GPU idle
   between them; counting those gaps made a fast camera turn look like heavy GPU work (#51). The counters now carry
   busy time only (per-submission begin / end timestamps; ODYSSEY_LOG_QUALITY=1 logs its Reduce steps).

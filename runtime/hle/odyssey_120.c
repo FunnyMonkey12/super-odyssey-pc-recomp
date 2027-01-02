@@ -1615,8 +1615,8 @@ void odyssey_native_120_boot(void) {
         }
     }
     {   // characters stay visible close to the camera (odyssey_draw.c, an option)
-        extern void odyssey_near_fade_install(uint64_t update);
-        odyssey_near_fade_install(main->base + (v141 ? 0x6d0670 : 0x960e64));
+        extern void odyssey_near_fade_install(uint64_t update, uint64_t wiggler_update);
+        odyssey_near_fade_install(main->base + (v141 ? 0x6d0670 : 0x960e64), main->base + (v141 ? 0x10de70 : 0x123548));
     }
     {   // the first-person view at Mario's facing (subjective_start)
         uint64_t st = main->base + (v141 ? 0x6e95b0 : 0x97be9c);

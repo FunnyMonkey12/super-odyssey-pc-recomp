@@ -67,21 +67,18 @@ void input_native_tick_end(void);
 bool odyssey_native_120_enabled(void) {
     // (stereo 3D: the frame drawn twice - the second is an extra draw - at the 60 FPS setting too)
     if (!hooks_ok || (settings_game_hz() <= 60 && !odyssey_stereo_on())) return false;
-    extern bool odyssey_scene_cadence_warming(void);
     // 1.4.1's asynchronous scene setup expects one framework draw per gameplay
     // tick. Extra loading draws can leave the first stage draw without a valid
     // temporary texture block (TextureDataEx::reset). Keep setup at the stock
-    // cadence, then restore the requested rate after the scene's warm-up. This
-    // also covers stage changes which reuse the same StageScene address.
-    // (stereo 3D: only until the scene's first frames have been drawn - odyssey_scene_starting, hle/odyssey_warp.c)
+    // cadence until the scene's first frames have been drawn (odyssey_scene_starting,
+    // hle/odyssey_warp.c). This also covers stage changes which reuse the same
+    // StageScene address.
     extern bool odyssey_scene_starting(void);
     // The title screen before the first stage isn't held: no stage is being set up yet, and its draw is prepared
     // (title_draw). From the first StageScene::init on the hold is as after any other scene.
     extern int odyssey_first_scene_warmup(void);
     bool title = !odyssey_stereo_on() && __atomic_load_n(&title_on_show, __ATOMIC_RELAXED) && !odyssey_first_scene_warmup();
-    if (safe_scene_load && !title && loader_main_is_v141() &&
-        (odyssey_stereo_on() ? odyssey_scene_starting() : odyssey_scene_cadence_warming()))
-        return false;
+    if (safe_scene_load && !title && loader_main_is_v141() && odyssey_scene_starting()) return false;
     return true;
 }
 // Extra draws only in the scenes whose draw is prepared for them (the hooks below: a stage, the kingdom flight, the

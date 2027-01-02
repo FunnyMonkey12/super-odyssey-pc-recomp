@@ -197,16 +197,16 @@ bool odyssey_scene_cadence_warming(void) {
 }
 
 // How long a new scene on 1.4.1 is held at the stock 60 above 60 FPS and in stereo 3D (hle/odyssey_120.c
-// odyssey_native_120_enabled): until its second frame. What the hold protects - 1.4.1's scene setup, which faulted in
+// odyssey_native_120_enabled): its first ten frames. What the hold protects - 1.4.1's scene setup, which faulted in
 // TextureDataEx::reset when an extra draw came before the scene's first tick - is over at the first control call.
 // Stereo 3D has had it this short since it came: with no window at all (ODYSSEY_STEREO_WARMUP=0), strict pairs from the
 // frame after it passed the Sand Kingdom's load, a shop, the Odyssey's cabin, and the flights to the Wooded (the
 // fault's own case), Lake and Metro Kingdoms. Without stereo it was WARMUP_FRAMES: two seconds at 60 with the scene
-// already in play, after every pipe, door and load.
+// already in play, after every pipe, door and load. (Two frames passed every test; ten are a margin nobody sees.)
 // ODYSSEY_STEREO_WARMUP=<frames> (tests, stereo or not; 120: as it was without stereo).
 bool odyssey_scene_starting(void) {
     static long frames = -1;
-    if (frames < 0) { const char *e = getenv("ODYSSEY_STEREO_WARMUP"); frames = e && *e && atol(e) >= 0 ? atol(e) : 2; }
+    if (frames < 0) { const char *e = getenv("ODYSSEY_STEREO_WARMUP"); frames = e && *e && atol(e) >= 0 ? atol(e) : 10; }
     uint64_t start = g_scene_start;
     return g_scene_new || !start || renderer_present_count() + 1 - start < (uint64_t)frames;
 }

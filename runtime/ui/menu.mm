@@ -3431,6 +3431,10 @@ static void tab_about(void) {
         if (opt_choice("Vibration strength", &i, names, 4, 3, "How strong the controller's rumble is.", false))
             g_settings.rumble_strength = pct[i];
     }
+    if (!g_settings.rumble) opt_disable_next();
+    opt_toggle("Switch Pro HD rumble (experimental)", &g_settings.switch_hd_rumble, false,
+               "Plays the game's own HD rumble on a Nintendo Switch Pro Controller, each grip on its own, as on the "
+               "Switch. Needs Steam Input off for the game. Off: standard rumble. Applies at once.");
 #ifdef _WIN32
     {
         if (!g_settings.rumble) opt_disable_next();

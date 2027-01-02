@@ -586,6 +586,7 @@ void settings_load(void) {
         else if (!strcmp(key, "vibration")) g_settings.rumble = atoi(val) != 0;
         else if (!strcmp(key, "vibration_strength")) { int v = atoi(val); g_settings.rumble_strength = v >= 25 && v <= 100 ? v : 100; }
         else if (!strcmp(key, "renhdrum")) g_settings.renhdrum = atoi(val) != 0;
+        else if (!strcmp(key, "switch_hd_rumble")) g_settings.switch_hd_rumble = atoi(val) != 0;
         else if (!strcmp(key, "switch2")) { int v = atoi(val); g_settings.switch2 = v >= 0 && v <= 2 ? v : 0; }
         else if (!strcmp(key, "motion")) g_settings.motion = atoi(val) != 0;
         else if (!strcmp(key, "motion_invert_x")) g_settings.motion_invert_x = atoi(val) != 0;
@@ -907,6 +908,7 @@ static void save_file(void) {
     fprintf(f, "vibration = %d\n", g_settings.rumble);
     fprintf(f, "vibration_strength = %d\n", g_settings.rumble_strength);
     fprintf(f, "renhdrum = %d\n", g_settings.renhdrum);
+    fprintf(f, "switch_hd_rumble = %d\n", g_settings.switch_hd_rumble);
     fprintf(f, "switch2 = %d\n", g_settings.switch2);
     fprintf(f, "direct_controllers = %d\n", g_settings.direct_controllers);
     fprintf(f, "motion = %d\n", g_settings.motion);
@@ -1163,7 +1165,7 @@ bool settings_restore_switch(char *backup, size_t backup_size) {
     KEEP(up_pad); KEEP(up_key); KEEP(down_pad); KEEP(down_key); KEEP(controller_style);
     KEEP(ride_pad); KEEP(ride_key); KEEP(replay_pad); KEEP(replay_key);
     KEEP(walk_pad); KEEP(walk_key); KEEP(walk_mode); KEEP(walk_speed);
-    KEEP(mouse_no_recenter); KEEP(mouse_smoothing); KEEP(rumble); KEEP(rumble_strength); KEEP(renhdrum); KEEP(switch2); KEEP(direct_controllers);
+    KEEP(mouse_no_recenter); KEEP(mouse_smoothing); KEEP(rumble); KEEP(rumble_strength); KEEP(renhdrum); KEEP(switch_hd_rumble); KEEP(switch2); KEEP(direct_controllers);
     KEEP(stick_deadzone_l); KEEP(stick_deadzone_r); KEEP(stick_range_l); KEEP(stick_range_r); KEEP(motion_gyro_sens);
     KEEP(shake_homing); KEEP(dsu); KEEP(dsu_port); KEEP(dsu_slot);
     memcpy(g_settings.dsu_host, keep.dsu_host, sizeof keep.dsu_host);

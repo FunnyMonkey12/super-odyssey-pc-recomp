@@ -12,6 +12,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "switch_rumble.h"
 #include "../hle.h"
 #include "../nvn/nvn.h"
 #include "../nvn/renderer.h"
@@ -50,6 +51,7 @@ static _Atomic bool spin_key_pressed, shot_key_pressed;  // (their keys / mouse 
 static _Atomic bool up_pad_pressed, up_key_pressed, down_pad_pressed, down_key_pressed;  // (the up throw's button / key pressed: -> fill_state)
 static SDL_Gamepad *pad;
 static _Atomic bool pad_is_fine;  // (Switch Pro / Joy-Con / DualSense: cached on event thread for input_vibration)
+static _Atomic bool pad_is_switch_pro;  // (Nintendo's own, 057e:2009: HD rumble, switch_rumble.h)
 static pthread_mutex_t pad_rumble_lock = PTHREAD_MUTEX_INITIALIZER;  // guards pad close vs SDL_RumbleGamepad
 #ifdef _WIN32
 static bool haptics_shutdown;
@@ -404,7 +406,13 @@ static bool mouse_code_bound(int code) {
 // - but in a shop, whose camera reads on while its lists are up: there the shop says so itself every update (#397: A and B
 // swapped back as the shop opened; odyssey_pointer.c shop_control)
 static _Atomic uint64_t g_shop_open_ns;
-void input_note_shop(void) { atomic_store(&g_shop_open_ns, plat_now_ns()); }
+void input_note_shop(void) {
+    uint64_t now = plat_now_ns(), was = atomic_exchange(&g_shop_open_ns, now);
+    static int n;
+    if (now - was > 1000000000ull && n++ < 10)
+        LOG("[input] a shop's menus are up: its buttons are the menus' (the camera last read %llu ms ago)\n",
+            (unsigned long long)((now - atomic_load(&g_camera_asked_ns)) / 1000000));
+}
 static bool game_not_playing(void) {
     uint64_t now = plat_now_ns(), shop = atomic_load(&g_shop_open_ns);
     return now - atomic_load(&g_camera_asked_ns) > MENU_MOUSE_CAMERA_NS || (shop && now - shop < MENU_MOUSE_CAMERA_NS);
@@ -1613,6 +1621,8 @@ static void use_pad(SDL_Gamepad *p) {
 #endif
     pad = p;
     atomic_store(&pad_is_fine, fine);
+    atomic_store(&pad_is_switch_pro, gt == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO && SDL_GetGamepadVendor(p) == 0x057e &&
+                                         SDL_GetGamepadProduct(p) == 0x2009);
     atomic_store(&primary_id, SDL_GetGamepadID(p));
     pthread_mutex_unlock(&pad_rumble_lock);
     LOG("[input] gamepad: %s (%04x:%04x%s)\n", SDL_GetGamepadName(pad), SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad),
@@ -1647,7 +1657,7 @@ void input_release_pad_for_cappy(uint32_t id) {
 #endif
     SDL_RumbleGamepad(pad, 0, 0, 0);
     pad = NULL;
-    atomic_store(&pad_is_fine, false);
+    atomic_store(&pad_is_fine, false), atomic_store(&pad_is_switch_pro, false);
     atomic_store(&primary_id, 0);
     pthread_mutex_unlock(&pad_rumble_lock);
     atomic_store(&shake_pad_down, false);
@@ -1715,7 +1725,7 @@ void input_handle_event(const SDL_Event *e) {
 #endif
             SDL_CloseGamepad(pad);
             pad = NULL;
-            atomic_store(&pad_is_fine, false);
+            atomic_store(&pad_is_fine, false), atomic_store(&pad_is_switch_pro, false);
             atomic_store(&primary_id, 0);
             pthread_mutex_unlock(&pad_rumble_lock);
             atomic_store(&shake_pad_down, false);  // (its Shake button held as it went: no release comes - shook on)
@@ -2570,6 +2580,31 @@ void input_vibration(uint32_t handle, const float value[4]) {
         }
     }
 #endif
+    if (player == 0 && g_settings.switch_hd_rumble && atomic_load(&pad_is_switch_pro)) {  // (#398: both bands of each grip, every 15 ms at most)
+        static uint8_t sent[SWITCH_RUMBLE_REPORT];
+        static uint64_t sent_ns;
+        static bool refused;  // (not SDL's own driver for it: the two motors, below)
+        uint8_t report[SWITCH_RUMBLE_REPORT];
+        vibration_hd_sample(hd[0][side], value, g_settings.rumble ? strength : 0);
+        switch_rumble_report((const float (*)[4])hd[0], report);
+        uint64_t now = plat_now_ns();
+        static const uint8_t neutral[4] = {0x00, 0x01, 0x40, 0x40};
+        bool quiet = !memcmp(report + 2, neutral, 4) && !memcmp(report + 6, neutral, 4), same = !memcmp(report, sent, sizeof sent);
+        if (!refused) {
+            if (same ? quiet || now - sent_ns < 40000000ull : !quiet && now - sent_ns < 15000000ull) return;
+            pthread_mutex_lock(&pad_rumble_lock);
+            bool ok = pad && SDL_SendGamepadEffect(pad, report, sizeof report);
+            pthread_mutex_unlock(&pad_rumble_lock);
+            if (ok) {
+                if (log) LOG("[input] rumble side %d: %.2f @ %.0f Hz, %.2f @ %.0f Hz (Switch Pro Controller)\n", side, hd[0][side][0],
+                             hd[0][side][1], hd[0][side][2], hd[0][side][3]);
+                memcpy(sent, report, sizeof sent), sent_ns = now;
+                return;
+            }
+            refused = true;
+            LOG("[input] HD rumble not taken by this Pro Controller's driver (%s): its two motors instead\n", SDL_GetError());
+        }
+    }
     float l = fmaxf(lo[player][0], lo[player][1]), h = fmaxf(hi[player][0], hi[player][1]);
     if (!g_settings.rumble) l = h = 0;
     // (the Joy-Cons' actuators are strong: the game's amplitudes are mostly 0.02-0.2, which an Xbox-style gamepad's

@@ -521,6 +521,10 @@ void rt_fault_report(const char *what, uint64_t fa, uint64_t pc, uint64_t lr) {
     fprintf(stderr, "\n*** %s accessing %#llx\n    host pc %llx (%s+%llx)\n    host lr %llx (%s+%llx)\n", what,
             (unsigned long long)fa, (unsigned long long)pc, ps ? ps : "?", (unsigned long long)po,
             (unsigned long long)lr, ls ? ls : "?", (unsigned long long)lo);
+#ifndef __APPLE__
+    extern void vk_om_fault(void);
+    vk_om_fault();  // (a crash in the driver on an object's motion shader: not given to it again)
+#endif
     rt_fatal_trace();
 }
 

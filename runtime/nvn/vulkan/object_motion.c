@@ -297,6 +297,34 @@ static char *variant_source(const char *src) {
     return t.s;
 }
 
+// A graphics driver can crash on one of these shaders (#403: AMD's compiler on one of the Wooded Kingdom's, at every
+// visit). The crash report's side (vk_om_fault) then notes which one in cache/om-crashed.txt, with the driver's version,
+// and from the next start on its objects keep the camera's motion - until another driver is installed.
+#define CRASHED "cache/om-crashed.txt"
+static _Thread_local uint64_t making;  // the shader this thread has given to the driver
+void vk_om_fault(void) {
+    if (!making) return;
+    FILE *f = fopen(CRASHED, "a");
+    if (f) fprintf(f, "%016llx %08x\n", (unsigned long long)making, g_vk.props.driverVersion), fclose(f);
+    fprintf(stderr, "[object-motion] the graphics driver crashed on the version of vertex shader %016llx: left out from the next start on\n",
+            (unsigned long long)making);
+    making = 0;
+}
+static bool crashed_before(uint64_t hash) {
+    static uint64_t list[128];
+    static int n = -1;
+    if (n < 0) {
+        n = 0;
+        FILE *f = fopen(CRASHED, "r");
+        unsigned long long h; unsigned d;
+        while (f && n < 128 && fscanf(f, "%llx %x", &h, &d) == 2) if (d == g_vk.props.driverVersion) list[n++] = h;
+        if (f) fclose(f);
+        if (n) LOG("[object-motion] %d vertex shader(s) this graphics driver crashed on before: camera motion for their objects\n", n);
+    }
+    for (int i = 0; i < n; i++) if (list[i] == hash) return true;
+    return false;
+}
+
 static void make_shader(void *arg) {
     Shader *s = arg;
     int state = 2;
@@ -350,7 +378,8 @@ static Shader *shader_for(const OmShader *o) {
             s->hash = h, s->key = o->key, s->size = n;
             s->code = calloc(1, n + 64);
             memcpy(s->code, code, n);
-            vk_worker_job(make_shader, s);
+            if (crashed_before(h)) atomic_store(&s->state, 2);
+            else vk_worker_job(make_shader, s);
         }
         s = shaders[b];
         break;
@@ -401,7 +430,9 @@ static void make_pipe(void *arg) {
         pi.pNext = NULL;
         pi.renderPass = vk_color_render_pass(fmt, VK_IMAGE_LAYOUT_GENERAL, VK_ATTACHMENT_LOAD_OP_LOAD);
     }
+    making = p->vs->hash;
     VkResult r = vkCreateGraphicsPipelines(g_vk.dev, g_vk.pcache, 1, &pi, NULL, &p->pipe);
+    making = 0;
     atomic_store(&p->state, r == VK_SUCCESS ? 1 : 2);
 }
 

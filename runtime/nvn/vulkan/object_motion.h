@@ -33,6 +33,7 @@ OmDrawInfo *vk_om_draw(uint64_t vs_code, uint64_t iaddr, uint32_t count, uint32_
 void vk_om_render(VkCommandBuffer cb, VkImageView depth, VkImageView motion, uint32_t w, uint32_t h, uint64_t frame, bool reset);
 void vk_om_end_frame(uint64_t frame);  // the frame's draws become the last one's
 void vk_om_reset(void);
+void vk_om_fault(void);  // (dispatch.c rt_fault_report) a crash on this thread: notes the shader the driver was given, if any
 void vk_om_save(VkCommandBuffer cb, int what, VkImage img, uint32_t bpp, uint32_t w, uint32_t h, uint64_t frame);  // (tests)
 // exec.c
 void vk_worker_job(void (*fn)(void *), void *arg);

@@ -348,6 +348,7 @@ const char *settings_player_name(void);
 const char *settings_smoo_server(void);
 // The game's dynamic resolution this run (read once; ODYSSEY_GAME_DYNRES=0 / =1 overrides)
 bool settings_game_dynres(void);
+void settings_reread_amiibo(void);  // the virtual amiibo, if the settings file was changed from outside (hle/nfp.c)
 // The language code to serve the game ("es", "en-US", ...): the setting, or the host locale for LANG_AUTO
 const char *settings_language(void);
 // That code's name for the menu ("Spanish")

@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -509,6 +510,8 @@ void settings_set_mod_off(const char *id, bool off) {
 }
 
 static bool g_settings_loaded;  // (file scope: tests/settings_player_name_test.c starts over)
+static _Atomic int64_t g_file_time;  // the settings file as last loaded or saved here: its date and size, mixed
+static int64_t file_time(void);
 void settings_load(void) {
     if (g_settings_loaded) return;
     g_settings_loaded = true;
@@ -838,10 +841,38 @@ void settings_load(void) {
     if (g_settings.volume < 0) g_settings.volume = 0;
     if (g_settings.volume > 2) g_settings.volume = 2;
     settings_aniso_at_start();  // (latched now: the menu's changes apply at the next start)
+    atomic_store(&g_file_time, file_time());
     LOG("[settings] loaded %s (show at start %d)\n", SETTINGS_FILE, g_settings.config_at_start);
 }
 
+// "amiibo = N" changed in the settings file from outside while the game runs (a front end's figure picker, #402): taken
+// over when the game looks for a figure (hle/nfp.c). Only when the file is another than the one last loaded or saved here,
+// so a figure just picked in the menu stays.
+static int64_t file_time(void) {
+    struct stat st;
+    return stat(SETTINGS_FILE, &st) ? 0 : (int64_t)st.st_mtime * 1000003 + (int64_t)st.st_size;
+}
+void settings_reread_amiibo(void) {
+    int64_t t = file_time();
+    if (!t || t == atomic_load(&g_file_time)) return;
+    FILE *f = fopen(SETTINGS_FILE, "r");
+    if (!f) return;
+    char line[512];
+    int n = -1;
+    while (fgets(line, sizeof line, f)) (void)sscanf(line, " amiibo = %d", &n);
+    fclose(f);
+    atomic_store(&g_file_time, t);
+    if (n < 0 || n == g_settings.amiibo) return;
+    LOG("[settings] amiibo = %d (the file was changed meanwhile)\n", n);
+    g_settings.amiibo = n;
+}
+
+static void save_file(void);
 void settings_save(void) {
+    save_file();
+    atomic_store(&g_file_time, file_time());
+}
+static void save_file(void) {
     FILE *f = fopen(SETTINGS_FILE, "w");
     if (!f) { LOG("[settings] cannot write %s\n", SETTINGS_FILE); return; }
     fprintf(f, "# Super Odyssey PC Recomp settings (edited from the in-game menu: F1, F8, the game's Options > PC Settings, or the controller's Home button)\n");

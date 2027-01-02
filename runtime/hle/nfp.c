@@ -91,6 +91,7 @@ HLE_FUNC("_ZN2nn3nfp8FinalizeEv", nfp_finalize) { c->x[0] = RES_OK; }
 
 // ListDevices(DeviceHandle *out, int *count, int max) -> Result
 HLE_FUNC("_ZN2nn3nfp11ListDevicesEPNS0_12DeviceHandleEPii", nfp_list_devices) {
+    settings_reread_amiibo();
     int n = figure() && (int)c->x[2] > 0 ? 1 : 0;
     if (n && c->x[0]) *(uint64_t *)(uintptr_t)c->x[0] = 0;  // (the handle: player 1's controller)
     if (c->x[1]) *(int32_t *)(uintptr_t)c->x[1] = n;
@@ -108,6 +109,7 @@ HLE_FUNC("_ZN2nn3nfp14GetDeviceStateERKNS0_12DeviceHandleE", nfp_get_device_stat
 }
 
 HLE_FUNC("_ZN2nn3nfp14StartDetectionERKNS0_12DeviceHandleE", nfp_start_detection) {
+    settings_reread_amiibo();
     if (!figure()) { c->x[0] = NFP_DEVICE_NOT_FOUND; return; }
     pthread_mutex_lock(&lock);
     state = ST_SEARCHING;

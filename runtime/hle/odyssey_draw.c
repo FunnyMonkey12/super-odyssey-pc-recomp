@@ -198,7 +198,29 @@ static void dither_update(Cpu *c) {
     *info = info_was;
     *near_on = near_was;
 }
-void odyssey_near_fade_install(uint64_t update) {
+// The Lost Kingdom's Wigglers have their own (ImomuDitherAnimator), the only other user of that distance: by the nearest of
+// their joints, without the radius. Here the actor's own scene info (each actor has one) points for the length of the call
+// to a director (+0x10) whose observer (+0x10) has the longer distance (+0x20); the function reads nothing else of them.
+static GuestFn original_wiggler_dither;
+static void wiggler_dither_update(Cpu *c) {
+    static int on = -1;
+    if (on < 0) { const char *e = getenv("ODYSSEY_FAR_FADE"); on = !e || atoi(e) != 0; }
+    uint64_t actor = *(uint64_t *)(uintptr_t)(c->x[0] + 0x10);
+    float k = on ? odyssey_draw_distance() : 1.0f, far_clip = far_clip_distance(actor);
+    if (k == 1.0f || far_clip == 0.0f) {
+        original_wiggler_dither(c);
+        return;
+    }
+    uint64_t *director = (uint64_t *)(uintptr_t)(*(uint64_t *)(uintptr_t)(actor + 0xf8) + 0x10), was = *director;
+    float observer[9] = {[8] = far_clip * k};
+    uint64_t longer[3] = {[2] = (uint64_t)(uintptr_t)observer};
+    *director = (uint64_t)(uintptr_t)longer;
+    original_wiggler_dither(c);
+    *director = was;
+}
+void odyssey_near_fade_install(uint64_t update, uint64_t wiggler_update) {
     if ((original_dither_update = dispatch_lookup(update)))
         hle_override(update, dither_update, "Odyssey characters near the camera: can stay visible");
+    if ((original_wiggler_dither = dispatch_lookup(wiggler_update)))
+        hle_override(wiggler_update, wiggler_dither_update, "Odyssey draw distance: the Wigglers' far fade");
 }

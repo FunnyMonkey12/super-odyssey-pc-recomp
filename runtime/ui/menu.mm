@@ -1988,9 +1988,9 @@ static void tab_graphics(void) {
     {
         static const char *sd[] = {"Switch", "High (2x)", "Very high (4x)"};
         opt_choice("Shadow distance", &g_settings.shadow_distance, sd, 3, 0,
-                   "How far from the camera the sun's shadows are drawn: farther objects keep their shadows. The same "
-                   "shadow map then covers more ground, so shadows near Mario get softer - raise Shadow quality with "
-                   "it. Switch: as on the Switch. Changes at once.", false);
+                   "How far from the camera the sun's shadows are drawn: farther objects keep their shadows. High and "
+                   "Very high draw a second shadow map for the ground near Mario, which costs GPU time and video "
+                   "memory. Switch: as on the Switch. Changes at once.", false);
         static const char *se[] = {"Switch", "Soft"};
         opt_choice("Shadow edges", &g_settings.shadow_soft, se, 2, 0,
                    "Soft: shadow edges fade over a short distance instead of stepping from light to dark, which also "
@@ -2120,7 +2120,7 @@ static void draw_preset_strip(float scale) {
                 g_settings.console_mode = CONSOLE_DOCKED; g_settings.game_dynres = false;
                 g_settings.frame_rate = FPS_60; g_settings.antialias = AA_OFF;
                 g_settings.temporal_off = true; g_settings.upscaler = UPSCALE_BILINEAR; g_settings.frame_gen = FG_OFF;
-                g_settings.shadow_quality = 0; g_settings.ambient_occlusion = 0; g_settings.draw_distance = 0;
+                g_settings.shadow_quality = 0; g_settings.shadow_distance = 0; g_settings.ambient_occlusion = 0; g_settings.draw_distance = 0;
                 g_settings.record_thread = 0; g_settings.early_fences = 1; g_settings.fast_arrival = true;
                 g_settings.deband = true;
             } else if (i == 3) {  // Low-End PC
@@ -2128,13 +2128,13 @@ static void draw_preset_strip(float scale) {
                 g_settings.res_mode = RES_Q50; g_settings.game_dynres = true; g_settings.console_mode = CONSOLE_DOCKED;
                 g_settings.memory = MEMORY_LOW; g_settings.frame_rate = FPS_60; g_settings.antialias = AA_OFF;
                 g_settings.temporal_off = true; g_settings.upscaler = UPSCALE_BILINEAR; g_settings.frame_gen = FG_OFF;
-                g_settings.shadow_quality = 0; g_settings.texture_detail = 0; g_settings.draw_distance = 0;
+                g_settings.shadow_quality = 0; g_settings.shadow_distance = 0; g_settings.texture_detail = 0; g_settings.draw_distance = 0;
                 g_settings.aniso = ANISO_GAME; g_settings.bloom_quality = 0; g_settings.ambient_occlusion = 0;
                 g_settings.deband = false; g_settings.early_fences = 1; g_settings.fast_arrival = true;
             } else {  // High-FPS
                 g_settings.res_mode = RES_DISPLAY; g_settings.console_mode = CONSOLE_DOCKED;
                 g_settings.game_dynres = false; g_settings.frame_rate = FPS_AUTO;
-                g_settings.antialias = AA_OFF; g_settings.shadow_quality = 1; g_settings.aniso = 16;
+                g_settings.antialias = AA_OFF; g_settings.shadow_quality = 1; g_settings.shadow_distance = 0; g_settings.aniso = 16;
                 g_settings.draw_distance = 1; g_settings.ambient_occlusion = 0;
                 g_settings.early_fences = 1; g_settings.fast_arrival = true; g_settings.deband = true;
             }

@@ -42,6 +42,7 @@ extern "C" const char *dualsense_haptics_status(void); // (hle/dualsense_haptics
 extern "C" bool vk_imgui_backend_init(void);  // runtime/nvn/vulkan/imgui_glue.cpp
 #endif
 extern "C" void controls_actions_draw(void);   // runtime/ui/controls_ui.mm: shake, spin throw, screenshot bindings
+extern "C" float vk_fg_shown_fps(void);        // runtime/nvn/vulkan/fsr3_sdk.c: with FSR frame generation, what the screen gets
 extern "C" int nfp_figure_count(void);         // runtime/hle/nfp.c: the virtual amiibo's figures
 extern "C" const char *nfp_figure_name(int i);
 
@@ -4277,6 +4278,10 @@ static void draw_performance(void) {
 #endif
     if (ms > 0) {
         snprintf(a, sizeof a, "%.0f", 1000.0f / ms);
+#ifdef _WIN32
+        // (FSR frame generation: what the game draws, and what the screen gets. It said 60 alone, as if nothing were generated, #297)
+        if (float shown_fps = vk_fg_shown_fps()) snprintf(a, sizeof a, "%.0f > %.0f", 1000.0f / ms, shown_fps);
+#endif
         snprintf(b, sizeof b, "%.1f ms", ms);
         snprintf(c, sizeof c, "max %.1f ms", worst);
         perf_row("FPS", white, a, b, c);
@@ -4658,7 +4663,14 @@ void menu_render(void *cmd, uint32_t target_w, uint32_t target_h) {
         ImGui::PushFont(g_menu_font);  // (the menu's font: Roboto Medium)
         ImGui::SetWindowFontScale(advanced ? sizes[g_settings.overlay_size >= 0 && g_settings.overlay_size <= 2 ? g_settings.overlay_size : 1] : 1.0f);
         if (advanced) draw_performance();
-        else ImGui::Text("%.0f fps", io.Framerate);
+        else {
+#ifdef _WIN32
+            float shown_fps = vk_fg_shown_fps();
+            if (shown_fps > 0) ImGui::Text("%.0f > %.0f fps", io.Framerate, shown_fps);
+            else
+#endif
+            ImGui::Text("%.0f fps", io.Framerate);
+        }
         ImGui::PopFont();
         ImGui::End();
         if (advanced) { ImGui::PopStyleColor(3); ImGui::PopStyleVar(4); }

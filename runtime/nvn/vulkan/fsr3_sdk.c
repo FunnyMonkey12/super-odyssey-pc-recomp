@@ -237,7 +237,9 @@ static struct {
     uint64_t plain_id;
     uint64_t st_t0, st_id0, st_shown0, st_gen0, st_gen;  // ([fg] stats: from the swapchain's start)
     bool failed;
+    _Atomic uint32_t shown;             // pictures a second on the screen, generated ones too (x 10; the overlay)
 } fg;
+float vk_fg_shown_fps(void) { return fg.sc_ctx ? atomic_load(&fg.shown) * 0.1f : 0; }
 
 static int fg_env(void) {
     static int v = -2;
@@ -254,24 +256,28 @@ bool vk_fg_wanted(void) {
 }
 bool vk_fg_active(void) { return fg.sc_ctx != NULL; }
 
+// The swapchain keeps the last configuration it was given: generation is switched off there first, and what it still has to
+// present waited for. Without that it went on using the destroyed context and its picture without the HUD: a crash in AMD's
+// DLL at the next present, after changing the upscaler with frame generation on (#297).
 static void fg_release_context(void) {
-    if (fg.fg_ctx) fsr.destroy(&fg.fg_ctx, NULL);
+    if (fg.fg_ctx) {
+        struct ffxConfigureDescFrameGeneration off = {.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION,
+            .swapChain = (void *)fg.sc, .frameID = fg.id};
+        ffxReturnCode_t r = fsr.configure(&fg.fg_ctx, &off.header);
+        if (r) LOG("[fg] switching off failed: %u\n", r);
+        vk_fg_wait();
+        fsr.destroy(&fg.fg_ctx, NULL);
+    }
     fg.fg_ctx = NULL;
+    fg.prepared = 0;
+    fg.plain = VK_NULL_HANDLE, fg.plain_id = 0;
     fg.dw = fg.dh = fg.rw = fg.rh = 0;
 }
 
 VkResult vk_fg_swapchain(const VkSwapchainCreateInfoKHR *ci, VkSwapchainKHR *sc) {
-    if (fg.sc_ctx) {  // (resize, VSync: the frame generation swapchain is remade in place)
-        VkSwapchainKHR out = VK_NULL_HANDLE;
-        VkSwapchainCreateInfoKHR c = *ci;
-        c.oldSwapchain = VK_NULL_HANDLE;  // (as AMD's own framework does: the wrapper stays, the real one inside is remade)
-        VkResult r = fg.fn.pOutCreateSwapchainFFXAPI(g_vk.dev, &c, NULL, &out, (void *)fg.sc);
-        if (r == VK_SUCCESS && out) fg.sc = out;
-        LOG("[fg] frame generation swapchain remade: %ux%u (%d)\n", ci->imageExtent.width, ci->imageExtent.height, r);
-        *sc = fg.sc;
-        fg_release_context();  // (the display size may have changed: made again at the next prepare)
-        return r;
-    }
+    // Resize, VSync, another upscaler: all of it is made anew. Remade in place (AMD's replacement for vkCreateSwapchainKHR,
+    // until 1.8.0) the driver crashed in it on a change of VSync (#297); switching frame generation off and on didn't.
+    if (fg.sc_ctx) vk_fg_teardown(sc);
     VkQueueInfoFFXAPI none = {0};
     struct ffxCreateContextDescFrameGenerationSwapChainVersionVK ver = {
         .header = {FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATIONSWAPCHAIN_VERSION_VK, NULL},
@@ -284,7 +290,7 @@ VkResult vk_fg_swapchain(const VkSwapchainCreateInfoKHR *ci, VkSwapchainKHR *sc)
         .imageAcquireQueue = {g_vk.fgq[1], g_vk.fgfam[1], NULL},
         .asyncComputeQueue = none};
     if (g_vk.fgfam[2] != UINT32_MAX) d.asyncComputeQueue = (VkQueueInfoFFXAPI){g_vk.fgq[2], g_vk.fgfam[2], NULL};
-    d.createInfo.oldSwapchain = *sc;
+    d.createInfo.oldSwapchain = *sc;  // (none after the teardown above)
     ffxReturnCode_t r = fsr.create(&fg.sc_ctx, &d.header, NULL);
     if (r || !*sc) {
         LOG("[fg] frame generation swapchain failed: %u (frame generation off)\n", r);
@@ -293,6 +299,7 @@ VkResult vk_fg_swapchain(const VkSwapchainCreateInfoKHR *ci, VkSwapchainKHR *sc)
         return VK_ERROR_FEATURE_NOT_PRESENT;
     }
     fg.sc = *sc;
+    atomic_store(&fg.shown, 0);
     fg.fn = (struct ffxQueryDescSwapchainReplacementFunctionsVK){.header.type = FFX_API_QUERY_DESC_TYPE_FGSWAPCHAIN_FUNCTIONS_VK};
     fsr.query(&fg.sc_ctx, &fg.fn.header);
     fg.prepared = 0;
@@ -389,6 +396,7 @@ static void fg_configure(bool on) {
 void vk_fg_prepare(VkCommandBuffer cb, const FgFrame *f) {
     if (!fg.sc_ctx || fg.failed) return;
     uint32_t dw = g_vk.sc_extent.width, dh = g_vk.sc_extent.height;
+    uint32_t mw = f->w > dw ? f->w : dw, mh = f->h > dh ? f->h : dh;  // (dynamic resolution: one context for all its sizes)
     if (fg.fg_ctx && (fg.dw != dw || fg.dh != dh || f->w > fg.rw || f->h > fg.rh)) fg_release_context();
     if (!fg.fg_ctx) {
         struct ffxCreateBackendVKDesc backend = {.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK,
@@ -396,7 +404,7 @@ void vk_fg_prepare(VkCommandBuffer cb, const FgFrame *f) {
         struct ffxCreateContextDescFrameGenerationVersion ver = {
             .header = {FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION_VERSION, &backend.header}, .version = FFX_FRAMEGENERATION_VERSION};
         struct ffxCreateContextDescFrameGeneration d = {.header = {FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION, &ver.header},
-            .flags = 0, .displaySize = {dw, dh}, .maxRenderSize = {f->w, f->h}, .backBufferFormat = surface_format(g_vk.sc_format)};
+            .flags = 0, .displaySize = {dw, dh}, .maxRenderSize = {mw, mh}, .backBufferFormat = surface_format(g_vk.sc_format)};
         ffxReturnCode_t r = fsr.create(&fg.fg_ctx, &d.header, NULL);
         if (r) {
             LOG("[fg] frame generation context failed: %u\n", r);
@@ -404,7 +412,7 @@ void vk_fg_prepare(VkCommandBuffer cb, const FgFrame *f) {
             fg.failed = true;
             return;
         }
-        fg.dw = dw, fg.dh = dh, fg.rw = f->w, fg.rh = f->h;
+        fg.dw = dw, fg.dh = dh, fg.rw = mw, fg.rh = mh;
         struct ffxQueryGetProviderVersion provider = {.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION};
         fsr.query(&fg.fg_ctx, &provider.header);
         LOG("[fg] frame generation: render %ux%u, display %ux%u, provider %s\n", f->w, f->h, dw, dh,
@@ -457,6 +465,7 @@ VkResult vk_fg_present(VkQueue q, const VkPresentInfoKHR *pi) {
         double s = (now - fg.st_t0) / 1e9, n = (double)(fg.id - fg.st_id0);
         LOG("[fg] %.1f s: %.1f FPS rendered (%.0f%% with frame generation), %.1f FPS presented\n", s, n / s,
             n > 0 ? 100.0 * (fg.st_gen - fg.st_gen0) / n : 0.0, fg.st_shown0 && shown >= fg.st_shown0 ? (shown - fg.st_shown0) / s : 0.0);
+        atomic_store(&fg.shown, fg.st_shown0 && shown >= fg.st_shown0 ? (uint32_t)((shown - fg.st_shown0) / s * 10 + 0.5) : 0);
         fg.st_t0 = now, fg.st_id0 = fg.id, fg.st_shown0 = shown, fg.st_gen0 = fg.st_gen;
     }
     return r;

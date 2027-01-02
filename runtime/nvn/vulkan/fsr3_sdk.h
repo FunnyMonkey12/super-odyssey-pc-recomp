@@ -26,6 +26,7 @@ bool vk_fsr3_dispatch(VkCommandBuffer cb, const Fsr3Frame *frame);
 // renders. Its swapchain replaces ours (device.c routes the swapchain calls here while it is active); each rendered
 // frame's depth and motion vectors are handed over by the temporal upscaler (dlss_probe.c).
 bool vk_fg_wanted(void);     // the setting on, an upscaler on, the runtime and queues there
+float vk_fg_shown_fps(void);  // pictures a second on the screen with it (0: off, or not known yet)
 bool vk_fg_active(void);     // our swapchain is the frame generation one
 VkResult vk_fg_swapchain(const VkSwapchainCreateInfoKHR *ci, VkSwapchainKHR *sc);  // create, or recreate in place
 void vk_fg_teardown(VkSwapchainKHR *sc);  // back to a plain swapchain (*sc: none; the caller creates one)

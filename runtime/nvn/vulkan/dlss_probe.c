@@ -420,7 +420,11 @@ static float halton(unsigned index, unsigned base) {
 
 static bool temporal_dimensions_supported(uint32_t w, uint32_t h, uint32_t ow, uint32_t oh) {
     if (!w || !h || !ow || !oh) return false;
-    return temporal_mode() == DLSS_DLAA ? ow == w && oh == h : ow > w && oh > h;
+    if (temporal_mode() != DLSS_DLAA) return ow > w && oh > h;
+    // Native AA: the game at the output's size - or below it, while Dynamic resolution or the game itself draws smaller. FSR
+    // takes that; it used to stop there, and frame generation with it (#297). DLSS and XeSS take only the full size in this mode.
+    int b = g_settings.temporal_backend;
+    return (ow == w && oh == h) || ((b == TEMPORAL_FSR2 || b == TEMPORAL_FSR3 || b == TEMPORAL_FSR4) && ow >= w && oh >= h);
 }
 
 float vk_dlss_surface_lod_bias(const TexBackend *depth) {

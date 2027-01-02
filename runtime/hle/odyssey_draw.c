@@ -307,10 +307,11 @@ void odyssey_near_fade_install(uint64_t update, uint64_t wiggler_update) {
 // raised a little over Pauline is enough. Here: with a longer Shadow distance that is as many times farther. The game
 // calls the function directly, so the map is told to be hidden already during the character's own tick and the game leaves
 // it alone (hidden and shown again each tick it is never drawn: a map just shown waits for the next frame).
-// ODYSSEY_SELF_SHADOW=0: 2000 always.
+// Over the last 10 m of the longer distance the map fades in (+0x5c, ShadowDensity: 0 in the game's files, 1 no shadow), and
+// the character stays in the sun's map until it is fully there. ODYSSEY_SELF_SHADOW=0: 2000 always.
 enum { SELF_SHADOWED = 6 };
 static GuestFn original_self_shadowed[SELF_SHADOWED];
-static struct { uint64_t map, show, off_model, camera, trans; } self_shadow_fn;
+static struct { uint64_t map, show, on_model, off_model, camera, trans; } self_shadow_fn;
 static uint64_t ask(Cpu *c, uint64_t fn, uint64_t x0) {
     c->x[0] = x0, c->x[1] = 0;
     guest_call(c, fn);
@@ -322,29 +323,39 @@ static uint64_t ask(Cpu *c, uint64_t fn, uint64_t x0) {
 static void whole_bag(uint64_t info) {
     static const float game[6] = {-106, -8, -98, 110, 282, 82}, whole[6] = {-160, -8, -160, 160, 282, 160};
     bool finer = g_settings.shadow_quality == 1 || g_settings.shadow_quality == 2;
-    if (info && finer && !memcmp((void *)(uintptr_t)(info + 0x2c), game, sizeof game)) memcpy((void *)(uintptr_t)(info + 0x2c), whole, sizeof whole);
+    if (finer && !memcmp((void *)(uintptr_t)(info + 0x2c), game, sizeof game)) memcpy((void *)(uintptr_t)(info + 0x2c), whole, sizeof whole);
 }
 static void self_shadowed_tick(Cpu *c, GuestFn original) {
     uint64_t actor = c->x[0], shadows = *(uint64_t *)(uintptr_t)(actor + 0xd0);  // (al::ShadowKeeper; +8: its DepthShadowMapCtrl)
     uint64_t maps = shadows ? *(uint64_t *)(uintptr_t)(shadows + 8) : 0;
-    float k = maps ? odyssey_shadow_distance() : 1.0f;
-    if (maps) whole_bag(ask(c, self_shadow_fn.map, maps));
-    uint8_t *hidden = NULL;
-    if (k > 1.0f) {
+    static const float FADE = 1000;
+    uint64_t info = maps ? ask(c, self_shadow_fn.map, maps) : 0;
+    if (!info) {
+        c->x[0] = actor;
+        original(c);
+        return;
+    }
+    uint8_t *hidden = (uint8_t *)(uintptr_t)(info + 0x80);
+    float *density = (float *)(uintptr_t)(info + 0x5c), k = odyssey_shadow_distance(), was = *density, faint = 0;
+    bool ours = false, in_reach = false;
+    whole_bag(info);
+    if (k > 1.0f || was > 0) {
         const float *eye = (const float *)(uintptr_t)ask(c, self_shadow_fn.camera, actor + 0x30);  // (al::IUseCamera)
         const float *at = (const float *)(uintptr_t)ask(c, self_shadow_fn.trans, actor);
         float x = eye[0] - at[0], y = eye[1] - at[1], z = eye[2] - at[2], d = sqrtf(x * x + y * y + z * z);
-        if (d >= 2000.0f && d < 2000.0f * k) hidden = (uint8_t *)(uintptr_t)(ask(c, self_shadow_fn.map, maps) + 0x80);
+        in_reach = d < 2000.0f * k, ours = in_reach && d >= 2000.0f;
+        if (ours) faint = fmaxf(0, 1 - (2000.0f * k - d) / FADE);
     }
-    bool held = hidden && !*hidden;
+    bool held = ours && !*hidden;
     if (held) *hidden = 1;
     c->x[0] = actor;
     original(c);
+    if (!in_reach) return;
+    bool appears = ours && !held;
     if (held) *hidden = 0;
-    else if (hidden && *hidden) {
-        ask(c, self_shadow_fn.show, actor);
-        ask(c, self_shadow_fn.off_model, actor);
-    }
+    else if (appears) ask(c, self_shadow_fn.show, actor);
+    if (faint > 0 ? !appears && was == 0 : appears || was > 0) ask(c, faint > 0 ? self_shadow_fn.on_model : self_shadow_fn.off_model, actor);
+    *density = faint;
 }
 #define SELF_SHADOWED_TICK(n) static void self_shadowed_##n(Cpu *c) { self_shadowed_tick(c, original_self_shadowed[n]); }
 SELF_SHADOWED_TICK(0) SELF_SHADOWED_TICK(1) SELF_SHADOWED_TICK(2) SELF_SHADOWED_TICK(3) SELF_SHADOWED_TICK(4) SELF_SHADOWED_TICK(5)
@@ -355,9 +366,10 @@ void odyssey_self_shadow_install(uint64_t base, bool v141) {
     static const uint32_t ticks[2][SELF_SHADOWED] = {{0x3ddb38, 0x3c0a74, 0x3e95a4, 0x3ad5c4, 0x3eff4c, 0x8baf8},
                                                      {0x388040, 0x36f2b0, 0x390680, 0x35da80, 0x396130, 0x81470}};
     static const HostFn with[SELF_SHADOWED] = {self_shadowed_0, self_shadowed_1, self_shadowed_2, self_shadowed_3, self_shadowed_4, self_shadowed_5};
-    // al::DepthShadowMapCtrl::getDepthShadowMapInfo; al::showDepthShadowMap (by index), offDepthShadowModel, getCameraPos, getTrans
+    // al::DepthShadowMapCtrl::getDepthShadowMapInfo; al::showDepthShadowMap (by index), onDepthShadowModel, offDepthShadowModel, getCameraPos, getTrans
     self_shadow_fn.map = base + (v141 ? 0x796450 : 0xa17658);
     self_shadow_fn.show = base + (v141 ? 0x793110 : 0xa13560), self_shadow_fn.off_model = base + (v141 ? 0x794390 : 0xa1500c);
+    self_shadow_fn.on_model = base + (v141 ? 0x794370 : 0xa14ff8);
     self_shadow_fn.camera = base + (v141 ? 0x5b3e60 : 0x83bbe4), self_shadow_fn.trans = base + (v141 ? 0x66d810 : 0x8ee66c);
     for (int i = 0; i < SELF_SHADOWED; i++) {
         uint64_t at = base + ticks[v141][i];

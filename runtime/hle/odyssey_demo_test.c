@@ -5,7 +5,9 @@
 //   DemoCrashHomeFallStage          Mario's flashback to Peach and Bowser after the crash (#308's "slideshow" report)
 //   DemoBossRaidAttackStage         the Ruined Kingdom's dragon attacking the Odyssey
 //   DemoLavaWorldScenario1EndStage  the Luncheon Kingdom's first part ending
-//   DemoEndingStage                 the ending
+//   DemoEndingStage                 the ending, as DemoScene plays it (not how the game does)
+//   Ending                          the ending as the game plays it after the escape: in EndingScene (HakoniwaSequence's
+//                                   DemoEnding step), where players crashed (#358, #409, #410)
 // How the game plays the Luncheon one (HakoniwaSequence::exePlayStage, after its Big Moon): the sequence's simple
 // cutscene state (HakoniwaStateSimpleDemo, its stage name set once in HakoniwaSequence::init) is reached through the
 // Destroy step that takes the stage scene down first. Here, from the frame asked for, the next PlayStage step does the
@@ -29,9 +31,10 @@ bool loader_main_is_v141(void);
 // HakoniwaStateSimpleDemo::setStageName, al::WipeHolder::startCloseEnd; in the sequence its WipeHolder and the flag
 // the game sets before such a Destroy step (its HakoniwaStateSimpleDemo is at +0xe0 in both). 1.4.1's found from its
 // HakoniwaSequence::init (where "DemoLavaWorldScenario1EndStage" is set) and exePlayStage (where it is started).
-static const struct { uint64_t play_stage, destroy, set_nerve, set_stage_name, wipe_close_end; uint32_t wipe, flag; } k_at[2] = {
-    {0x1d977d0, 0x1d97818, 0x959af4, 0x513ad4, 0x99dd10, 0x1b0, 0x100},  // 1.0.0
-    {0x12d0408, 0x12d0458, 0x6c7b20, 0x4b9ff0, 0x70df40, 0x1c0, 0x110},  // 1.4.1
+// destroy_ending: the Destroy step exePlayStage takes when the next stage is DemoEndingStage.
+static const struct { uint64_t play_stage, destroy, destroy_ending, set_nerve, set_stage_name, wipe_close_end; uint32_t wipe, flag; } k_at[2] = {
+    {0x1d977d0, 0x1d97818, 0x1d97810, 0x959af4, 0x513ad4, 0x99dd10, 0x1b0, 0x100},  // 1.0.0
+    {0x12d0408, 0x12d0458, 0x12d0450, 0x6c7b20, 0x4b9ff0, 0x70df40, 0x1c0, 0x110},  // 1.4.1
 };
 #define SEQ_SIMPLE_DEMO 0xe0
 
@@ -56,10 +59,11 @@ static void play_stage(Cpu *c) {  // (x0: the nerve, x1: its NerveKeeper - whose
     if (!state || !wipe) { LOG("[demo] no cutscene state in the sequence (%llx)\n", (unsigned long long)seq); g_done = true; return; }
     g_done = true;
     static const char fade[] = "FadeBlack";
-    call(c, k_at[v].set_stage_name, state, (uint64_t)(uintptr_t)g_stage);
+    bool ending = !strcmp(g_stage, "Ending");
+    if (!ending) call(c, k_at[v].set_stage_name, state, (uint64_t)(uintptr_t)g_stage);
     call(c, k_at[v].wipe_close_end, wipe, (uint64_t)(uintptr_t)fade);
     *(uint8_t *)(uintptr_t)(seq + k_at[v].flag) = 1;
-    call(c, k_at[v].set_nerve, seq, g_base + k_at[v].destroy);
+    call(c, k_at[v].set_nerve, seq, g_base + (ending ? k_at[v].destroy_ending : k_at[v].destroy));
     LOG("[demo] frame %llu: %s requested\n", (unsigned long long)renderer_present_count(), g_stage);
 }
 
